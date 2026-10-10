@@ -55,6 +55,9 @@
     "waste": 10,
     "paper": "letter",
     "printRects": false,
+    "rollLength": 0,
+    "unfold": false,
+    "pairs": "mirror",
     "ap": {
       "garment": "vest",
       "fit": "ornotAlpha",

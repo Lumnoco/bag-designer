@@ -179,11 +179,14 @@ BD.render = (function () {
     const across = len <= Wf;
     const body = L.placed.map((pl) => {
       const pc = pl.ref.piece;
+      // Single-layer cutting: every second copy of a pair is the mirror image.
+      const flip = pc.pair && pl.ref.n % 2 === 0;
+      const cutPts = flip ? pc.cut.map((q) => ({ x: pc.w - q.x, y: q.y })) : pc.cut;
       const sx = across ? pl.x + pl.w / 2 : pl.y + pl.h / 2;
       const sy = across ? pl.y + pl.h / 2 : Wf - (pl.x + pl.w / 2);
       const poly = pc.fold
         ? `<polygon class="cut ${pc.material}" points="${ptsAttr(pc.cut.map((q) => ({ x: pc.w + q.x, y: q.y })))}"/><polygon class="cut ${pc.material}" points="${ptsAttr(pc.cut.map((q) => ({ x: pc.w - q.x, y: q.y })))}"/>`
-        : `<polygon class="cut ${pc.material}" points="${ptsAttr(pc.cut)}"/>`;
+        : `<polygon class="cut ${pc.material}" points="${ptsAttr(cutPts)}"/>`;
       const inner2 = pl.rot ? `translate(0,${pc.fold ? pc.w * 2 : pc.w}) rotate(-90)` : '';
       return { g: `<g transform="translate(${pl.x},${pl.y}) ${inner2}">${poly}</g>`,
         t: `<text class="label" x="${sx}" y="${sy}" font-size="${Math.max(9, Math.min(22, Math.min(pl.w, pl.h) / 7))}" text-anchor="middle">${esc(pc.name.replace(/^Lining — /, ''))}${pc.qty > 1 ? ' (' + pl.ref.n + ')' : ''}</text>` };

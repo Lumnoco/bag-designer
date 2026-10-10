@@ -1,8 +1,10 @@
 # Bag Designer
 
-A parametric pattern drafter for bags made from technical fabrics. Enter finished
-dimensions, seam allowance and zipper/webbing specs. It generates pattern pieces,
-a cut list, notions totals, a fabric layout and a 1:1 tiled PDF.
+A parametric pattern drafter for bags and cycling tops made from technical fabrics.
+For bags, enter finished dimensions, seam allowance and zipper/webbing specs; for tops,
+body measurements, a fit and fabrics. It generates pattern pieces, a cut list, notions
+totals, a fabric layout, 1:1 PDFs (Letter/A4 tiles, A0, plotter rolls), a spec sheet and
+a projector view.
 
 ## Running it
 
@@ -40,22 +42,42 @@ overrides the current unit, so you can type `10mm` while working in inches.
 - **Fabric**: first-fit shelf packing on the fabric width, plus the extra % you set.
   If rotation is off, pieces follow the lengthwise grain.
 
-## PDF
+## PDF, spec sheet and projector
 
-Page 1 has test squares (1" and 5 cm), specs, the cut list, notions and a sheet plan.
-Pieces that fit on one sheet are packed whole onto shared sheets. Larger pieces tile
-across several sheets: trim the grey border where sheets join, butt the edges together
-and match the diamonds. Turn off "Include plain rectangles in PDF" to print only
-shaped pieces.
+- **Export PDF** with *Paper* set to US Letter or A4: page 1 has test squares (1" and 5 cm),
+  specs, the cut list, notions and a sheet plan. Pieces that fit on one sheet are packed whole
+  onto shared sheets. Larger pieces tile across several sheets: trim the grey border where sheets
+  join, butt the edges together and match the diamonds.
+- *Paper* A0, 36" or 24" plotter roll: pattern pages only, each with a title band and 10 cm / 4"
+  scale bars. Roll pages are cut to the pattern's length (one page up to 5 m, or set *Longest roll
+  page*); pieces too big for a page tile as above.
+- **Spec sheet**: Letter/A4 (A4 when working in mm) with the technical flats, body measurements,
+  the fit's ease table, seam checks, specs, cut list, notions, seams, yardage and a small-scale
+  overview of every piece.
+- Turn off *Include plain rectangles in PDF* to print only shaped pieces.
+- Apparel: *Print fold pieces opened out* prints "cut on fold" pieces full width with the centre
+  line marked, and *Pairs → Print both halves* prints a mirrored copy of every pair. Both are for
+  single-layer cutting and also apply to the on-screen pattern and the projector. The fabric layout
+  always shows fold pieces opened out and every second copy of a pair mirrored.
+- **Projector**: full-screen, high-contrast 1:1 view for projecting onto the cutting mat. Show one
+  fabric's cutting layout (selvedges drawn) or a single piece. Calibrate once: measure the projected
+  square and enter what it measures. The scale is saved in this browser, and `[` / `]` fine-tune
+  it. Drag or use the arrow keys to pan; M mirrors, R rotates 90°, G toggles a 10 cm / 4" grid,
+  L toggles labels, H hides the toolbar, Esc closes. Line weight and colours (white or yellow on
+  black, black on white) are in the toolbar.
 
 ## Code map
 
-`js/designs/*.js` holds one generator per style. Each returns pieces, seams, hardware
+`js/designs/*.js` holds one generator per bag style. Each returns pieces, seams, hardware
 and specs. `js/parts.js` has shared zipper, pocket and webbing logic, and
-`js/engine.js` adds pockets, lining, binding and yardage. `js/render.js` renders SVG,
-and `js/pdfwriter.js` + `js/pdfexport.js` build the PDF with no dependencies.
+`js/bags/finalize.js` adds pockets, lining and binding. Apparel lives in `js/apparel/`
+(measurements, fit, fabrics, block, sleeve, style lines, `designs/top.js`, calibration).
+`js/engine.js` runs the category, the seam checks and yardage. `js/render.js` renders SVG,
+`js/output.js` prepares printed pieces (unfold / both halves), and `js/pdfwriter.js` +
+`js/pdfexport.js` build the PDFs with no dependencies. `js/handles.js` (curve handles) and
+`js/projector.js` are browser-only.
 
-## Apparel (cycling tops) — in progress
+## Apparel (cycling tops)
 
 Switch **Category → Apparel** to draft tops from body measurements. The roadmap is in
 [docs/apparel-plan.md](docs/apparel-plan.md).
@@ -84,5 +106,15 @@ Switch **Category → Apparel** to draft tops from body measurements. The roadma
   (double-click resets it, arrow keys nudge 1 mm, Shift = 5 mm). Edits are stored as offsets
   from the drafted position, so they carry over when measurements change. The seam checks update
   while you drag. The sleeve cap re-solves to the edited armhole and the side seams re-true.
-- **Tests**: `node tests/run.js` covers the bag regression snapshot, geometry, and 168 apparel
-  combinations.
+- **Garments and construction**: jersey (short or long sleeve), vest / gilet and thermal jacket;
+  set-in or raglan sleeves; full zip (1- or 2-way), half zip or pullover; collar, storm flap, zip
+  garage; rear pockets; folded, raw, gripper, band or bound hems and cuffs; bound vest armholes.
+- **Fabrics and layers**: an editable fabric library (knit, woven, non-stretch, mesh, high-loft)
+  and a layer stack per panel (flat-lined or bagged). Ease comes from the least stretchy flat-lined
+  layer, loft adds 2π × thickness, and every layer gets its own cut-list entry and yardage.
+- **Style lines**: under-arm side panels, princess seams (the women's woven bust dart moves into
+  them) and colour-block splits.
+- **Tests**: `node tests/run.js` covers the bag regression snapshot, geometry, hundreds of apparel
+  combinations, calibration, curve handles, unfolding, every paper size and the spec sheet.
+- **Example**: `examples/ornot-alpha-vest/` rebuilds an Ornot Alpha-style vest (men's XL, women's
+  XS) calibrated to the published garment measurements: `node examples/ornot-alpha-vest/build.js`.

@@ -8,7 +8,7 @@ BD.PDFWriter = function () {
 
   const ascii = (s) => String(s)
     .replace(/[×]/g, 'x').replace(/[—–]/g, '-').replace(/[·•]/g, '-')
-    .replace(/[″”“]/g, '"').replace(/[’‘]/g, "'").replace(/°/g, ' deg').replace(/→/g, '->').replace(/←/g, '<-')
+    .replace(/[″”“]/g, '"').replace(/[’‘]/g, "'").replace(/\(°\)/g, '(deg)').replace(/°/g, ' deg').replace(/→/g, '->').replace(/←/g, '<-')
     .replace(/[^\x20-\x7e]/g, '?')
     .replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
 

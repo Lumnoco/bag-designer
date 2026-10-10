@@ -136,7 +136,7 @@ BD.handles = (function () {
       o.recompute();
     });
     document.addEventListener('keydown', (e) => {
-      if (!sel || !active || o.el.closest('[hidden]')) return;
+      if (!sel || !active || o.el.closest('[hidden]') || document.querySelector('.projector')) return;
       if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement && document.activeElement.tagName)) return;
       if (e.key === 'Escape') { sel = null; active = null; hold = null; o.render(); return; }
       const step = e.shiftKey ? 5 : 1;

@@ -17,7 +17,7 @@ BD.schema = (function () {
     closure: 'rolltop', rollAllowance: 4 * IN, channelWidth: 1 * IN, rollStrapLength: 3 * IN, bodyPanels: 1,
     pockets: [],
     fabricWidth: 56 * IN, liningWidth: 56 * IN, allowRotate: true, cutGap: 0.25 * IN, waste: 10,
-    paper: 'letter', printRects: true
+    paper: 'letter', printRects: true, rollLength: 0, unfold: false, pairs: 'mirror'
   };
 
   // Loaded when switching style (unless that style was used before this session).
@@ -103,8 +103,12 @@ BD.schema = (function () {
     { title: 'Layout & printing', last: true, fields: [
       { key: 'cutGap', label: 'Gap between pieces', type: 'len' },
       { key: 'waste', label: 'Extra fabric %', type: 'num' },
-      { key: 'paper', label: 'Paper', type: 'select', options: [['letter', 'US Letter'], ['a4', 'A4']] },
+      { key: 'paper', label: 'Paper', type: 'select', options: [['letter', 'US Letter (tiled)'], ['a4', 'A4 (tiled)'], ['a0', 'A0 (copy shop)'], ['roll36', '36" plotter roll'], ['roll24', '24" plotter roll']],
+        help: (p) => (/^(a0|roll)/.test(p.paper) ? 'Large format prints the pattern only — use Spec sheet for the cut list and notes.' : '') },
+      { key: 'rollLength', label: 'Longest roll page (0 = one page)', type: 'len', show: (p) => /^roll/.test(p.paper), help: 'Pages are cut to the pattern length, up to 5 m' },
       { key: 'printRects', label: 'Include plain rectangles in PDF', type: 'bool' },
+      { key: 'unfold', label: 'Print fold pieces opened out', type: 'bool', cat: 'apparel', help: 'Full-width pieces for single-layer cutting (centre line marked)' },
+      { key: 'pairs', label: 'Pairs', type: 'select', cat: 'apparel', options: [['mirror', 'Print once, cut a mirrored pair'], ['both', 'Print both halves']] },
       { key: 'denom', label: 'Inch precision', type: 'select', options: [[8, '1/8"'], [16, '1/16"']], num: true, show: is('units', 'in') }
     ] }
   ];

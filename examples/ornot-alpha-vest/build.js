@@ -2,7 +2,8 @@
 // Ornot Alpha Riding Vest clone — men's XL and women's XS, calibrated to
 // Ornot's published garment measurements:
 //   A = CF length incl. collar, B = chest flat with no tension.
-// Writes a design file (open in the app with Open…) and a Letter PDF per size.
+// Writes a design file (open in the app with Open…), a Letter pattern PDF and a
+// spec sheet per size.
 //   node examples/ornot-alpha-vest/build.js
 const fs = require('fs');
 const path = require('path');
@@ -17,7 +18,7 @@ function load() {
   const ctx = { console, Math, Blob, Date, JSON };
   ctx.window = ctx;
   vm.createContext(ctx);
-  for (const f of [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]).filter((s) => !/ui\.js|app\.js/.test(s)))
+  for (const f of [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]).filter((s) => !/ui\.js|app\.js|handles\.js|projector\.js/.test(s)))
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
   return ctx.BD;
 }
@@ -91,6 +92,7 @@ const SIZES = [
     fs.writeFileSync(path.join(OUT, sz.file + '.json'), JSON.stringify({ app: 'bag-designer', version: 1, design }, null, 2));
     const buf = Buffer.from(await BD.pdfExport(r, st).arrayBuffer());
     fs.writeFileSync(path.join(OUT, sz.file + '.pdf'), buf);
-    console.log(`  Wrote ${sz.file}.json and ${sz.file}.pdf (${(buf.length / 1024).toFixed(0)} KB)`);
+    fs.writeFileSync(path.join(OUT, sz.file + '-spec.pdf'), Buffer.from(await BD.pdfSpec(r, st).arrayBuffer()));
+    console.log(`  Wrote ${sz.file}.json, ${sz.file}.pdf (${(buf.length / 1024).toFixed(0)} KB) and ${sz.file}-spec.pdf`);
   }
 })();

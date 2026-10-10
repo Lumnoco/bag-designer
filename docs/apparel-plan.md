@@ -169,6 +169,8 @@ producing identical output.
   - Pan/zoom, mirror flip, 90° rotate, line weight, and show one fabric or piece at a time.
 
 ## Phases
+All phases are implemented (see the README for how each feature works).
+
 | Phase | Scope |
 |---|---|
 | 0 | Foundations: edge tags, Bézier/polygon tools, category switch, generic N-fabric engine, `tests/run.js` with the bag regression snapshot. |

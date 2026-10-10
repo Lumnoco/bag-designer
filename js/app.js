@@ -139,7 +139,8 @@
   function renderPattern() {
     if (!result || result.error) return;
     const v = BD.handles.view();
-    $('pattern').innerHTML = R.patternView(result, st().units, st().denom, zoom, v);
+    const shown = Object.assign({}, result, { pieces: BD.output.pieces(result, st()) });
+    $('pattern').innerHTML = R.patternView(shown, st().units, st().denom, zoom, v);
     BD.handles.after(v);
   }
 
@@ -233,9 +234,16 @@
   });
   $('btnPdf').addEventListener('click', () => {
     if (!result || result.error) return;
-    try { download(BD.pdfExport(result, st()), slug() + '-pattern.pdf'); }
+    const paper = { a0: '-A0', roll36: '-36in-roll', roll24: '-24in-roll' }[st().paper] || '';
+    try { download(BD.pdfExport(result, st()), slug() + '-pattern' + paper + '.pdf'); }
     catch (e) { console.error(e); alert('PDF export failed: ' + e.message); }
   });
+  $('btnSpec').addEventListener('click', () => {
+    if (!result || result.error) return;
+    try { download(BD.pdfSpec(result, st()), slug() + '-spec-sheet.pdf'); }
+    catch (e) { console.error(e); alert('Spec sheet export failed: ' + e.message); }
+  });
+  $('btnProjector').addEventListener('click', () => BD.projector.open({ get: st, result: () => result }));
 
   BD.ui.render($('sidebar'), st());
   update(false);

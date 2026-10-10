@@ -34,19 +34,21 @@ BD.flats = (function () {
     return side > 0 ? pts : mirror(pts);
   }
 
+  // Drawing items for one view: { t: 'poly', cls, pts, closed } in sketch
+  // units (mm of the drafted half), shared by the SVG and the PDF spec sheet.
   function view(m, shape, dx, isFront) {
     const cls = 'fl-' + ((isFront ? m.kindFront : m.kindBack) || m.kind || 'knit');
     const sCls = 'fl-' + (m.kindSleeve || m.kind || 'knit');
     const vent = isFront ? m.ventFront : m.ventBack;
-    const parts = [];
-    const sl = m.sleeves ? [sleevePts(m, 1, shape), sleevePts(m, -1, shape)].map((s) => shift(s, dx)) : [];
-    sl.forEach((s) => parts.push(`<polygon class="${sCls} fl-fill" points="${attr(s)}"/>`));
-    const half = shift(shape.pts, dx), half2 = shift(mirror(shape.pts), dx);
-    parts.push(`<polygon class="${cls} fl-fill" points="${attr(half)}"/>`, `<polygon class="${cls} fl-fill" points="${attr(half2)}"/>`);
-    if (vent) parts.push(`<polygon class="fl-vent" points="${attr(half)}"/>`, `<polygon class="fl-vent" points="${attr(half2)}"/>`);
+    const out = [];
+    const poly = (c, pts, closed) => out.push({ t: 'poly', cls: c, pts: shift(pts, dx), closed: !!closed });
+    const both = (c, pts, closed) => { poly(c, pts, closed); poly(c, mirror(pts), closed); };
+    if (m.sleeves) { poly(sCls + ' fl-fill', sleevePts(m, 1, shape), true); poly(sCls + ' fl-fill', sleevePts(m, -1, shape), true); }
+    both(cls + ' fl-fill', shape.pts, true);
+    if (vent) both('fl-vent', shape.pts, true);
     const sideReg = isFront ? m.sideRegionFront : m.sideRegionBack;
-    if (sideReg) parts.push(`<polygon class="fl-${m.kindSide} fl-fill fl-sidepanel" points="${attr(shift(sideReg, dx))}"/>`, `<polygon class="fl-${m.kindSide} fl-fill fl-sidepanel" points="${attr(shift(mirror(sideReg), dx))}"/>`);
-    const line = (pts) => parts.push(`<polyline class="fl-line" points="${attr(shift(pts, dx))}"/>`, `<polyline class="fl-line" points="${attr(shift(mirror(pts), dx))}"/>`);
+    if (sideReg) both(`fl-${m.kindSide} fl-fill fl-sidepanel`, sideReg, true);
+    const line = (pts) => both('fl-line', pts);
     outerRuns(shape).forEach(line);
     const arm = G.tagPath(shape, 'armhole');
     if (m.sleeves) {
@@ -59,11 +61,9 @@ BD.flats = (function () {
     const neck = G.tagPath(shape, 'neck');
     if (neck.length > 1 && m.collarHeight > 0) {
       const up = neck.map((p) => ({ x: p.x, y: p.y - m.collarHeight * 0.85 }));
-      const band = neck.concat(up.slice().reverse());
-      const cCls = 'fl-' + (m.kindCollar || m.kind || 'knit');
-      parts.push(`<polygon class="${cCls} fl-collar" points="${attr(shift(band, dx))}"/>`, `<polygon class="${cCls} fl-collar" points="${attr(shift(mirror(band), dx))}"/>`);
+      both('fl-' + (m.kindCollar || m.kind || 'knit') + ' fl-collar', neck.concat(up.slice().reverse()), true);
     }
-    const seam = (pts) => parts.push(`<polyline class="fl-seam" points="${attr(shift(pts, dx))}"/>`, `<polyline class="fl-seam" points="${attr(shift(mirror(pts), dx))}"/>`);
+    const seam = (pts) => both('fl-seam', pts);
     if (m.raglan) seam(isFront ? m.raglan.front : m.raglan.back);
     ((isFront ? m.styleFront : m.styleBack) || []).forEach(seam);
     if (!isFront && m.pockets) {
@@ -74,12 +74,13 @@ BD.flats = (function () {
       const cfTop = neck.length ? Math.min(...neck.map((p) => p.y)) : 0;
       const neckCF = neck.length ? neck[0].y : 0;
       const bottom = m.zip === 'half' ? neckCF + m.halfZip : Math.max(...shape.pts.map((p) => p.y));
-      parts.push(`<line class="fl-zip" x1="${dx}" y1="${cfTop - m.collarHeight * 0.85}" x2="${dx}" y2="${bottom}"/>`);
+      poly('fl-zip', [{ x: 0, y: cfTop - m.collarHeight * 0.85 }, { x: 0, y: bottom }]);
     }
-    return parts.join('');
+    return out.filter((q) => q.pts.length > 1);
   }
 
-  function render(m) {
+  // Front + back side by side: { items, labels, box: { x, y, w, h } }.
+  function prims(m) {
     const allF = m.front.pts.concat(mirror(m.front.pts), sleevePts(m, 1, m.front), sleevePts(m, -1, m.front));
     const xs = allF.map((p) => p.x);
     const halfW = Math.max(...xs.map(Math.abs));
@@ -89,11 +90,21 @@ BD.flats = (function () {
     const ys = all.map((p) => p.y);
     const y0 = Math.min(...ys) - (m.collarHeight || 0) - 10, y1 = Math.max(...ys) + 40;
     const x0 = -halfW - 10, x1 = backDx + halfW + 10;
-    const label = (x, t) => `<text class="fl-label" x="${x}" y="${y1 - 8}" text-anchor="middle" font-size="${(x1 - x0) / 34}">${t}</text>`;
-    const defs = '<defs><pattern id="flVent" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="1.3" class="fl-vent-dot"/></pattern></defs>';
-    return `<svg class="mockup flat" xmlns="http://www.w3.org/2000/svg" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}">` + defs +
-      view(m, m.front, 0, true) + view(m, m.back, backDx, false) + label(0, 'FRONT') + label(backDx, 'BACK') + '</svg>';
+    const size = (x1 - x0) / 34;
+    return {
+      items: view(m, m.front, 0, true).concat(view(m, m.back, backDx, false)),
+      labels: [{ x: 0, y: y1 - 8, s: 'FRONT', size }, { x: backDx, y: y1 - 8, s: 'BACK', size }],
+      box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
+    };
   }
 
-  return { render };
+  function render(m) {
+    const P = prims(m), b = P.box;
+    const defs = '<defs><pattern id="flVent" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="1.3" class="fl-vent-dot"/></pattern></defs>';
+    const body = P.items.map((q) => `<${q.closed ? 'polygon' : 'polyline'} class="${q.cls}" points="${attr(q.pts)}"/>`).join('');
+    const labels = P.labels.map((l) => `<text class="fl-label" x="${l.x}" y="${l.y}" text-anchor="middle" font-size="${l.size}">${l.s}</text>`).join('');
+    return `<svg class="mockup flat" xmlns="http://www.w3.org/2000/svg" viewBox="${b.x} ${b.y} ${b.w} ${b.h}">` + defs + body + labels + '</svg>';
+  }
+
+  return { render, prims };
 })();
