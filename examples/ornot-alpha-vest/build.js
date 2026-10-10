@@ -47,7 +47,9 @@ const SIZES = [
     block: 'mens', A: 23 * IN, B: 23 * IN, waistIn: 3, hemIn: 1.5, collar: 55, sideFront: 55, sideBack: 25, zipTape: 30,
     profileName: "Men's custom: 6'0\", 43\" chest, 40\" waist",
     m: { height: 72 * IN, neck: 16.6 * IN, chest: 43 * IN, waist: 40 * IN, hip: 42 * IN, backLength: 18.25 * IN, hemBelowWaist: 140,
-      shoulder: 19 * IN }
+      shoulder: 19 * IN },
+    // Hardface + Alpha only: bindings and zip garage cut from Alpha, single-layer to keep the edges flat.
+    trim: 'alpha', bindStyle: 'single'
   },
   {
     file: 'ornot-alpha-vest-womens-XS', name: "Ornot Alpha vest clone — Women's XS",
@@ -68,15 +70,15 @@ const SIZES = [
     A.applyTemplate(ap, 'insulatedVest');
     Object.assign(ap, {
       // Non-stretch windproof face flat-lined to Alpha on the front; Alpha back,
-      // Alpha under-arm side panels and Alpha collar; Lycra bindings.
+      // Alpha under-arm side panels and Alpha collar; Lycra bindings unless the size says otherwise.
       panels: {
         front: [{ fabric: 'hardface', attach: 'flat' }, { fabric: 'alpha', attach: 'flat' }],
         back: [{ fabric: 'alpha', attach: 'flat' }], side: [{ fabric: 'alpha', attach: 'flat' }],
-        collar: [{ fabric: 'alpha', attach: 'flat' }], trim: [{ fabric: 'lycra', attach: 'flat' }]
+        collar: [{ fabric: 'alpha', attach: 'flat' }], trim: [{ fabric: sz.trim || 'lycra', attach: 'flat' }]
       },
       sidePanels: true, sidePanelFront: sz.sideFront, sidePanelBack: sz.sideBack,
       collarHeight: sz.collar, zip: 'full', zipTwoWay: true, zipSize: '#5', zipChain: 5.8, zipTape: sz.zipTape || 0, zipGarage: true,
-      armholeFinish: 'bound', hemFinish: 'bound', pockets: 0, dropTail: 25
+      armholeFinish: 'bound', hemFinish: 'bound', bindStyle: sz.bindStyle || 'double', pockets: 0, dropTail: 25
     });
     ap.profile = { name: sz.profileName || (sz.block === 'mens' ? "Men's XL (Ornot chart)" : "Women's XS (Ornot chart)"), block: sz.block,
       m: Object.assign({}, A.measure.DEFAULTS[sz.block], sz.m) };

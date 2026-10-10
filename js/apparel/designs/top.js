@@ -291,11 +291,17 @@ BD.apparel.buildTop = function (a, cfg) {
 
   // ---- Hem / cuff / armhole / neck finishes ----
   const reduce = (L, pct) => L * (1 - (pct || 0) / 100);
+  // Double-fold: cut 4× the finished width, both edges turned under.
+  // Single-layer (knits that don't fray, e.g. high-loft): cut 3×; sew W from
+  // the edge, wrap to the inside and stitch in the ditch, raw edge left flat.
   const binding = (id, name, L, qty) => {
-    const cutW = 4 * a.bindWidth, bl = reduce(L, a.bindReduction) + 20;
-    add({ id, group: 'trim', name, qty, isRect: true, shape: G.rect(bl, cutW, 0, 0, 0, 0),
-      marks: [1, 2, 3].map((k) => ({ type: 'line', x1: 0, y1: cutW * k / 4, x2: bl, y2: cutW * k / 4, style: 'fold', label: k === 2 ? 'fold' : '' })),
-      note: `Double-fold binding, ${f(a.bindWidth)} finished; ${a.bindReduction}% shorter than the edge (${f(L)}) + 20 mm overlap.` });
+    const single = a.bindStyle === 'single', W = a.bindWidth;
+    const cutW = (single ? 3 : 4) * W, bl = reduce(L, a.bindReduction) + 20;
+    const marks = single
+      ? [{ type: 'line', x1: 0, y1: W, x2: bl, y2: W, style: 'fold', label: 'stitch line' }, { type: 'line', x1: 0, y1: 2 * W, x2: bl, y2: 2 * W, style: 'fold', label: 'fold over edge' }]
+      : [1, 2, 3].map((k) => ({ type: 'line', x1: 0, y1: cutW * k / 4, x2: bl, y2: cutW * k / 4, style: 'fold', label: k === 2 ? 'fold' : '' }));
+    add({ id, group: 'trim', name, qty, isRect: true, shape: G.rect(bl, cutW, 0, 0, 0, 0), marks,
+      note: `${single ? `Single-layer binding: sew ${f(W)} from the edge, wrap to the inside, stitch in the ditch; raw edge stays flat inside` : 'Double-fold binding'}, ${f(W)} finished; ${a.bindReduction}% shorter than the edge (${f(L)}) + 20 mm overlap.` });
   };
   if (a.hemFinish === 'elastic') out.hardware.push({ item: 'Silicone gripper elastic — hem', qty: 1, length: reduce(hemCirc, a.gripperReduction) + 20, note: `Hem ${f(hemCirc)} − ${a.gripperReduction}% + 20 mm overlap` });
   if (a.hemFinish === 'band') {

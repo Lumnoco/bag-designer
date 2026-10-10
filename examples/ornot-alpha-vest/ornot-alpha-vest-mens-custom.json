@@ -123,7 +123,7 @@
         ],
         "trim": [
           {
-            "fabric": "lycra",
+            "fabric": "alpha",
             "attach": "flat"
           }
         ]
@@ -197,6 +197,7 @@
       "neckFinish": "bound",
       "bindWidth": 10,
       "bindReduction": 8,
+      "bindStyle": "single",
       "zipTwoWay": true,
       "stormFlap": false,
       "stormFlapWidth": 30,

@@ -15,7 +15,7 @@ window.BD = window.BD || {};
     hemFinish: 'folded', sleeveHemFinish: 'folded', gripperReduction: 12, bandHeight: 30,
     pockets: 3, pocketHeight: 200, pocketTopAllow: 20, pocketElasticReduction: 10,
     panels: {}, turnOfCloth: 2, fabricLibrary: JSON.parse(JSON.stringify(A.fabrics.LIBRARY)),
-    cutIn: 15, armholeDrop: 15, armholeFinish: 'bound', neckFinish: 'bound', bindWidth: 10, bindReduction: 8,
+    cutIn: 15, armholeDrop: 15, armholeFinish: 'bound', neckFinish: 'bound', bindWidth: 10, bindReduction: 8, bindStyle: 'double',
     zipTwoWay: false, stormFlap: false, stormFlapWidth: 30, zipGarage: false,
     sidePanels: false, sidePanelFront: 40, sidePanelBack: 40, princessFront: 'none', princessBack: 'none', blocks: [],
     profile: A.measure.blank('mens'), profileId: '',
@@ -76,6 +76,8 @@ window.BD = window.BD || {};
       { key: 'ap.armholeDrop', label: 'Armhole drop', type: 'len', help: 'Lowers the underarm for layering' }
     ] },
     { title: 'Binding', cat: 'apparel', show: (p) => [ap(p).hemFinish, ap(p).sleeveHemFinish, ap(p).armholeFinish].includes('bound') || !(ap(p).collarHeight > 0), fields: [
+      { key: 'ap.bindStyle', label: 'Binding style', type: 'select', options: [['double', 'Double-fold (cut 4× width)'], ['single', 'Single-layer, raw edge inside (cut 3×)']],
+        help: (p) => (ap(p).bindStyle === 'single' ? 'For knits that don\'t fray — less bulk with high-loft fabrics' : '') },
       { key: 'ap.bindWidth', label: 'Binding width (finished)', type: 'len' },
       { key: 'ap.bindReduction', label: 'Binding reduction %', type: 'num', help: 'Binding is cut shorter than the edge so it hugs' }
     ] },

@@ -197,6 +197,7 @@
       "neckFinish": "bound",
       "bindWidth": 10,
       "bindReduction": 8,
+      "bindStyle": "double",
       "zipTwoWay": true,
       "stormFlap": false,
       "stormFlapWidth": 30,
