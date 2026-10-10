@@ -54,3 +54,22 @@ shaped pieces.
 and specs. `js/parts.js` has shared zipper, pocket and webbing logic, and
 `js/engine.js` adds pockets, lining, binding and yardage. `js/render.js` renders SVG,
 and `js/pdfwriter.js` + `js/pdfexport.js` build the PDF with no dependencies.
+
+## Apparel (cycling tops) — in progress
+
+Switch **Category → Apparel** to draft tops from body measurements. The roadmap is in
+[docs/apparel-plan.md](docs/apparel-plan.md).
+
+- **Body measurements**: men's and women's blocks. Optional fields (across back/front,
+  shoulder slope, bust point) are derived when blank. Profiles can be saved in the browser and
+  are embedded in saved designs.
+- **Fit presets** modelled on Voler's range: Aero, Race, Club, Casual, Tri, Wind and Thermal.
+  Ease is a % of body girth at 40% fabric stretch. Negative ease scales with the fabric's actual
+  stretch, and woven or non-stretch fabrics get the preset's positive woven ease instead.
+- **Drafting**: proportional torso block with a riding-posture wedge (longer back, shorter
+  front), drop tail and women's knit bust length. The set-in sleeve cap height is solved so
+  the cap length equals the armhole length plus the target cap ease.
+- **Seam checks**: side, shoulder, cap vs armhole, underarm, and collar vs neckline are compared
+  on every change.
+- **Tests**: `node tests/run.js` covers the bag regression snapshot, geometry, and 168 apparel
+  combinations.

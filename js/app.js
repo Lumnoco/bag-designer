@@ -7,13 +7,49 @@
   const clone = (o) => JSON.parse(JSON.stringify(o));
 
   function fresh() { return Object.assign(clone(S.DEFAULTS), { _cache: {} }); }
+  // Merge saved data over defaults; nested apparel settings merge one level deeper.
+  function hydrate(saved) {
+    const s = Object.assign(fresh(), saved);
+    s.ap = Object.assign(clone(S.DEFAULTS.ap), (saved && saved.ap) || {});
+    s.ap.profile = Object.assign(clone(S.DEFAULTS.ap.profile), s.ap.profile || {});
+    s.ap.handles = s.ap.handles || {};
+    return s;
+  }
   function load() {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY));
-      if (saved && typeof saved === 'object') return Object.assign(fresh(), saved);
+      if (saved && typeof saved === 'object') return hydrate(saved);
     } catch (e) { /* storage unavailable */ }
     return fresh();
   }
+
+  // Saved body-measurement profiles (per browser).
+  const PKEY = 'bagDesigner.profiles';
+  const profiles = {
+    list() { try { return JSON.parse(localStorage.getItem(PKEY)) || []; } catch (e) { return []; } },
+    write(list) { try { localStorage.setItem(PKEY, JSON.stringify(list)); } catch (e) { alert('Could not save profiles in this browser.'); } },
+    save(name) {
+      const list = profiles.list();
+      const id = 'p' + Date.now().toString(36);
+      const prof = Object.assign(clone(st().ap.profile), { name });
+      list.push({ id, name, block: prof.block, m: prof.m });
+      profiles.write(list);
+      st().ap.profile = prof; st().ap.profileId = id;
+    },
+    update() {
+      const list = profiles.list(), i = list.findIndex((x) => x.id === st().ap.profileId);
+      if (i < 0) return;
+      list[i] = Object.assign(list[i], { block: st().ap.profile.block, m: clone(st().ap.profile.m) });
+      profiles.write(list);
+    },
+    remove() { profiles.write(profiles.list().filter((x) => x.id !== st().ap.profileId)); st().ap.profileId = ''; },
+    load(id) {
+      st().ap.profileId = id;
+      const pr = profiles.list().find((x) => x.id === id);
+      if (pr) st().ap.profile = { name: pr.name, block: pr.block, m: clone(pr.m) };
+      update(true);
+    }
+  };
   function persist() { try { localStorage.setItem(KEY, JSON.stringify(BD.state)); } catch (e) { /* ignore */ } }
 
   BD.state = load();
@@ -50,7 +86,7 @@
       $('warnings').innerHTML = `<div class="warn">${esc(result.error)}</div>`;
       return;
     }
-    $('mockup').innerHTML = R.mockupView(result.mockup);
+    $('mockup').innerHTML = result.mockup && result.mockup.type === 'flat' ? BD.flats.render(result.mockup) : R.mockupView(result.mockup);
     $('stats').innerHTML = stats();
     $('warnings').innerHTML = result.warnings.map((w) => `<div class="warn">${esc(w)}</div>`).join('');
     if (tab === 'pattern') renderPattern();
@@ -62,9 +98,11 @@
     const r = result, p = st();
     const cards = [];
     const total = r.pieces.reduce((t, x) => t + x.qty, 0);
+    const failing = (r.checks || []).filter((c) => !c.ok).length;
     cards.push(['Pattern pieces', `${r.pieces.length}`, `${total} to cut`]);
-    const zips = r.hardware.filter((h) => /coil zipper/.test(h.item));
-    if (zips.length) cards.push(['Zipper coil', fl(zips.reduce((t, h) => t + h.length * h.qty, 0)), zips.length > 1 ? `${zips.length} zippers` : zips[0].item.split(' — ')[0]]);
+    if (r.checks && r.checks.length) cards.push(['Seam checks', failing ? `${failing} to fix` : 'All match', `${r.checks.length} seams checked`]);
+    const zips = r.hardware.filter((h) => /zipper\b/.test(h.item) && h.length);
+    if (zips.length) cards.push([zips.some((h) => /coil/.test(h.item)) ? 'Zipper coil' : 'Zipper', fl(zips.reduce((t, h) => t + h.length * h.qty, 0)), zips.length > 1 ? `${zips.length} zippers` : zips[0].item.split(' — ')[0]]);
     if (r.binding) cards.push(['Binding tape', fl(r.binding), f(p.bindTape) + ' tape']);
     const web = r.hardware.filter((h) => /^Webbing/.test(h.item));
     if (web.length) cards.push(['Webbing', fl(web.reduce((t, h) => t + h.length * h.qty, 0)), f(p.webWidth) + ' wide']);
@@ -86,14 +124,18 @@
   function renderCutlist() {
     const r = result;
     const specs = `<h3>Specifications</h3><dl class="specs">${r.specs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+    const qtyText = (pc) => pc.pair ? `${pc.qty / 2} pair` : pc.fold ? `${pc.qty} on fold` : pc.qty;
+    const matName = (pc) => (r.fabrics && r.fabrics[pc.material] ? r.fabrics[pc.material].label : pc.material);
     const pieces = table(['Piece', 'Qty', 'Material', 'Cut size (W × H)', 'Finished', 'Notes'], r.pieces.map((pc) =>
-      `<tr><td>${esc(pc.name)}</td><td class="num">${pc.qty}</td><td><span class="pill ${pc.material}">${pc.material}</span></td>` +
+      `<tr><td>${esc(pc.name)}</td><td class="num">${qtyText(pc)}</td><td><span class="pill ${pc.material}">${esc(matName(pc))}</span></td>` +
       `<td class="num">${f(pc.w)} × ${f(pc.h)}${pc.isRect ? '' : ' <span class="pill">shaped</span>'}</td><td class="num">${f(pc.finW)} × ${f(pc.finH)}</td><td class="note">${esc(pc.note)}</td></tr>`));
     const hw = table(['Item', 'Qty', 'Cut length', 'Notes'], r.hardware.map((h) =>
       `<tr><td>${esc(h.item)}</td><td class="num">${h.qty}</td><td class="num">${h.length ? fl(h.length) : ''}</td><td class="note">${esc(h.note || '')}</td></tr>`));
     const seams = table(['Seam', 'Count', 'Length', 'Finish'], r.seams.map((s) =>
       `<tr><td>${esc(s.name)}</td><td class="num">${s.count}</td><td class="num">${f(s.length)}</td><td>${s.bound ? '<span class="pill">bound</span>' : ''}</td></tr>`));
-    $('tab-cutlist').innerHTML = specs + '<h3>Cut list</h3>' + pieces + '<h3>Hardware &amp; notions</h3>' + hw + '<h3>Seams</h3>' + seams;
+    const checks = (r.checks || []).length ? '<h3>Seam checks</h3>' + table(['Seam', 'Side A', 'Side B', 'Difference', ''], r.checks.map((c) =>
+      `<tr><td>${esc(c.name)}</td><td class="num">${f(c.a)}</td><td class="num">${f(c.b)}</td><td class="num">${f(c.diff)}${c.ease ? ` (target ${f(c.ease)})` : ''}</td><td>${c.ok ? '<span class="pill ok">ok</span>' : '<span class="pill bad">check</span>'}</td></tr>`)) : '';
+    $('tab-cutlist').innerHTML = specs + checks + '<h3>Cut list</h3>' + pieces + '<h3>Hardware &amp; notions</h3>' + hw + '<h3>Seams</h3>' + seams;
   }
 
   function renderFabric() {
@@ -105,7 +147,7 @@
   }
 
   // ---- Events ----
-  BD.ui.bind($('sidebar'), { get: st, changed: update, style: changeStyle });
+  BD.ui.bind($('sidebar'), { get: st, changed: update, style: changeStyle, profiles });
 
   document.querySelectorAll('[data-units]').forEach((b) => b.addEventListener('click', () => { st().units = b.dataset.units; update(true); }));
   $('designName').addEventListener('input', (e) => { st().name = e.target.value; persist(); });
@@ -149,7 +191,7 @@
     if (!file) return;
     file.text().then((txt) => {
       const data = JSON.parse(txt);
-      BD.state = Object.assign(fresh(), data.design || data);
+      BD.state = hydrate(data.design || data);
       zoom = null;
       update(true);
     }).catch(() => alert('That file is not a Bag Designer design.'));
@@ -157,8 +199,8 @@
   });
   $('btnNew').addEventListener('click', () => {
     if (!confirm('Start a new design? Unsaved changes to the current one will be lost.')) return;
-    const units = st().units;
-    BD.state = Object.assign(fresh(), { units });
+    const units = st().units, category = st().category;
+    BD.state = Object.assign(fresh(), { units, category });
     zoom = null;
     update(true);
   });

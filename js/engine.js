@@ -20,7 +20,7 @@ BD.engine = (function () {
       const fab = r.fabrics[id];
       const list = r.pieces.filter((x) => x.material === id);
       if (!list.length) continue;
-      layouts[id] = BD.layout.fabric(list, fab.width, p);
+      layouts[id] = BD.layout.fabric(list, fab.width, r.layoutOpts || p);
       layouts[id].label = fab.label;
       if (layouts[id].tooWide.length) {
         warnings.push(`${layouts[id].tooWide[0].ref.piece.name} is wider than the ${fab.label.toLowerCase()} fabric — add a seam or use wider fabric.`);

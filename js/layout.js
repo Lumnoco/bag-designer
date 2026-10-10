@@ -34,10 +34,12 @@ BD.layout = (function () {
   }
 
   // Expand piece quantities and pack onto a fabric of the given width.
+  // Pieces cut on a fold are laid out opened (twice as wide) for single-layer cutting.
   function fabric(pieces, width, p) {
     const items = [];
     pieces.forEach((pc) => {
-      for (let i = 0; i < pc.qty; i++) items.push({ w: pc.w, h: pc.h, grain: pc.grain, ref: { piece: pc, n: i + 1 } });
+      const w = pc.fold ? pc.w * 2 : pc.w;
+      for (let i = 0; i < pc.qty; i++) items.push({ w, h: pc.h, grain: pc.grain, ref: { piece: pc, n: i + 1 } });
     });
     const res = pack(items, width, p.cutGap, p.allowRotate);
     res.buy = res.length * (1 + (p.waste || 0) / 100);

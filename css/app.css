@@ -124,7 +124,7 @@ svg text { font-family: var(--font); fill: var(--ink); }
 svg text.b { font-weight: 700; }
 svg text.mark { fill: var(--ink-2); }
 .cut { stroke-width: .6; stroke-linejoin: round; }
-.cut.shell { fill: var(--shell-fill); stroke: var(--shell-stroke); }
+.cut, .cut.shell { fill: var(--shell-fill); stroke: var(--shell-stroke); }
 .cut.lining { fill: var(--lining-fill); stroke: var(--lining-stroke); }
 .seam { fill: none; stroke: var(--seam); stroke-width: .35; stroke-dasharray: 2 1.2; }
 .notch { stroke: var(--ink); stroke-width: .6; fill: none; }
@@ -170,3 +170,20 @@ h3 { margin: 6px 0 8px; font-size: 15px; }
   .main { padding: 16px; }
   .top { padding: 10px 16px; }
 }
+
+/* Apparel */
+.foldedge { stroke: var(--fold); stroke-width: .9; stroke-dasharray: 6 2 1 2; fill: none; }
+.btnrow { display: flex; gap: 14px; flex-wrap: wrap; }
+.pill.ok { border-color: var(--shell-stroke); color: var(--shell-stroke); }
+.pill.bad { border-color: var(--place); color: var(--place); }
+.mock svg.flat { width: 100%; height: 100%; }
+.fl-fill, .fl-sleeve, .fl-collar { stroke: none; }
+.fl-sleeve, .fl-collar { stroke: var(--shell-stroke); stroke-width: 1.2; stroke-linejoin: round; }
+.fl-knit { fill: var(--mk-face); }
+.fl-mesh { fill: var(--mk-inner); }
+.fl-woven, .fl-non-stretch { fill: var(--mk-side); }
+.fl-high-loft { fill: var(--lining-fill); }
+.fl-collar { fill: var(--mk-side); }
+.fl-line { fill: none; stroke: var(--shell-stroke); stroke-width: 1.4; stroke-linejoin: round; }
+.fl-zip { stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 3 2; }
+.fl-label { fill: var(--ink-2); font-weight: 600; letter-spacing: .08em; }

@@ -18,8 +18,42 @@ BD.render = (function () {
     ];
   }
 
+  function inside(pts, x, y) {
+    let c = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const a = pts[i], b = pts[j];
+      if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) c = !c;
+    }
+    return c;
+  }
+
+  // "Cut on fold" bracket along the fold edge, with a rotated label.
+  function foldMarks(pc, fs) {
+    const G = BD.geom;
+    const path = G.tagPath({ pts: pc.finished, tags: pc.tags }, pc.fold);
+    if (path.length < 2) return [];
+    const L = G.polyLength(path);
+    const mid = G.alongPolyline(path, L / 2);
+    let n = { x: -mid.dy, y: mid.dx };
+    if (!inside(pc.finished, mid.x + n.x * 4, mid.y + n.y * 4)) n = { x: -n.x, y: -n.y };
+    const out = [{ t: 'poly', cls: 'foldedge', pts: path }];
+    const off = Math.min(14, Math.max(6, pc.finW * 0.06));
+    const ends = [0.2, 0.8].map((fr) => G.alongPolyline(path, L * fr));
+    ends.forEach((q) => {
+      out.push({ t: 'poly', cls: 'grain', pts: [{ x: q.x + n.x * off, y: q.y + n.y * off }, { x: q.x + n.x * 1.5, y: q.y + n.y * 1.5 }] });
+      const tip = { x: q.x + n.x * 1.5, y: q.y + n.y * 1.5 }, h = 3;
+      out.push({ t: 'poly', cls: 'grain', pts: [{ x: tip.x + n.x * h + q.dx * h * 0.5, y: tip.y + n.y * h + q.dy * h * 0.5 }, tip, { x: tip.x + n.x * h - q.dx * h * 0.5, y: tip.y + n.y * h - q.dy * h * 0.5 }] });
+    });
+    out.push({ t: 'poly', cls: 'grain', pts: ends.map((q) => ({ x: q.x + n.x * off, y: q.y + n.y * off })) });
+    let ang = Math.atan2(mid.dy, mid.dx) * 180 / Math.PI;
+    if (ang > 90) ang -= 180; else if (ang < -90) ang += 180;
+    out.push({ t: 'text', cls: 'mark', x: mid.x + n.x * (off + fs * 0.7), y: mid.y + n.y * (off + fs * 0.7), s: 'CUT ON FOLD', size: fs * 0.6, anchor: 'middle', angle: ang });
+    return out;
+  }
+
   // Primitives for one piece, in its own mm coordinates (cut bbox at 0,0).
-  function prims(pc, unit, denom) {
+  // `labels` optionally maps material ids to display names.
+  function prims(pc, unit, denom, labels) {
     const f = (mm) => U.fmt(mm, unit, { denom });
     const out = [];
     out.push({ t: 'poly', cls: 'cut ' + pc.material, pts: pc.cut, closed: true });
@@ -39,6 +73,7 @@ BD.render = (function () {
         if (m.label) out.push({ t: 'text', x: m.x + m.w / 2, y: m.y + m.h / 2 + fs * 0.2, s: m.label, size: Math.min(fs * 0.55, m.w / 6), anchor: 'middle', cls: 'mark' });
       }
     }
+    if (pc.fold) out.push(...foldMarks(pc, fs));
     // Grain arrow
     if (pc.grain === 'horizontal') {
       const L = Math.min(pc.w * 0.35, 110), y = pc.h * 0.72;
@@ -51,7 +86,7 @@ BD.render = (function () {
     const cx = pc.w / 2, cy = pc.h / 2;
     const lines = [
       { s: pc.name, size: fs, bold: true },
-      { s: `Cut ${pc.qty} · ${pc.material}`, size: fs * 0.8 },
+      { s: `${pc.pair ? `Cut ${pc.qty / 2} pair (mirror)` : `Cut ${pc.qty}${pc.fold ? ' on fold' : ''}`} · ${(labels && labels[pc.material]) || pc.material}`, size: fs * 0.8 },
       { s: `Cut ${f(pc.w)} × ${f(pc.h)}`, size: fs * 0.7 }
     ];
     // Shrink the whole block if the longest line would overflow the piece.
@@ -72,7 +107,8 @@ BD.render = (function () {
         const tag = q.closed ? 'polygon' : 'polyline';
         return `<${tag} class="${q.cls}" points="${ptsAttr(q.pts)}"/>`;
       }
-      return `<text class="${q.cls}${q.bold ? ' b' : ''}" x="${q.x.toFixed(2)}" y="${q.y.toFixed(2)}" font-size="${q.size.toFixed(2)}" text-anchor="${q.anchor || 'start'}">${esc(q.s)}</text>`;
+      const rot = q.angle ? ` transform="rotate(${q.angle.toFixed(1)} ${q.x.toFixed(2)} ${q.y.toFixed(2)})"` : '';
+      return `<text class="${q.cls}${q.bold ? ' b' : ''}" x="${q.x.toFixed(2)}" y="${q.y.toFixed(2)}" font-size="${q.size.toFixed(2)}" text-anchor="${q.anchor || 'start'}"${rot}>${esc(q.s)}</text>`;
     }).join('');
   }
 
@@ -87,6 +123,7 @@ BD.render = (function () {
   // All pieces laid out for on-screen review.
   function patternView(res, unit, denom, zoom) {
     const pcs = res.pieces;
+    const labels = res.fabrics ? Object.fromEntries(Object.entries(res.fabrics).map(([k, v]) => [k, v.label])) : null;
     const maxW = Math.max(...pcs.map((x) => x.w));
     const items = pcs.map((pc) => ({ w: pc.w, h: pc.h, ref: pc }));
     const sumW = pcs.reduce((t, x) => t + x.w + 30, 0);
@@ -103,7 +140,7 @@ BD.render = (function () {
     const W = width + 40, H = packed.length + 60;
     const body = packed.placed.map((pl) => {
       const pc = pl.ref;
-      return `<g class="piece" data-id="${esc(pc.id)}" transform="translate(${pl.x + 20},${pl.y + 40})"><title>${esc(pc.name)}${pc.note ? ' — ' + esc(pc.note) : ''}</title>${toSVG(prims(pc, unit, denom))}</g>`;
+      return `<g class="piece" data-id="${esc(pc.id)}" transform="translate(${pl.x + 20},${pl.y + 40})"><title>${esc(pc.name)}${pc.note ? ' — ' + esc(pc.note) : ''}</title>${toSVG(prims(pc, unit, denom, labels))}</g>`;
     }).join('');
     const size = zoom ? `width="${(W * zoom).toFixed(0)}" style="max-width:none;display:block"` : 'width="100%" style="display:block"';
     return `<svg class="pattern" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" ${size}>${scaleBar(20, 22, unit)}${body}</svg>`;
@@ -117,10 +154,13 @@ BD.render = (function () {
     const across = len <= Wf;
     const body = L.placed.map((pl) => {
       const pc = pl.ref.piece;
-      const inner = pl.rot ? `translate(0,${pc.w}) rotate(-90)` : '';
       const sx = across ? pl.x + pl.w / 2 : pl.y + pl.h / 2;
       const sy = across ? pl.y + pl.h / 2 : Wf - (pl.x + pl.w / 2);
-      return { g: `<g transform="translate(${pl.x},${pl.y}) ${inner}"><polygon class="cut ${pc.material}" points="${ptsAttr(pc.cut)}"/></g>`,
+      const poly = pc.fold
+        ? `<polygon class="cut ${pc.material}" points="${ptsAttr(pc.cut.map((q) => ({ x: pc.w + q.x, y: q.y })))}"/><polygon class="cut ${pc.material}" points="${ptsAttr(pc.cut.map((q) => ({ x: pc.w - q.x, y: q.y })))}"/>`
+        : `<polygon class="cut ${pc.material}" points="${ptsAttr(pc.cut)}"/>`;
+      const inner2 = pl.rot ? `translate(0,${pc.fold ? pc.w * 2 : pc.w}) rotate(-90)` : '';
+      return { g: `<g transform="translate(${pl.x},${pl.y}) ${inner2}">${poly}</g>`,
         t: `<text class="label" x="${sx}" y="${sy}" font-size="${Math.max(9, Math.min(22, Math.min(pl.w, pl.h) / 7))}" text-anchor="middle">${esc(pc.name.replace(/^Lining — /, ''))}${pc.qty > 1 ? ' (' + pl.ref.n + ')' : ''}</text>` };
     });
     const bw = across ? Wf : len, bh = across ? len : Wf;

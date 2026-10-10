@@ -8,13 +8,15 @@ BD.pdfExport = function (res, st) {
   const f = (mm) => BD.units.fmt(mm, unit, { denom });
   const fl = (mm) => BD.units.fmtLong(mm, unit, denom);
   const doc = BD.PDFWriter();
+  const labels = res.fabrics ? Object.fromEntries(Object.entries(res.fabrics).map(([k, v]) => [k, v.label])) : null;
 
   const STY = {
     cut: { w: 0.35, c: [0, 0, 0] }, notch: { w: 0.35, c: [0, 0, 0] },
     seam: { w: 0.2, d: [2, 1.2], c: [0.4, 0.4, 0.4] },
     fold: { w: 0.25, d: [4, 1, 1, 1], c: [0.1, 0.3, 0.75] },
     place: { w: 0.25, d: [1, 1], c: [0.8, 0.25, 0.1] },
-    grain: { w: 0.25, c: [0.25, 0.25, 0.25] }
+    grain: { w: 0.25, c: [0.25, 0.25, 0.25] },
+    foldedge: { w: 0.5, d: [6, 2, 1, 2], c: [0.1, 0.3, 0.75] }
   };
 
   function drawPrims(pg, list, tf, angle) {
@@ -24,7 +26,7 @@ BD.pdfExport = function (res, st) {
         pg.width(s.w).dash(s.d || []).stroke(...s.c).poly(q.pts.map(tf), q.closed);
       } else {
         const p = tf({ x: q.x, y: q.y });
-        pg.fill(0.1, 0.1, 0.1).text(p.x, p.y, q.s, q.size, { anchor: q.anchor, bold: q.bold, angle });
+        pg.fill(0.1, 0.1, 0.1).text(p.x, p.y, q.s, q.size, { anchor: q.anchor, bold: q.bold, angle: angle - (q.angle || 0) });
       }
     }
   }
@@ -94,7 +96,7 @@ BD.pdfExport = function (res, st) {
   const drawPlaced = (p, pl, ox, oy) => {
     const pc = pl.ref;
     const tf = pl.rot ? (q) => ({ x: ox + q.y, y: oy + pc.w - q.x }) : (q) => ({ x: ox + q.x, y: oy + q.y });
-    drawPrims(p, BD.render.prims(pc, unit, denom), tf, pl.rot ? 90 : 0);
+    drawPrims(p, BD.render.prims(pc, unit, denom, labels), tf, pl.rot ? 90 : 0);
   };
   const frame = (p, label, k) => {
     p.width(0.15).dash([]).stroke(0.6, 0.6, 0.6).rect(M, M, pw, ph);

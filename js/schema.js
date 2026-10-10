@@ -33,18 +33,20 @@ BD.schema = (function () {
   const hasZip = (p) => isPouch(p) || (p.pockets || []).some((k) => k.type === 'zip');
 
   const SECTIONS = [
-    { title: 'Bag', fields: [
-      { key: 'style', label: 'Style', type: 'select', options: [['pouch', 'Zippered box pouch'], ['tote', 'Tote / open-top'], ['rolltop', 'Roll-top / stuff sack']] },
-      { key: 'construction', label: 'Construction', type: 'select', show: (p) => !isRoll(p),
+    { title: 'Design', fields: [
+      { key: 'category', label: 'Category', type: 'select', options: [['bags', 'Bags'], ['apparel', 'Apparel (tops)']] },
+      { key: 'ap.garment', label: 'Garment', type: 'select', show: (p) => p.category === 'apparel', options: [['jersey', 'Cycling jersey']] },
+      { key: 'style', label: 'Style', type: 'select', show: (p) => p.category !== 'apparel', options: [['pouch', 'Zippered box pouch'], ['tote', 'Tote / open-top'], ['rolltop', 'Roll-top / stuff sack']] },
+      { key: 'construction', label: 'Construction', type: 'select', show: (p) => p.category !== 'apparel' && !isRoll(p),
         options: [['endPanels', 'Body wrap + end panels'], ['wrapGusset', 'Faces + wrap-around gusset'], ['boxedCorners', 'Boxed corners']] },
-      { key: 'baseShape', label: 'Base', type: 'select', show: isRoll,
+      { key: 'baseShape', label: 'Base', type: 'select', show: (p) => p.category !== 'apparel' && isRoll(p),
         options: [['round', 'Round'], ['oval', 'Oval'], ['rect', 'Rectangular panel'], ['boxedCorners', 'Boxed corners (no base panel)']] },
-      { key: 'closure', label: 'Closure', type: 'select', show: isRoll, options: [['rolltop', 'Roll-top + buckle'], ['drawcord', 'Drawcord channel']] },
-      { key: 'bottomFold', label: 'Cut as one piece, folded at base', type: 'bool', show: boxed },
-      { key: 'bodyPanels', label: 'Body panels', type: 'select', show: (p) => isRoll(p) && p.baseShape !== 'boxedCorners',
+      { key: 'closure', label: 'Closure', type: 'select', show: (p) => p.category !== 'apparel' && isRoll(p), options: [['rolltop', 'Roll-top + buckle'], ['drawcord', 'Drawcord channel']] },
+      { key: 'bottomFold', label: 'Cut as one piece, folded at base', type: 'bool', show: (p) => p.category !== 'apparel' && boxed(p) },
+      { key: 'bodyPanels', label: 'Body panels', type: 'select', show: (p) => p.category !== 'apparel' && isRoll(p) && p.baseShape !== 'boxedCorners',
         options: [[1, '1 (one vertical seam)'], [2, '2 (two side seams)']], num: true }
     ] },
-    { title: 'Finished dimensions', fields: [
+    { title: 'Finished dimensions', cat: 'bags', fields: [
       { key: 'W', label: (p) => isPouch(p) ? 'Length (along zipper)' : 'Base width', type: 'len', show: (p) => !isRoll(p) },
       { key: 'D', label: 'Depth', type: 'len', show: (p) => !isRoll(p) },
       { key: 'H', label: (p) => isRoll(p) ? 'Usable height (below roll)' : 'Height', type: 'len' },
@@ -54,14 +56,14 @@ BD.schema = (function () {
       { key: 'cornerRadius', label: 'Corner radius', type: 'len',
         show: (p) => (!isRoll(p) && p.construction === 'wrapGusset') || (isRoll(p) && p.baseShape === 'rect') }
     ] },
-    { title: 'Seams', fields: [
+    { title: 'Seams', cat: 'bags', fields: [
       { key: 'sa', label: 'Seam allowance', type: 'len' },
       { key: 'seamFinish', label: 'Seam finish', type: 'select', options: [['bound', 'Bound (binding tape)'], ['raw', 'Unlined raw edge'], ['lined', 'Fully lined']] },
       { key: 'bindTape', label: 'Binding tape width (flat)', type: 'len', show: is('seamFinish', 'bound') },
       { key: 'bindOverlap', label: 'Binding overrun per seam end', type: 'len', show: is('seamFinish', 'bound') },
       { key: 'liningEase', label: 'Lining reduction', type: 'len', show: is('seamFinish', 'lined'), help: 'Lining dims are this much smaller than shell' }
     ] },
-    { title: 'Zipper', show: hasZip, fields: [
+    { title: 'Zipper', cat: 'bags', show: hasZip, fields: [
       { key: 'zipSize', label: 'Coil size', type: 'select', options: [['#3', '#3'], ['#5', '#5'], ['#8', '#8'], ['#10', '#10']] },
       { key: 'zipTape', label: 'Tape width (0 = typical)', type: 'len' },
       { key: 'zipReveal', label: 'Tape showing beside coil', type: 'len', help: 'Sets the seam allowance at the zipper' },
@@ -70,7 +72,7 @@ BD.schema = (function () {
       { key: 'zipPulls', label: 'Pulls', type: 'select', show: isPouch, options: [[1, '1'], [2, '2 (double)']], num: true },
       { key: 'zipDrop', label: 'Extend zipper down sides', type: 'len', show: (p) => isPouch(p) && p.construction === 'wrapGusset' }
     ] },
-    { title: 'Top edge', show: (p) => !isPouch(p), fields: [
+    { title: 'Top edge', cat: 'bags', show: (p) => !isPouch(p), fields: [
       { key: 'topFinish', label: 'Top finish', type: 'select', show: (p) => isTote(p) && p.seamFinish !== 'lined', options: [['hem', 'Folded hem'], ['bound', 'Bound']] },
       { key: 'hemDepth', label: 'Hem depth', type: 'len', show: (p) => isTote(p) && p.seamFinish !== 'lined' && p.topFinish === 'hem' },
       { key: 'channelWidth', label: (p) => p.closure === 'rolltop' ? 'Stiffener channel' : 'Drawcord channel', type: 'len', show: isRoll },
@@ -78,7 +80,7 @@ BD.schema = (function () {
       { key: 'rollAllowance', label: 'Roll zone', type: 'len', show: (p) => isRoll(p) && p.closure === 'rolltop' },
       { key: 'rollStrapLength', label: 'Buckle tab length', type: 'len', show: (p) => isRoll(p) && p.closure === 'rolltop' }
     ] },
-    { title: 'Webbing & hardware', fields: [
+    { title: 'Webbing & hardware', cat: 'bags', fields: [
       { key: 'webWidth', label: 'Webbing width', type: 'len' },
       { key: 'handleCount', label: 'Handles', type: 'int', show: isTote },
       { key: 'handleLength', label: 'Handle length (finished)', type: 'len', show: (p) => isTote(p) && p.handleCount > 0 },
@@ -90,11 +92,13 @@ BD.schema = (function () {
       { key: 'strap', label: 'Adjustable shoulder strap', type: 'bool' },
       { key: 'strapLength', label: 'Strap max length', type: 'len', show: (p) => p.strap }
     ] },
-    { title: 'Pockets', custom: 'pockets' },
-    { title: 'Fabric & printing', fields: [
+    { title: 'Pockets', cat: 'bags', custom: 'pockets' },
+    { title: 'Fabric', cat: 'bags', fields: [
       { key: 'fabricWidth', label: 'Shell fabric width', type: 'len' },
       { key: 'liningWidth', label: 'Lining fabric width', type: 'len', show: is('seamFinish', 'lined') },
-      { key: 'allowRotate', label: 'Pieces may rotate 90° on fabric', type: 'bool' },
+      { key: 'allowRotate', label: 'Pieces may rotate 90° on fabric', type: 'bool' }
+    ] },
+    { title: 'Layout & printing', last: true, fields: [
       { key: 'cutGap', label: 'Gap between pieces', type: 'len' },
       { key: 'waste', label: 'Extra fabric %', type: 'num' },
       { key: 'paper', label: 'Paper', type: 'select', options: [['letter', 'US Letter'], ['a4', 'A4']] },
