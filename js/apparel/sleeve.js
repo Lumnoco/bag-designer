@@ -15,15 +15,16 @@ BD.apparel.sleeve = (function () {
     const ctl = H ? H.ctl : (id, pt) => pt;
     return {
       top, b0, f3,
-      bc1: ctl('sleeve.capB.c1', { x: -hb + hb * 0.42, y: h }, { x: 1, y: 0 }, 'underarm'),
-      bc2: ctl('sleeve.capB.c2', { x: pitch - hb * 0.62, y: 0 }, { x: 1, y: 0 }, 'top'),
-      fc1: ctl('sleeve.capF.c1', { x: pitch + hb * 0.58, y: 0 }, { x: 1, y: 0 }, 'top'),
-      fc2: ctl('sleeve.capF.c2', { x: hb - hb * 0.48, y: h }, { x: 1, y: 0 }, 'underarm')
+      bc1: ctl('sleeve.capB.c1', { x: -hb + hb * 0.42, y: h }, { x: 1, y: 0 }, b0),
+      bc2: ctl('sleeve.capB.c2', { x: pitch - hb * 0.62, y: 0 }, { x: 1, y: 0 }, top),
+      fc1: ctl('sleeve.capF.c1', { x: pitch + hb * 0.58, y: 0 }, { x: 1, y: 0 }, top),
+      fc2: ctl('sleeve.capF.c2', { x: hb - hb * 0.48, y: h }, { x: 1, y: 0 }, f3)
     };
   }
 
-  function capLength(h, B, pitch) {
-    const c = capCurves(h, B, pitch);
+  // Includes any dragged cap handles, so the cap height re-solves around them.
+  function capLength(h, B, pitch, overrides) {
+    const c = capCurves(h, B, pitch, overrides ? BD.apparel.block.handles(overrides) : null);
     return G.bezLength(c.b0, c.bc1, c.bc2, c.top) + G.bezLength(c.top, c.fc1, c.fc2, c.f3);
   }
 
@@ -35,11 +36,11 @@ BD.apparel.sleeve = (function () {
     let lo = Math.max(20, o.depth * 0.15), hi = o.depth * 1.1;
     const warnings = [];
     if (o.capHeight) { lo = hi = o.capHeight; }
-    else if (capLength(hi, B, o.pitch) < target) warnings.push('Sleeve cap cannot reach the armhole length — biceps width is too small for this armhole. Increase biceps ease or raise the armhole.');
-    if (!o.capHeight && capLength(lo, B, o.pitch) > target) warnings.push('Biceps is too wide for this armhole — the cap would be almost flat. Reduce biceps ease or lower the armhole.');
+    else if (capLength(hi, B, o.pitch, o.overrides) < target) warnings.push('Sleeve cap cannot reach the armhole length — biceps width is too small for this armhole. Increase biceps ease or raise the armhole.');
+    if (!o.capHeight && capLength(lo, B, o.pitch, o.overrides) > target) warnings.push('Biceps is too wide for this armhole — the cap would be almost flat. Reduce biceps ease or lower the armhole.');
     for (let i = 0; i < (o.capHeight ? 0 : 60); i++) {
       const mid = (lo + hi) / 2;
-      if (capLength(mid, B, o.pitch) < target) lo = mid; else hi = mid;
+      if (capLength(mid, B, o.pitch, o.overrides) < target) lo = mid; else hi = mid;
     }
     const h = (lo + hi) / 2;
 

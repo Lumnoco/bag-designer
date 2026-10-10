@@ -191,3 +191,32 @@ h3 { margin: 6px 0 8px; font-size: 15px; }
 .fl-vent { fill: url(#flVent); stroke: none; pointer-events: none; }
 .fl-vent-dot { fill: var(--shell-stroke); opacity: .45; }
 .fl-sidepanel { opacity: .9; }
+.grid3 { display: grid; grid-template-columns: 1fr 76px 76px; gap: 6px 8px; align-items: center; }
+.grid3 .gh { font-size: 11px; color: var(--ink-2); text-align: center; line-height: 1.2; }
+.grid3 input { width: 100%; padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font-family: var(--mono); font-size: 13px; }
+.grid3 input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.grid3 input.bad { outline: 2px solid var(--place); }
+.calrep { display: grid; gap: 2px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.calrep div { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; }
+.calrep .ok { color: var(--shell-stroke); }
+.calrep .bad { color: var(--place); }
+
+/* Curve handles */
+.piece.editable { cursor: pointer; }
+.piece.sel .cut { stroke-width: 1.1; }
+.h-stem { stroke: var(--accent); stroke-width: 1px; opacity: .75; }
+.h-pt { fill: var(--panel); stroke: var(--accent); stroke-width: 1.6px; vector-effect: non-scaling-stroke; cursor: grab; touch-action: none; }
+.h-pt.edited { fill: var(--place); stroke: var(--place); }
+.h-pt.active { stroke-width: 2.6px; }
+.h-pt:hover { fill: var(--accent); }
+.editbar { display: grid; gap: 6px; margin-bottom: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 12px; }
+.editbar[hidden] { display: none; }
+.eb-row { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+.eb-hint { color: var(--ink-2); flex: 1 1 280px; }
+.eb-hint b { color: var(--ink); }
+.eb-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { border: 1px solid var(--line); border-radius: 99px; padding: 1px 8px; font-size: 11px; color: var(--ink-2); background: var(--panel); font-variant-numeric: tabular-nums; }
+.chip.ok b { color: var(--shell-stroke); }
+.chip.bad { border-color: var(--place); color: var(--place); }
+.btn:disabled { opacity: .45; cursor: default; }

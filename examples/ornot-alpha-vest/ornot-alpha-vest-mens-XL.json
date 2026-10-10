@@ -225,7 +225,6 @@
         }
       },
       "profileId": "",
-      "handles": {},
       "customFits": [
         {
           "name": "Ornot Alpha (calibrated to 23\" flat chest)",
@@ -249,8 +248,7 @@
           "shoulder": 5,
           "capEase": 5,
           "posture": 0.5,
-          "note": "Calibrated to Ornot garment measurements.",
-          "id": "ornotAlpha",
+          "note": "Calibrated from a garment's measurements, starting from Thermal outerwear.",
           "calibrated": {
             "chest": {
               "target": 1168.3999999999999,
@@ -267,9 +265,23 @@
               "front": 1130.3,
               "back": 1130.3
             }
-          }
+          },
+          "id": "ornotAlpha",
+          "baseId": "thermal"
         }
-      ]
+      ],
+      "calib": {
+        "mode": "flat",
+        "base": "",
+        "chest": 0,
+        "waist": 0,
+        "hem": 0,
+        "biceps": 0,
+        "cfLength": 0,
+        "name": ""
+      },
+      "calibReport": null,
+      "handles": {}
     }
   }
 }

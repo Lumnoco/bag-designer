@@ -123,27 +123,49 @@ BD.render = (function () {
       `<text x="${x + L / 2}" y="${y - 4}" font-size="5" text-anchor="middle">${label}</text></g>`;
   }
 
+  // Curve handles for the selected piece (piece coordinates). Radii are
+  // set in screen pixels by BD.handles after the SVG is in the page.
+  function handlesSVG(pc) {
+    return '<g class="handles">' + (pc.handles || []).map((h) =>
+      `<line class="h-stem" x1="${h.ax.toFixed(2)}" y1="${h.ay.toFixed(2)}" x2="${h.x.toFixed(2)}" y2="${h.y.toFixed(2)}" vector-effect="non-scaling-stroke"/>` +
+      `<circle class="h-pt${h.edited ? ' edited' : ''}${h.tangent ? ' slide' : ''}" data-h="${esc(h.id)}" cx="${h.x.toFixed(2)}" cy="${h.y.toFixed(2)}" r="2"><title>${esc(h.id)}${h.tangent ? ' (slides along its tangent)' : ''} — drag; double-click to reset</title></circle>`).join('') + '</g>';
+  }
+
   // All pieces laid out for on-screen review.
-  function patternView(res, unit, denom, zoom) {
+  // view (optional): { selected: piece id, keep: previous view.layout to
+  // reuse (no re-packing while dragging), pin: { id, x, y } keeps that
+  // piece's drafting origin fixed on screen }. Fills view.layout.
+  function patternView(res, unit, denom, zoom, view) {
+    view = view || {};
     const pcs = res.pieces.filter((pc) => pc.primary !== false);
     const labels = res.fabrics ? Object.fromEntries(Object.entries(res.fabrics).map(([k, v]) => [k, v.label])) : null;
-    const maxW = Math.max(...pcs.map((x) => x.w));
-    const items = pcs.map((pc) => ({ w: pc.w, h: pc.h, ref: pc }));
-    const sumW = pcs.reduce((t, x) => t + x.w + 30, 0);
-    // Try a few packing widths; keep the one closest to a 1.6:1 landscape view.
-    let packed = null, bestScore = Infinity;
-    for (let i = 0; i <= 8; i++) {
-      const w = maxW + (Math.max(sumW, maxW) - maxW) * i / 8;
-      const res = BD.layout.pack(items, w, 30, false);
-      const used = Math.max(...res.placed.map((pl) => pl.x + pl.w));
-      const score = Math.abs(Math.log((used / Math.max(res.length, 1)) / 1.6));
-      if (score < bestScore - 1e-9) { bestScore = score; packed = res; packed.width = used; }
+    // Layout keys: piece id, made unique if a design repeats one.
+    const seen = {}, key = new Map();
+    pcs.forEach((pc) => { const n = seen[pc.id] = (seen[pc.id] || 0) + 1; key.set(pc, n > 1 ? `${pc.id}#${n}` : pc.id); });
+    let layout = view.keep && pcs.every((pc) => view.keep.at[key.get(pc)]) ? view.keep : null;
+    if (!layout) {
+      const maxW = Math.max(...pcs.map((x) => x.w));
+      const items = pcs.map((pc) => ({ w: pc.w, h: pc.h, ref: pc }));
+      const sumW = pcs.reduce((t, x) => t + x.w + 30, 0);
+      // Try a few packing widths; keep the one closest to a 1.6:1 landscape view.
+      let packed = null, bestScore = Infinity;
+      for (let i = 0; i <= 8; i++) {
+        const w = maxW + (Math.max(sumW, maxW) - maxW) * i / 8;
+        const res = BD.layout.pack(items, w, 30, false);
+        const used = Math.max(...res.placed.map((pl) => pl.x + pl.w));
+        const score = Math.abs(Math.log((used / Math.max(res.length, 1)) / 1.6));
+        if (score < bestScore - 1e-9) { bestScore = score; packed = res; packed.width = used; }
+      }
+      layout = { W: packed.width + 40, H: packed.length + 60, at: {} };
+      packed.placed.forEach((pl) => { layout.at[key.get(pl.ref)] = { x: pl.x + 20, y: pl.y + 40 }; });
     }
-    const width = packed.width;
-    const W = width + 40, H = packed.length + 60;
-    const body = packed.placed.map((pl) => {
-      const pc = pl.ref;
-      return `<g class="piece" data-id="${esc(pc.id)}" transform="translate(${pl.x + 20},${pl.y + 40})"><title>${esc(pc.name)}${pc.note ? ' — ' + esc(pc.note) : ''}</title>${toSVG(prims(pc, unit, denom, labels))}</g>`;
+    view.layout = layout;
+    const W = layout.W, H = layout.H;
+    const body = pcs.map((pc) => {
+      let { x, y } = layout.at[key.get(pc)];
+      if (view.pin && view.pin.id === pc.id) { x = view.pin.x - pc.tx; y = view.pin.y - pc.ty; }
+      const sel = view.selected === pc.id;
+      return `<g class="piece${sel ? ' sel' : ''}${pc.handles && pc.handles.length ? ' editable' : ''}" data-id="${esc(pc.id)}" data-ox="${(x + pc.tx).toFixed(3)}" data-oy="${(y + pc.ty).toFixed(3)}" transform="translate(${x},${y})"><title>${esc(pc.name)}${pc.note ? ' — ' + esc(pc.note) : ''}</title>${toSVG(prims(pc, unit, denom, labels))}${sel ? handlesSVG(pc) : ''}</g>`;
     }).join('');
     const size = zoom ? `width="${(W * zoom).toFixed(0)}" style="max-width:none;display:block"` : 'width="100%" style="display:block"';
     return `<svg class="pattern" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" ${size}>${scaleBar(20, 22, unit)}${body}</svg>`;

@@ -67,29 +67,15 @@ const SIZES = [
     ap.profile = { name: sz.block === 'mens' ? "Men's XL (Ornot chart)" : "Women's XS (Ornot chart)", block: sz.block,
       m: Object.assign({}, A.measure.DEFAULTS[sz.block], sz.m) };
 
-    // Calibrate ease so the garment hits chest = 2 × B and the estimated waist/hem.
-    const M = A.measure.resolve(ap.profile);
-    const fab = (g) => ({ fab: A.fabrics.governing(ap, g), loft: A.fabrics.loft(ap, g) });
-    const chestT = 2 * sz.B;
-    const fit = A.fit.calibrate(A.fit.PRESETS.thermal, [
-      { zone: 'chest', body: M.girth, target: chestT },
-      { zone: 'waist', body: M.waist, target: chestT - sz.waistIn * IN },
-      { zone: 'hip', body: M.hip, target: chestT - sz.hemIn * IN }
-    ], fab('front'), fab('back'),
-    { id: 'ornotAlpha', name: `Ornot Alpha (calibrated to ${sz.B / IN}" flat chest)`, note: 'Calibrated to Ornot garment measurements.' });
-    ap.customFits = [fit];
-    ap.fit = 'ornotAlpha';
-
-    // Hit length A (CF incl. collar) by adjusting body length.
+    // Calibrate ease so the garment hits chest = 2 × B and the estimated
+    // waist/hem, and adjust body length so CF length (incl. collar) = A.
     BD.state = st;
-    let r;
-    for (let i = 0; i < 4; i++) {
-      r = BD.engine.compute(st);
-      const zip = r.hardware.find((h) => /separating zipper/.test(h.item));
-      const err = sz.A - zip.length;
-      if (Math.abs(err) < 0.2) break;
-      ap.lengthAdj = (ap.lengthAdj || 0) + err;
-    }
+    const cal = A.calibrate.run(st, {
+      base: 'thermal', mode: 'flat', chest: sz.B, waist: sz.B - sz.waistIn * IN / 2, hem: sz.B - sz.hemIn * IN / 2, cfLength: sz.A,
+      replaceId: 'ornotAlpha', name: `Ornot Alpha (calibrated to ${sz.B / IN}" flat chest)`
+    });
+    if (cal.error) throw new Error(cal.error);
+    const r = BD.engine.compute(st);
     if (r.error) throw new Error(r.error);
 
     const zip = r.hardware.find((h) => /separating zipper/.test(h.item));

@@ -71,5 +71,18 @@ Switch **Category → Apparel** to draft tops from body measurements. The roadma
   the cap length equals the armhole length plus the target cap ease.
 - **Seam checks**: side, shoulder, cap vs armhole, underarm, and collar vs neckline are compared
   on every change.
+- **Custom fits**: *Fit preset editor* makes an editable copy of any preset (ease per zone for
+  knits and wovens, layering, length, armhole, shoulder, cap ease, posture). Custom fits are
+  saved in the design; *Save custom fits as this browser's default* starts new designs with them.
+- **Calibrate from a garment**: measure a top that fits (laid flat or all the way round), enter
+  chest, waist, hem, biceps and centre-front length, and *Create calibrated fit* builds a custom
+  fit that reproduces those numbers in this design's fabrics, plus the length adjustment.
+  Unmeasured waist/hem follow the chest. A non-stretch panel never goes below body + loft; the
+  other panel takes up the difference.
+- **Curve handles**: in *Pattern pieces*, click a front, back or sleeve piece to show the Bézier
+  handles of its neckline, armhole, side seam, hem and sleeve cap. Drag a dot along its stem
+  (double-click resets it, arrow keys nudge 1 mm, Shift = 5 mm). Edits are stored as offsets
+  from the drafted position, so they carry over when measurements change. The seam checks update
+  while you drag. The sleeve cap re-solves to the edited armhole and the side seams re-true.
 - **Tests**: `node tests/run.js` covers the bag regression snapshot, geometry, and 168 apparel
   combinations.

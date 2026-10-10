@@ -6,18 +6,20 @@
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const clone = (o) => JSON.parse(JSON.stringify(o));
 
-  const FKEY = 'bagDesigner.fabrics';
+  const FKEY = 'bagDesigner.fabrics', FITKEY = 'bagDesigner.fits';
   function fresh() {
     const s = Object.assign(clone(S.DEFAULTS), { _cache: {} });
     try { const lib = JSON.parse(localStorage.getItem(FKEY)); if (Array.isArray(lib) && lib.length) s.ap.fabricLibrary = lib; } catch (e) { /* ignore */ }
+    try { const fits = JSON.parse(localStorage.getItem(FITKEY)); if (Array.isArray(fits)) s.ap.customFits = fits; } catch (e) { /* ignore */ }
     return s;
   }
-  const fabrics = {
+  const saver = (key, what) => ({
     saveDefault(list) {
-      try { localStorage.setItem(FKEY, JSON.stringify(list)); alert('Saved. New designs in this browser start with this fabric library.'); }
+      try { localStorage.setItem(key, JSON.stringify(list)); alert(`Saved. New designs in this browser start with ${what}.`); }
       catch (e) { alert('Could not save in this browser.'); }
     }
-  };
+  });
+  const fabrics = saver(FKEY, 'this fabric library'), fits = saver(FITKEY, 'these custom fits');
   // Merge saved data over defaults; nested apparel settings merge one level deeper.
   function hydrate(saved) {
     const s = Object.assign(fresh(), saved);
@@ -80,11 +82,19 @@
   }
 
   function update(rerenderSidebar) {
+    BD.handles.release();
     if (rerenderSidebar) {
       clearTimeout(sidebarTimer);
       // Defer so focus has moved to the next field before we rebuild the form.
       sidebarTimer = setTimeout(() => BD.ui.render($('sidebar'), st()), 0);
     }
+    try { result = BD.engine.compute(st()); } catch (e) { console.error(e); result = { error: 'Could not build this design: ' + e.message }; }
+    renderOutputs();
+    persist();
+  }
+
+  // Recompute after a curve-handle drag (keeps the pattern layout steady).
+  function recompute() {
     try { result = BD.engine.compute(st()); } catch (e) { console.error(e); result = { error: 'Could not build this design: ' + e.message }; }
     renderOutputs();
     persist();
@@ -127,7 +137,10 @@
   }
 
   function renderPattern() {
-    $('pattern').innerHTML = R.patternView(result, st().units, st().denom, zoom);
+    if (!result || result.error) return;
+    const v = BD.handles.view();
+    $('pattern').innerHTML = R.patternView(result, st().units, st().denom, zoom, v);
+    BD.handles.after(v);
   }
 
   function table(head, rows) {
@@ -160,7 +173,8 @@
   }
 
   // ---- Events ----
-  BD.ui.bind($('sidebar'), { get: st, changed: update, style: changeStyle, profiles, fabrics });
+  BD.ui.bind($('sidebar'), { get: st, changed: update, style: changeStyle, profiles, fabrics, fits });
+  BD.handles.attach({ el: $('pattern'), bar: $('editbar'), get: st, result: () => result, recompute, render: renderPattern, fmt: f });
 
   document.querySelectorAll('[data-units]').forEach((b) => b.addEventListener('click', () => { st().units = b.dataset.units; update(true); }));
   $('designName').addEventListener('input', (e) => { st().name = e.target.value; persist(); });

@@ -141,6 +141,60 @@ BD.ui = (function () {
       `</div><div class="row"><span class="help">Leave optional fields blank to derive them. Saved profiles stay in this browser and travel inside saved designs.</span></div>`;
   }
 
+  // Fit preset editor (apparel): built-in presets are copied before editing.
+  const FIT_ZONES = [['chest', 'Chest'], ['waist', 'Waist'], ['hip', 'Hem / hip'], ['biceps', 'Biceps'], ['wrist', 'Wrist']];
+  function fitEditorHTML(p) {
+    const a = p.ap, list = a.customFits || [];
+    const i = list.findIndex((c) => c.id === a.fit);
+    const share = list.length ? `<button type="button" class="linkbtn" data-act="saveFits">Save custom fits as this browser's default</button>` : '';
+    if (i < 0) {
+      return `<div class="row"><span class="help">${esc(BD.apparel.fit.preset(a).name)} is a built-in preset. Make a copy to change its ease, armhole, shoulders, cap ease or posture.</span></div>` +
+        `<div class="btnrow"><button type="button" class="linkbtn" data-act="customiseFit">Make an editable copy</button>${share}</div>`;
+    }
+    const c = list[i], k = `ap.customFits.${i}`;
+    const cell = (key, type, v, ph) => `<input type="text" data-key="${key}" data-type="${type}" value="${esc(v)}" inputmode="decimal" autocomplete="off" spellcheck="false"${ph ? ` aria-label="${esc(ph)}"` : ''}>`;
+    const grid = `<div class="grid3"><span></span><span class="gh">Knit ease %</span><span class="gh">Woven ease${unitTag(p)}</span>` +
+      FIT_ZONES.map(([z, label]) => `<label>${label}</label>${cell(`${k}.ease.${z}`, 'numSigned', +(+c.ease[z]).toFixed(2), label + ' knit ease')}${cell(`${k}.woven.${z}`, 'lenSigned', lenVal(c.woven[z], p), label + ' woven ease')}`).join('') + '</div>';
+    return input(`${k}.name`, 'text', c.name, 'Name') + grid +
+      `<div class="row"><span class="help">Knit ease is % of body girth at ${BD.apparel.fit.REF_STRETCH}% fabric stretch (negative = smaller than the body); wovens and non-stretch panels use the woven column.</span></div>` +
+      input(`${k}.layering`, 'len', lenVal(c.layering || 0, p), 'Layering allowance' + unitTag(p)) +
+      input(`${k}.length`, 'numSigned', c.length, 'Knit length change %') +
+      input(`${k}.armhole`, 'lenSigned', lenVal(c.armhole, p), 'Armhole depth adjust' + unitTag(p)) +
+      input(`${k}.shoulder`, 'lenSigned', lenVal(c.shoulder, p), 'Shoulder width adjust' + unitTag(p)) +
+      input(`${k}.capEase`, 'lenSigned', lenVal(c.capEase, p), 'Sleeve cap ease' + unitTag(p)) +
+      input(`${k}.posture`, 'pct01', Math.round(c.posture * 100), 'Default posture (0–100)') +
+      `<div class="btnrow"><button type="button" class="linkbtn" data-act="customiseFit">Duplicate</button><button type="button" class="linkbtn del" data-act="deleteFit" data-i="${i}">Delete this fit</button>${share}</div>`;
+  }
+
+  // Calibration from a garment that fits (apparel).
+  // A re-run replaces the fit the last calibration made (if still selected).
+  function lastCalibrated(a) {
+    const rep = a.calibReport;
+    return rep && rep.fit === a.fit ? (a.customFits || []).find((f) => f.id === a.fit) : null;
+  }
+  const calBase = (a) => (a.calib && a.calib.base) || (lastCalibrated(a) ? lastCalibrated(a).baseId : a.fit);
+
+  function calibrateHTML(p) {
+    const a = p.ap, c = a.calib || {};
+    const flat = c.mode !== 'full';
+    const sleeves = a.garment !== 'vest' && a.sleeve !== 'none';
+    const opt = (key, label, ph) => input(`ap.calib.${key}`, 'lenOpt', c[key] > 0 ? lenVal(c[key], p) : '', label + unitTag(p), '', ph || 'not measured');
+    const fits = Object.entries(BD.apparel.fit.PRESETS).map(([id, v]) => [id, v.name]).concat((a.customFits || []).map((f) => [f.id, f.name]));
+    const rep = a.calibReport;
+    const f = (mm) => U.fmt(mm, p.units, { denom: p.denom });
+    const report = rep && rep.rows ? `<div class="calrep">${rep.rows.map(([l, t, g]) => `<div><span>${esc(l)}</span><span>${f(g)}</span><span class="${Math.abs(g - t) < 2 ? 'ok' : 'bad'}">target ${f(t)}</span></div>`).join('')}</div>` : '';
+    return `<div class="row"><span class="help">Measure a garment that fits the way you want, in the same fabrics. Lay it flat with no tension. Blank fields keep the starting fit.</span></div>` +
+      select('ap.calib.mode', c.mode || 'flat', 'Measured', [['flat', 'Laid flat (half width)'], ['full', 'All the way round']]) +
+      select('ap.calib.base', calBase(a), 'Start from', fits) +
+      opt('chest', flat ? 'Chest, flat at the underarm' : 'Chest girth') +
+      opt('waist', flat ? 'Waist, flat' : 'Waist girth') +
+      opt('hem', flat ? 'Hem, flat' : 'Hem girth') +
+      (sleeves ? opt('biceps', flat ? 'Sleeve, flat at the biceps' : 'Biceps girth') : '') +
+      opt('cfLength', 'Centre-front length incl. collar') +
+      input('ap.calib.name', 'text', c.name || '', 'Name the new fit', '', 'Calibrated from garment') +
+      `<div class="btnrow"><button type="button" class="linkbtn" data-act="calibrate">Create calibrated fit</button></div>${report}`;
+  }
+
   function render(el, p) {
     const focusKey = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.key : null;
     const scroll = el.scrollTop;
@@ -152,8 +206,11 @@ BD.ui = (function () {
           : sec.custom === 'layers' ? layersHTML(p)
             : sec.custom === 'fabrics' ? fabricsHTML(p)
               : sec.custom === 'blocks' ? blocksHTML(p)
+              : sec.custom === 'fitEditor' ? fitEditorHTML(p)
+                : sec.custom === 'calibrate' ? calibrateHTML(p)
           : sec.fields.filter((fd) => shown(fd, p)).map((fd) => field(fd, p)).join('');
-      return `<details class="sec" data-sec="${esc(sec.title)}"${closed[sec.title] ? '' : ' open'}><summary>${esc(sec.title)}</summary><div class="fields">${inner}</div></details>`;
+      const isClosed = sec.title in closed ? closed[sec.title] : !!sec.collapsed;
+      return `<details class="sec" data-sec="${esc(sec.title)}"${isClosed ? '' : ' open'}><summary>${esc(sec.title)}</summary><div class="fields">${inner}</div></details>`;
     }).join('');
     el.scrollTop = scroll;
     if (focusKey) {
@@ -167,6 +224,8 @@ BD.ui = (function () {
     if (t === 'lenOpt' || t === 'numOpt') { if (!s) return 0; t = t === 'lenOpt' ? 'len' : 'num'; }
     if (t === 'len' || t === 'lenSigned') { const v = U.parse(s, p.units); return isFinite(v) && (v >= 0 || t === 'lenSigned') ? v : null; }
     if (t === 'num') { const v = parseFloat(s); return isFinite(v) && v >= 0 ? v : null; }
+    if (t === 'numSigned') { const v = parseFloat(s); return isFinite(v) ? v : null; }
+    if (t === 'pct01') { const v = parseFloat(s); return isFinite(v) && v >= 0 && v <= 100 ? v / 100 : null; }
     if (t === 'int') { const v = parseInt(s, 10); return isFinite(v) && v >= 0 && v <= 20 ? v : null; }
     return raw;
   }
@@ -232,6 +291,24 @@ BD.ui = (function () {
       } else if (act === 'saveFabrics') { h.fabrics.saveDefault(p.ap.fabricLibrary); return; }
       else if (act === 'addBlock') { p.ap.blocks = (p.ap.blocks || []).concat([{ piece: 'front', depth: 160, curve: 0, fabric: p.ap.mainFabric }]); }
       else if (act === 'delBlock') { p.ap.blocks.splice(+b.dataset.i, 1); }
+      else if (act === 'customiseFit') {
+        const src = JSON.parse(JSON.stringify(BD.apparel.fit.preset(p.ap)));
+        const copy = Object.assign(src, { id: 'fit' + Date.now().toString(36), name: src.name.replace(/ \(edited\)$/, '') + ' (edited)', baseId: src.baseId || p.ap.fit });
+        delete copy.calibrated;
+        p.ap.customFits = (p.ap.customFits || []).concat([copy]);
+        p.ap.fit = copy.id;
+      } else if (act === 'deleteFit') {
+        const c = p.ap.customFits[+b.dataset.i];
+        if (!confirm(`Delete the fit “${c.name}”?`)) return;
+        p.ap.customFits.splice(+b.dataset.i, 1);
+        p.ap.fit = BD.apparel.fit.PRESETS[c.baseId] ? c.baseId : 'race';
+      } else if (act === 'saveFits') { h.fits.saveDefault(p.ap.customFits || []); return; }
+      else if (act === 'calibrate') {
+        const prev = lastCalibrated(p.ap);
+        const res = BD.apparel.calibrate.run(p, Object.assign({}, p.ap.calib, { base: calBase(p.ap), replaceId: prev ? prev.id : '' }));
+        if (res.error) { alert(res.error); return; }
+        p.ap.calibReport = { fit: res.fit.id, rows: res.report };
+      }
       else if (act === 'updateProfile') h.profiles.update();
       else if (act === 'deleteProfile') { if (!confirm('Delete this saved profile? Designs that embed it keep their copy.')) return; h.profiles.remove(); }
       h.changed(true);

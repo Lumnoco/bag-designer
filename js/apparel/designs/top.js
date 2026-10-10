@@ -236,6 +236,26 @@ BD.apparel.buildTop = function (a, cfg) {
     sleeve: 'Single notch = front, double = back. Top notch to shoulder seam.', sleeveF: 'Raglan edge to front bodice; overarm seam to back sleeve.', sleeveB: 'Double notch = back.',
     side: 'Under-arm side panel: front edge to the front panel seam, back edge to the back.'
   };
+  // Drag handles whose curve still runs along this part's outline, in piece
+  // coordinates (raglan sleeves and wrapped side panels get none).
+  const curveHandles = blk.handles.concat(sl && !rg ? sl.handles : []);
+  const HANDLE_TAG = { neck: 'neck', arm: 'armhole', side: 'side', hem: 'hem', capB: 'capB', capF: 'capF' };
+  const tagDist = (shape, tag, q) => {
+    let d = Infinity;
+    const n = shape.pts.length;
+    for (let i = 0; i < n; i++) {
+      if (shape.tags[i] !== tag) continue;
+      const p0 = shape.pts[i], p1 = shape.pts[(i + 1) % n];
+      const dx = p1.x - p0.x, dy = p1.y - p0.y, L2 = dx * dx + dy * dy || 1;
+      const u = Math.max(0, Math.min(1, ((q.x - p0.x) * dx + (q.y - p0.y) * dy) / L2));
+      d = Math.min(d, Math.hypot(p0.x + dx * u - q.x, p0.y + dy * u - q.y));
+    }
+    return d;
+  };
+  const handlesFor = (pt, pc) => curveHandles.filter((h) => {
+    const [pre, curve] = h.id.split('.');
+    return pre === pt.origin && h.dispAnchor && HANDLE_TAG[curve] && tagDist(pt.shape, HANDLE_TAG[curve], h.dispAnchor) < 1.5;
+  }).map((h) => ({ id: h.id, x: h.disp.x + pc.tx, y: h.disp.y + pc.ty, ax: h.dispAnchor.x + pc.tx, ay: h.dispAnchor.y + pc.ty, J: h.J, tangent: h.tangent, edited: !!(a.handles && a.handles[h.id]) }));
   parts.forEach((pt) => {
     const fold = pt.shape.tags.includes('cb') ? 'cb' : pt.shape.tags.includes('cfFold') ? 'cfFold' : null;
     const pair = !fold;
@@ -245,6 +265,8 @@ BD.apparel.buildTop = function (a, cfg) {
       marks: (marks[pt.origin] || []).map((m) => clipMark(m, pt.shape)).filter(Boolean),
       note: pt.id === pt.origin ? notes[pt.origin] : (fold ? 'Cut on fold.' : 'Cut 1 pair (mirror).')
     });
+    const pc = out.pieces[out.pieces.length - 1];
+    pc.handles = handlesFor(pt, pc);
   });
   if (pk) {
     add({ id: 'pockets', group: 'pockets', name: `Rear pocket panel (${a.pockets} pockets)`, qty: 1, fold: 'cb', shape: withSA(pk.panel), marks: pk.marks,
@@ -374,6 +396,9 @@ BD.apparel.buildTop = function (a, cfg) {
     ['Back length (CB, with drop tail)', f(len(blk.back, 'cb'))],
     ['Armhole depth', f(blk.armholeDepth)]
   );
+  // Finished garment measurements (calibration reads these).
+  out.measures = { chest: chestG, waist: (gF.waist.g + gB.waist.g) / 2, hip: (gF.hip.g + gB.hip.g) / 2, cfLength: blk.cfLen + (a.collarHeight || 0),
+    backLength: len(blk.back, 'cb'), biceps: sl ? gS.biceps.g : 0 };
   if (loftF || loftB) out.specs.push(['Loft ease', `front +${f(2 * Math.PI * loftF)}, back +${f(2 * Math.PI * loftB)} girth (2π × layer thickness)`]);
   if (sl) out.specs.push(['Sleeve', `${raglan ? 'Raglan' : 'Set-in'}, ${f(sl.length)} from shoulder point; cap height ${f(sl.capHeight)}`]);
   if (women && !bustDart) out.specs.push(['Bust shaping', `Knit — extra front length ${f(t.bustLength)} over the bust`]);

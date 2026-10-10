@@ -19,6 +19,7 @@ window.BD = window.BD || {};
     zipTwoWay: false, stormFlap: false, stormFlapWidth: 30, zipGarage: false,
     sidePanels: false, sidePanelFront: 40, sidePanelBack: 40, princessFront: 'none', princessBack: 'none', blocks: [],
     profile: A.measure.blank('mens'), profileId: '',
+    customFits: [], calib: { mode: 'flat', base: '', chest: 0, waist: 0, hem: 0, biceps: 0, cfLength: 0, name: '' }, calibReport: null,
     handles: {}
   };
 
@@ -38,6 +39,8 @@ window.BD = window.BD || {};
       { key: 'ap.postureMode', label: 'Riding posture', type: 'select', options: [['preset', 'From fit preset'], ['custom', 'Custom']] },
       { key: 'ap.posture', label: 'Posture (0 upright – 100 aggressive)', type: 'num', show: (p) => ap(p).postureMode === 'custom' }
     ] },
+    { title: 'Fit preset editor', cat: 'apparel', custom: 'fitEditor', collapsed: true },
+    { title: 'Calibrate from a garment', cat: 'apparel', custom: 'calibrate', collapsed: true },
     { title: 'Neck & zip', cat: 'apparel', fields: [
       { key: 'ap.zip', label: 'Front opening', type: 'select', options: [['full', 'Full zip (separating)'], ['half', 'Half zip'], ['none', 'Pullover (no zip)']] },
       { key: 'ap.halfZipLength', label: 'Half-zip opening', type: 'len', show: (p) => ap(p).zip === 'half' },
