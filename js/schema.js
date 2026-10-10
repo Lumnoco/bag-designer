@@ -5,7 +5,7 @@ BD.schema = (function () {
   const IN = 25.4;
 
   const DEFAULTS = {
-    name: 'Untitled bag', style: 'pouch', units: 'in', denom: 16,
+    name: 'Untitled bag', category: 'bags', style: 'pouch', units: 'in', denom: 16,
     W: 10 * IN, H: 5 * IN, D: 4 * IN,
     construction: 'endPanels', bottomFold: false, cornerRadius: 0.75 * IN,
     sa: 0.375 * IN, seamFinish: 'bound', bindTape: 0.875 * IN, bindOverlap: 0.5 * IN, liningEase: 3,

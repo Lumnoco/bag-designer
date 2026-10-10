@@ -68,8 +68,10 @@
     if (r.binding) cards.push(['Binding tape', fl(r.binding), f(p.bindTape) + ' tape']);
     const web = r.hardware.filter((h) => /^Webbing/.test(h.item));
     if (web.length) cards.push(['Webbing', fl(web.reduce((t, h) => t + h.length * h.qty, 0)), f(p.webWidth) + ' wide']);
-    cards.push(['Shell fabric', U.fmtYardage(r.layouts.shell.buy, p.units), `of ${f(p.fabricWidth)} wide`]);
-    if (r.layouts.lining) cards.push(['Lining fabric', U.fmtYardage(r.layouts.lining.buy, p.units), `of ${f(p.liningWidth)} wide`]);
+    for (const k of Object.keys(r.layouts)) {
+      const L = r.layouts[k];
+      cards.push([`${L.label} fabric`, U.fmtYardage(L.buy, p.units), `of ${f(L.width)} wide`]);
+    }
     return cards.map(([k, v, s]) => `<div class="stat"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div><div class="s">${esc(s)}</div></div>`).join('');
   }
 
@@ -96,9 +98,9 @@
 
   function renderFabric() {
     const r = result, p = st();
-    const block = (k, L) => `<div class="fabric-block"><h3>${k === 'shell' ? 'Shell' : 'Lining'}: buy ${esc(U.fmtYardage(L.buy, p.units))}</h3>` +
+    const block = (k, L) => `<div class="fabric-block"><h3>${esc(L.label)}: buy ${esc(U.fmtYardage(L.buy, p.units))}</h3>` +
       `<p class="note">Layout uses ${esc(f(L.length))}, plus ${p.waste}% extra. ${p.allowRotate ? 'Pieces rotated to save fabric.' : 'Pieces kept on grain (lengthwise).'}</p>` +
-      R.fabricView(L, p.units, k === 'shell' ? 'Shell' : 'Lining') + '</div>';
+      R.fabricView(L, p.units, L.label) + '</div>';
     $('tab-fabric').innerHTML = Object.keys(r.layouts).map((k) => block(k, r.layouts[k])).join('');
   }
 

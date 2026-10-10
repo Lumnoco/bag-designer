@@ -81,7 +81,8 @@ BD.parts = (function () {
     const fb = G.bbox(shape.pts);
     return {
       id: o.id, name: o.name, qty: o.qty || 1, material: o.material || 'shell',
-      finished, cut, notches, marks, saList: shape.sa,
+      finished, cut, notches, marks, saList: shape.sa, tags: shape.tags || [],
+      fold: o.fold || null, pair: !!o.pair, layers: o.layers || null,
       w: bb.w, h: bb.h, finW: fb.w, finH: fb.h,
       grain: o.grain || 'vertical',
       isRect: !!o.isRect, lineable: o.lineable !== false,

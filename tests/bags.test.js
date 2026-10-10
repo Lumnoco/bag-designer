@@ -1,0 +1,69 @@
+// Bag regression: every existing configuration must keep producing
+// identical pieces, seams, hardware and yardage.
+const IN = 25.4;
+const CASES = [
+  ['pouch', { construction: 'endPanels' }],
+  ['pouch', { construction: 'wrapGusset' }],
+  ['pouch', { construction: 'boxedCorners', zipEnds: 'tabs' }],
+  ['pouch', { construction: 'boxedCorners', bottomFold: true, seamFinish: 'lined', pockets: [{ type: 'slip', panel: 'back', w: 150, h: 100, offset: 20 }] }],
+  ['pouch', { construction: 'wrapGusset', zipDrop: 30, cornerRadius: 1.5 * IN, loopCount: 2, loopDring: true, strap: true }],
+  ['tote', { construction: 'boxedCorners' }],
+  ['tote', { construction: 'wrapGusset', topFinish: 'bound' }],
+  ['tote', { construction: 'endPanels', pockets: [{ type: 'zip', panel: 'front', w: 200, h: 150, offset: 40 }] }],
+  ['tote', { construction: 'boxedCorners', bottomFold: true, seamFinish: 'lined', allowRotate: false }],
+  ['rolltop', { baseShape: 'round' }],
+  ['rolltop', { baseShape: 'oval', bodyPanels: 2 }],
+  ['rolltop', { baseShape: 'rect' }],
+  ['rolltop', { baseShape: 'boxedCorners', closure: 'drawcord' }]
+];
+
+const r2 = (v) => Math.round(v * 100) / 100;
+
+module.exports = ({ load, test, assert, snapshot }) => {
+  const BD = load();
+
+  function run(style, o, units) {
+    const p = Object.assign(JSON.parse(JSON.stringify(BD.schema.DEFAULTS)), BD.schema.PRESETS[style], { style }, o);
+    BD.state = Object.assign(p, { units: units || 'mm' });
+    return { p, r: BD.engine.compute(p) };
+  }
+
+  test('bags: regression snapshot', () => {
+    const out = CASES.map(([style, o]) => {
+      const { r } = run(style, o);
+      assert.ok(!r.error, r.error);
+      return {
+        case: style + ' ' + JSON.stringify(o),
+        pieces: r.pieces.map((pc) => [pc.name, pc.qty, pc.material, r2(pc.w), r2(pc.h), r2(pc.finW), r2(pc.finH), pc.notches.length, pc.marks.length]),
+        seams: r.seams.map((s) => [s.name, s.count, r2(s.length), s.bound]),
+        hardware: r.hardware.map((h) => [h.item, h.qty, h.length ? r2(h.length) : null]),
+        specs: r.specs,
+        warnings: r.warnings,
+        layouts: Object.fromEntries(Object.entries(r.layouts).map(([k, L]) => [k, [r2(L.length), r2(L.buy)]]))
+      };
+    });
+    return snapshot('bags', out);
+  });
+
+  test('bags: PDF builds for every case (letter + a4)', async () => {
+    for (const [style, o] of CASES) {
+      for (const paper of ['letter', 'a4']) {
+        const { p, r } = run(style, Object.assign({}, o, { paper }), 'in');
+        const buf = Buffer.from(await BD.pdfExport(r, p).arrayBuffer()).toString('latin1');
+        assert.ok(buf.startsWith('%PDF-1.4') && buf.trimEnd().endsWith('%%EOF'), `${style} ${paper}: malformed PDF`);
+        const start = Number(buf.match(/startxref\n(\d+)/)[1]);
+        assert.ok(buf.slice(start, start + 4) === 'xref', `${style} ${paper}: startxref offset wrong`);
+      }
+    }
+  });
+
+  test('bags: geometry sanity (cut outline encloses finished outline)', () => {
+    for (const [style, o] of CASES) {
+      const { r } = run(style, o);
+      for (const pc of r.pieces) {
+        const A = (pts) => Math.abs(BD.geom.signedArea(pts));
+        assert.ok(A(pc.cut) >= A(pc.finished) - 0.01, `${pc.name}: cut area smaller than finished`);
+      }
+    }
+  });
+};

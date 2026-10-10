@@ -10,33 +10,49 @@ BD.geom = (function () {
   function builder(x, y) {
     const pts = [{ x, y }];
     const sa = [];
+    const tags = [];
     const api = {
-      line(x2, y2, s) {
+      line(x2, y2, s, tag) {
         const last = pts[pts.length - 1];
         if (Math.hypot(x2 - last.x, y2 - last.y) < EPS) return api;
         pts.push({ x: x2, y: y2 });
         sa.push(s);
+        tags.push(tag || null);
         return api;
       },
       // Arc around (cx,cy) from angle a0 to a1 (degrees, clockwise-positive on screen).
-      arc(cx, cy, r, a0, a1, s, steps) {
+      arc(cx, cy, r, a0, a1, s, steps, tag) {
         if (r < EPS) return api;
         const n = steps || Math.max(6, Math.ceil(Math.abs(a1 - a0) / 7.5));
         for (let i = 1; i <= n; i++) {
           const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180;
-          api.line(cx + r * Math.cos(a), cy + r * Math.sin(a), s);
+          api.line(cx + r * Math.cos(a), cy + r * Math.sin(a), s, tag);
         }
         return api;
       },
-      close(s) {
+      // Cubic Bezier from the current point via control points c1, c2 to p.
+      curve(c1, c2, p, s, tag, steps) {
+        const p0 = pts[pts.length - 1];
+        const n = steps || Math.max(8, Math.ceil(bezLength(p0, c1, c2, p) / 6));
+        for (let i = 1; i <= n; i++) {
+          const q = bez(p0, c1, c2, p, i / n);
+          api.line(q.x, q.y, s, tag);
+        }
+        return api;
+      },
+      // Append an existing polyline (first point should equal the current point).
+      path(list, s, tag) { list.forEach((q) => api.line(q.x, q.y, s, tag)); return api; },
+      last() { return pts[pts.length - 1]; },
+      close(s, tag) {
         const first = pts[0], last = pts[pts.length - 1];
         if (Math.hypot(first.x - last.x, first.y - last.y) < EPS) {
           pts.pop();
-          // the edge that ended at the duplicate now ends at pts[0]; keep its sa
+          // the edge that ended at the duplicate now ends at pts[0]; keep its sa/tag
         } else {
           sa.push(s);
+          tags.push(tag || null);
         }
-        return { pts, sa };
+        return { pts, sa, tags };
       }
     };
     return api;
@@ -72,7 +88,7 @@ BD.geom = (function () {
       const t = off + (i / n) * Math.PI * 2;
       pts.push({ x: a + a * Math.cos(t), y: b + b * Math.sin(t) });
     }
-    return { pts, sa: pts.map(() => s) };
+    return { pts, sa: pts.map(() => s), tags: pts.map(() => null) };
   }
 
   function ellipsePerimeter(a, b) {
@@ -168,5 +184,164 @@ BD.geom = (function () {
     return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
   }
 
-  return { builder, rect, roundedRect, ellipse, ellipsePerimeter, signedArea, offset, perimeter, pointAt, nearestEdge, bbox };
+
+  // ---- Bezier curves ----
+  function bez(p0, p1, p2, p3, t) {
+    const u = 1 - t;
+    return {
+      x: u * u * u * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x,
+      y: u * u * u * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y
+    };
+  }
+  function bezSample(p0, p1, p2, p3, n) {
+    const out = [];
+    for (let i = 0; i <= n; i++) out.push(bez(p0, p1, p2, p3, i / n));
+    return out;
+  }
+  function bezLength(p0, p1, p2, p3) { return polyLength(bezSample(p0, p1, p2, p3, 48)); }
+
+  // ---- Polylines (open) ----
+  function polyLength(pts) {
+    let L = 0;
+    for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    return L;
+  }
+  // Point at arc length s along an open polyline, with unit direction.
+  function alongPolyline(pts, s) {
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      const L = Math.hypot(b.x - a.x, b.y - a.y);
+      if (s <= L || i === pts.length - 1) {
+        const t = L ? Math.max(0, Math.min(1, s / L)) : 0;
+        return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, dx: (b.x - a.x) / (L || 1), dy: (b.y - a.y) / (L || 1), i };
+      }
+      s -= L;
+    }
+    return { x: pts[0].x, y: pts[0].y, dx: 1, dy: 0, i: 0 };
+  }
+
+  // ---- Transforms (return new arrays) ----
+  const rotatePt = (p, c, ang) => {
+    const co = Math.cos(ang), si = Math.sin(ang), dx = p.x - c.x, dy = p.y - c.y;
+    return { x: c.x + dx * co - dy * si, y: c.y + dx * si + dy * co };
+  };
+  function rotate(pts, c, ang) { return pts.map((p) => rotatePt(p, c, ang)); }
+  function translate(pts, dx, dy) { return pts.map((p) => ({ x: p.x + dx, y: p.y + dy })); }
+  // Mirror a shape about the vertical line x = x0, keeping winding and edge data aligned.
+  function mirrorX(shape, x0) {
+    const n = shape.pts.length;
+    const pts = shape.pts.map((p) => ({ x: 2 * x0 - p.x, y: p.y })).reverse();
+    // reversed edge i runs from old pt (n-1-i) to old pt (n-2-i) = old edge (n-2-i)
+    const idx = (i) => ((n - 2 - i) % n + n) % n;
+    return { pts, sa: pts.map((_, i) => shape.sa[idx(i)]), tags: pts.map((_, i) => (shape.tags || [])[idx(i)] || null) };
+  }
+
+  // ---- Intersections ----
+  function segIntersect(a, b, c, d) {
+    const r = { x: b.x - a.x, y: b.y - a.y }, s = { x: d.x - c.x, y: d.y - c.y };
+    const den = r.x * s.y - r.y * s.x;
+    if (Math.abs(den) < 1e-12) return null;
+    const t = ((c.x - a.x) * s.y - (c.y - a.y) * s.x) / den;
+    const u = ((c.x - a.x) * r.y - (c.y - a.y) * r.x) / den;
+    if (t < -1e-9 || t > 1 + 1e-9 || u < -1e-9 || u > 1 + 1e-9) return null;
+    return { t, u, x: a.x + r.x * t, y: a.y + r.y * t };
+  }
+  function selfIntersects(pts) {
+    const n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n];
+      for (let j = i + 2; j < n; j++) {
+        if (i === 0 && j === n - 1) continue;
+        const hit = segIntersect(a, b, pts[j], pts[(j + 1) % n]);
+        if (hit && hit.t > 1e-6 && hit.t < 1 - 1e-6) return true;
+      }
+    }
+    return false;
+  }
+
+  // ---- Edge tags ----
+  // Ordered points of every edge carrying `tag` (assumes one contiguous run).
+  function tagPath(shape, tag) {
+    const n = shape.pts.length, tags = shape.tags || [];
+    let start = -1;
+    for (let i = 0; i < n; i++) if (tags[i] === tag && tags[(i - 1 + n) % n] !== tag) { start = i; break; }
+    if (start < 0) return tags.every((t) => t === tag) && n ? shape.pts.concat([shape.pts[0]]) : [];
+    const out = [shape.pts[start]];
+    for (let k = 0, i = start; k < n && tags[i] === tag; k++, i = (i + 1) % n) out.push(shape.pts[(i + 1) % n]);
+    return out;
+  }
+  function tagLength(shape, tag) {
+    let L = 0;
+    const n = shape.pts.length;
+    for (let i = 0; i < n; i++) if ((shape.tags || [])[i] === tag) {
+      const p = shape.pts[i], q = shape.pts[(i + 1) % n];
+      L += Math.hypot(q.x - p.x, q.y - p.y);
+    }
+    return L;
+  }
+  // Reassign seam allowance from a tag -> sa map (tags missing from the map keep their sa).
+  function applySA(shape, map) {
+    return { pts: shape.pts, tags: shape.tags, sa: shape.sa.map((s, i) => { const t = (shape.tags || [])[i]; return t != null && map[t] != null ? map[t] : s; }) };
+  }
+
+  // Split a closed shape with an open path crossing its boundary twice.
+  // Returns [left, right]; new edges along the path get (sa, tag).
+  function splitShape(shape, path, sa, tag) {
+    const n = shape.pts.length, P = shape.pts;
+    const hits = [];
+    for (let k = 0; k < path.length - 1; k++) {
+      for (let i = 0; i < n; i++) {
+        const h = segIntersect(path[k], path[k + 1], P[i], P[(i + 1) % n]);
+        if (h) hits.push({ s: k + h.t, edge: i, et: h.u, x: h.x, y: h.y });
+      }
+    }
+    if (hits.length < 2) return null;
+    hits.sort((a, b) => a.s - b.s);
+    const h0 = hits[0], h1 = hits[hits.length - 1];
+    const inner = [{ x: h0.x, y: h0.y }];
+    for (let k = Math.floor(h0.s) + 1; k <= Math.floor(h1.s) && k < path.length; k++) inner.push(path[k]);
+    inner.push({ x: h1.x, y: h1.y });
+    // Walk the boundary from hit a to hit b (forward), carrying edge data.
+    const walk = (a, b) => {
+      const pts = [{ x: a.x, y: a.y }], sas = [], tg = [];
+      let e = a.edge;
+      const sameEdgeForward = a.edge === b.edge && b.et > a.et;
+      if (!sameEdgeForward) {
+        for (let guard = 0; guard <= n; guard++) {
+          pts.push(P[(e + 1) % n]); sas.push(shape.sa[e]); tg.push((shape.tags || [])[e] || null);
+          e = (e + 1) % n;
+          if (e === b.edge) break;
+        }
+      }
+      pts.push({ x: b.x, y: b.y }); sas.push(shape.sa[b.edge]); tg.push((shape.tags || [])[b.edge] || null);
+      return { pts, sas, tg };
+    };
+    const build = (w, cut) => {
+      // w ends where cut starts; cut runs back to w's start.
+      const pts = w.pts.slice(0, -1).concat(cut.slice(0, -1));
+      const sas = w.sas.concat(cut.slice(0, -1).map(() => sa));
+      const tg = w.tg.concat(cut.slice(0, -1).map(() => tag || null));
+      return clean({ pts, sa: sas, tags: tg });
+    };
+    const A = build(walk(h0, h1), inner.slice().reverse());
+    const B = build(walk(h1, h0), inner);
+    return [A, B];
+  }
+  // Drop zero-length edges.
+  function clean(shape) {
+    const pts = [], sa = [], tags = [];
+    const n = shape.pts.length;
+    for (let i = 0; i < n; i++) {
+      const p = shape.pts[i], q = shape.pts[(i + 1) % n];
+      if (Math.hypot(q.x - p.x, q.y - p.y) < 1e-6) continue;
+      pts.push(p); sa.push(shape.sa[i]); tags.push(shape.tags[i]);
+    }
+    return { pts, sa, tags };
+  }
+
+  return {
+    builder, rect, roundedRect, ellipse, ellipsePerimeter, signedArea, offset, perimeter, pointAt, nearestEdge, bbox,
+    bez, bezSample, bezLength, polyLength, alongPolyline, rotatePt, rotate, translate, mirrorX,
+    segIntersect, selfIntersects, tagPath, tagLength, applySA, splitShape, clean
+  };
 })();

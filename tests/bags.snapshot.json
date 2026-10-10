@@ -1,0 +1,1313 @@
+[
+ {
+  "case": "pouch {\"construction\":\"endPanels\"}",
+  "pieces": [
+   [
+    "Body wrap (front + base + back)",
+    1,
+    "shell",
+    273.05,
+    374.65,
+    254,
+    355.6,
+    6,
+    2
+   ],
+   [
+    "End panel",
+    2,
+    "shell",
+    120.65,
+    146.05,
+    101.6,
+    127,
+    1,
+    0
+   ],
+   [
+    "Zipper panel strip",
+    2,
+    "shell",
+    273.05,
+    63.33,
+    254,
+    44.8,
+    2,
+    0
+   ]
+  ],
+  "seams": [
+   [
+    "Zipper panel to body",
+    2,
+    254,
+    true
+   ],
+   [
+    "End panel set-in",
+    2,
+    457.2,
+    true
+   ],
+   [
+    "Zipper to panel strips (topstitch)",
+    2,
+    254,
+    false
+   ]
+  ],
+  "hardware": [
+   [
+    "Binding tape 22.2 mm",
+    1,
+    1600.2
+   ],
+   [
+    "#5 coil zipper — main",
+    1,
+    323.05
+   ],
+   [
+    "#5 zipper pull",
+    1,
+    null
+   ]
+  ],
+  "specs": [
+   [
+    "Finished size",
+    "254 mm L × 101.6 mm D × 127 mm H"
+   ],
+   [
+    "Zipper",
+    "#5 coil, tape 30 mm, seam allowance at zipper 9 mm"
+   ],
+   [
+    "Zipper panel",
+    "44.8 mm strip + 12 mm zipper + 44.8 mm strip = 101.6 mm"
+   ],
+   [
+    "Bound seams",
+    "Sew at 9.5 mm, then bind (tape covers 11.1 mm each side)"
+   ],
+   [
+    "Volume (approx.)",
+    "3.3 L"
+   ]
+  ],
+  "warnings": [],
+  "layouts": {
+   "shell": [
+    273.05,
+    300.35
+   ]
+  }
+ },
+ {
+  "case": "pouch {\"construction\":\"wrapGusset\"}",
+  "pieces": [
+   [
+    "Front / back face",
+    2,
+    "shell",
+    273.05,
+    146.05,
+    254,
+    127,
+    6,
+    0
+   ],
+   [
+    "Side + base gusset",
+    1,
+    "shell",
+    532.36,
+    120.65,
+    513.31,
+    101.6,
+    6,
+    0
+   ],
+   [
+    "Zipper panel strip",
+    2,
+    "shell",
+    234.95,
+    63.33,
+    215.9,
+    44.8,
+    2,
+    0
+   ]
+  ],
+  "seams": [
+   [
+    "Zipper panel ends to gusset",
+    2,
+    101.6,
+    true
+   ],
+   [
+    "Face to gusset + zipper panel",
+    2,
+    729.21,
+    true
+   ],
+   [
+    "Zipper to panel strips (topstitch)",
+    2,
+    215.9,
+    false
+   ]
+  ],
+  "hardware": [
+   [
+    "Binding tape 22.2 mm",
+    1,
+    1851.38
+   ],
+   [
+    "#5 coil zipper — main",
+    1,
+    284.95
+   ],
+   [
+    "#5 zipper pull",
+    1,
+    null
+   ]
+  ],
+  "specs": [
+   [
+    "Finished size",
+    "254 mm L × 101.6 mm D × 127 mm H"
+   ],
+   [
+    "Zipper",
+    "#5 coil, tape 30 mm, seam allowance at zipper 9 mm"
+   ],
+   [
+    "Gusset length (finished)",
+    "513.3 mm"
+   ],
+   [
+    "Zipper panel",
+    "44.8 mm strip + 12 mm zipper + 44.8 mm strip = 101.6 mm"
+   ],
+   [
+    "Bound seams",
+    "Sew at 9.5 mm, then bind (tape covers 11.1 mm each side)"
+   ],
+   [
+    "Volume (approx.)",
+    "3.3 L"
+   ]
+  ],
+  "warnings": [],
+  "layouts": {
+   "shell": [
+    215.73,
+    237.3
+   ]
+  }
+ },
+ {
+  "case": "pouch {\"construction\":\"boxedCorners\",\"zipEnds\":\"tabs\"}",
+  "pieces": [
+   [
+    "Front / back panel",
+    2,
+    "shell",
+    374.65,
+    196.33,
+    355.6,
+    177.8,
+    1,
+    0
+   ],
+   [
+    "Zipper end tab (main)",
+    2,
+    "shell",
+    42,
+    77.15,
+    42,
+    77.15,
+    0,
+    1
+   ]
+  ],
+  "seams": [
+   [
+    "Zipper to panels (topstitch)",
+    2,
+    355.6,
+    false
+   ],
+   [
+    "Side seams",
+    2,
+    127,
+    true
+   ],
+   [
+    "Base seam",
+    1,
+    254,
+    true
+   ],
+   [
+    "Boxed corners",
+    2,
+    101.6,
+    true
+   ]
+  ],
+  "hardware": [
+   [
+    "Binding tape 22.2 mm",
+    1,
+    880.11
+   ],
+   [
+    "#5 coil zipper — main",
+    1,
+    337.5
+   ],
+   [
+    "#5 zipper pull",
+    1,
+    null
+   ]
+  ],
+  "specs": [
+   [
+    "Finished size",
+    "254 mm L × 101.6 mm D × 127 mm H"
+   ],
+   [
+    "Zipper",
+    "#5 coil, tape 30 mm, seam allowance at zipper 9 mm"
+   ],
+   [
+    "Boxed-corner cut-out",
+    "50.8 mm square (from raw edges)"
+   ],
+   [
+    "Top opening (flat)",
+    "355.6 mm"
+   ],
+   [
+    "Bound seams",
+    "Sew at 9.5 mm, then bind (tape covers 11.1 mm each side)"
+   ],
+   [
+    "Volume (approx.)",
+    "2.3 L"
+   ]
+  ],
+  "warnings": [],
+  "layouts": {
+   "shell": [
+    196.33,
+    215.96
+   ]
+  }
+ },
+ {
+  "case": "pouch {\"construction\":\"boxedCorners\",\"bottomFold\":true,\"seamFinish\":\"lined\",\"pockets\":[{\"type\":\"slip\",\"panel\":\"back\",\"w\":150,\"h\":100,\"offset\":20}]}",
+  "pieces": [
+   [
+    "Body (folded at base)",
+    1,
+    "shell",
+    374.65,
+    373.6,
+    355.6,
+    355.6,
+    2,
+    2
+   ],
+   [
+    "Pocket 1 — slip",
+    1,
+    "shell",
+    169.05,
+    144.45,
+    150,
+    100,
+    0,
+    1
+   ],
+   [
+    "Lining — Body (folded at base)",
+    1,
+    "lining",
+    368.65,
+    364.6,
+    349.6,
+    346.6,
+    2,
+    1
+   ]
+  ],
+  "seams": [
+   [
+    "Zipper to panels (topstitch)",
+    2,
+    355.6,
+    false
+   ],
+   [
+    "Side seams",
+    2,
+    127,
+    false
+   ],
+   [
+    "Boxed corners",
+    2,
+    101.6,
+    false
+   ]
+  ],
+  "hardware": [
+   [
+    "#5 coil zipper — main",
+    1,
+    424.65
+   ],
+   [
+    "#5 zipper pull",
+    1,
+    null
+   ]
+  ],
+  "specs": [
+   [
+    "Finished size",
+    "254 mm L × 101.6 mm D × 127 mm H"
+   ],
+   [
+    "Zipper",
+    "#5 coil, tape 30 mm, seam allowance at zipper 9 mm"
+   ],
+   [
+    "Boxed-corner cut-out",
+    "50.8 mm square (from raw edges)"
+   ],
+   [
+    "Top opening (flat)",
+    "355.6 mm"
+   ],
+   [
+    "Volume (approx.)",
+    "2.3 L"
+   ]
+  ],
+  "warnings": [],
+  "layouts": {
+   "shell": [
+    373.6,
+    410.96
+   ],
+   "lining": [
+    364.6,
+    401.06
+   ]
+  }
+ },
+ {
+  "case": "pouch {\"construction\":\"wrapGusset\",\"zipDrop\":30,\"cornerRadius\":38.099999999999994,\"loopCount\":2,\"loopDring\":true,\"strap\":true}",
+  "pieces": [
+   [
+    "Front / back face",
+    2,
+    "shell",
+    273.05,
+    146.05,
+    254,
+    127,
+    6,
+    0
+   ],
+   [
+    "Side + base gusset",
+    1,
+    "shell",
+    477.67,
+    120.65,
+    458.62,
+    101.6,
+    6,
+    0
+   ],
+   [
+    "Zipper panel strip",
+    2,
+    "shell",
+    256.85,
+    63.33,
+    237.8,
+    44.8,
+    2,
+    0
+   ]
+  ],
+  "seams": [
+   [
+    "Zipper panel ends to gusset",
+    2,
+    101.6,
+    true
+   ],
+   [
+    "Face to gusset + zipper panel",
+    2,
+    696.42,
+    true
+   ],
+   [
+    "Zipper to panel strips (topstitch)",
+    2,
+    237.8,
+    false
+   ]
+  ],
+  "hardware": [
+   [
+    "Binding tape 22.2 mm",
+    1,
+    1782.52
+   ],
+   [
+    "#5 coil zipper — main",
+    1,
+    306.85
+   ],
+   [
+    "#5 zipper pull",
+    1,
+    null
+   ],
+   [
+    "Webbing 25.4 mm — loop tabs",
+    2,
+    69.85
+   ],
+   [
+    "D-ring",
+    2,
+    null
+   ],
+   [
+    "Webbing 25.4 mm — adjustable strap",
+    1,
+    1420
+   ],
+   [
+    "Swivel snap hook",
+    2,
+    null
+   ],
+   [
+    "Strap slider (tri-glide)",
+    1,
+    null
+   ]
+  ],
+  "specs": [
+   [
+    "Finished size",
+    "254 mm L × 101.6 mm D × 127 mm H"
+   ],
+   [
+    "Zipper",
+    "#5 coil, tape 30 mm, seam allowance at zipper 9 mm"
+   ],
+   [
+    "Gusset length (finished)",
+    "458.6 mm"
+   ],
+   [
+    "Zipper drop down each side",
+    "30 mm"
+   ],
+   [
+    "Zipper panel",
+    "44.8 mm strip + 12 mm zipper + 44.8 mm strip = 101.6 mm"
+   ],
+   [
+    "Bound seams",
+    "Sew at 9.5 mm, then bind (tape covers 11.1 mm each side)"
+   ],
+   [
+    "Volume (approx.)",
+    "3.3 L"
+   ]
+  ],
+  "warnings": [],
+  "layouts": {
+   "shell": [
+    215.73,
+    237.3
+   ]
+  }
+ },
+ {
+  "case": "tote {\"construction\":\"boxedCorners\"}",
+  "pieces": [
+   [
+    "Front / back panel",
+    2,
+    "shell",
+    501.65,
+    488.95,
+    482.6,
+    444.5,
+    2,
+    4
+   ]
+  ],
+  "seams": [
+   [
+    "Side seams",
+    2,
+    381,
+    true
+   ],
+   [
+    "Base seam",
+    1,
+    355.6,
+    true
+   ],
+   [
+    "Boxed corners",
+    2,
+    127,
+    true
+   ]
+  ],
+  "hardware": [
+   [
+    "Binding tape 22.2 mm",
+    1,
+    1573.53
+   ],
+   [
+    "Webbing 25.4 mm — handles",
+    2,
+    635
+   ]
+  ],
+  "specs": [
+   [
+    "Finished size",
+    "355.6 mm W × 127 mm D × 381 mm H"
+   ],
+   [
+    "Top edge",
+    "Hem: turn 9.5 mm, fold 25.4 mm"
+   ],
+   [
+    "Boxed-corner cut-out",
+    "63.5 mm square (from raw edges)"
+   ],
+   [
+    "Top opening (flat)",
+    "482.6 mm"
+   ],
+   [
+    "Top circumference",
+    "965.2 mm"
+   ],
+   [
+    "Handle drop (approx.)",
+    "215.9 mm"
+   ],
+   [
+    "Bound seams",
+    "Sew at 9.5 mm, then bind (tape covers 11.1 mm each side)"
+   ],
+   [
+    "Volume (approx.)",
+    "17.2 L"
+   ]
+  ],
+  "warnings": [],
+  "layouts": {
+   "shell": [
+    488.95,
+    537.85
+   ]
+  }
+ },
+ {
+  "case": "tote {\"construction\":\"wrapGusset\",\"topFinish\":\"bound\"}",
+  "pieces": [
+   [
+    "Front / back face",
+    2,
+    "shell",
+    374.65,
+    390.53,
+    355.6,
+    381,
+    3,
+    2
+   ],
+   [
+    "Side + base gusset",
+    1,
+    "shell",
+    1101.25,
+    146.05,
+    1101.25,
+    127,
+    6,
+    0
+   ]
+  ],
+  "seams": [
+   [
+    "Face to gusset",
+    2,
+    1101.25,
+    true
+   ],
+   [
+    "Top edge (binding)",
+    1,
+    965.2,
+    true
+   ]
+  ],
+  "hardware": [
+   [
+    "Binding tape 22.2 mm",
+    1,
+    3406.09
+   ],
+   [
+    "Webbing 25.4 mm — handles",
+    2,
+    635
+   ]
+  ],
+  "specs": [
+   [
+    "Finished size",
+    "355.6 mm W × 127 mm D × 381 mm H"
+   ],
+   [
+    "Top edge",
+    "Bound"
+   ],
+   [
+    "Gusset length (finished)",
+    "1101.2 mm"
+   ],
+   [
+    "Top circumference",
+    "965.2 mm"
+   ],
+   [
+    "Handle drop (approx.)",
+    "215.9 mm"
+   ],
+   [
+    "Bound seams",
+    "Sew at 9.5 mm, then bind (tape covers 11.1 mm each side)"
+   ],
+   [
+    "Volume (approx.)",
+    "17.2 L"
+   ]
+  ],
+  "warnings": [],
+  "layouts": {
+   "shell": [
+    527.05,
+    579.76
+   ]
+  }
+ },
+ {
+  "case": "tote {\"construction\":\"endPanels\",\"pockets\":[{\"type\":\"zip\",\"panel\":\"front\",\"w\":200,\"h\":150,\"offset\":40}]}",
+  "pieces": [
+   [
+    "Body wrap (front + base + back)",
+    1,
+    "shell",
+    374.65,
+    958.85,
+    355.6,
+    889,
+    4,
+    11
+   ],
+   [
+    "End panel",
+    2,
+    "shell",
+    146.05,
+    425.45,
+    127,
+    381,
+    1,
+    2
+   ],
+   [
+    "Pocket 1 — upper facing",
+    1,
+    "shell",
+    219.05,
+    38.53,
+    200,
+    20,
+    0,
+    0
+   ],
+   [
+    "Pocket 1 — pocket body",
+    1,
+    "shell",
+    219.05,
+    136.53,
+    200,
+    118,
+    0,
+    0
+   ]
+  ],
+  "seams": [
+   [
+    "End panel set-in",
+    2,
+    889,
+    true
+   ],
+   [
+    "Pocket 1 zipper",
+    2,
+    200,
+    false
+   ]
+  ],
+  "hardware": [
+   [
+    "Binding tape 22.2 mm",
+    1,
+    1920.24
+   ],
+   [
+    "Webbing 25.4 mm — handles",
+    2,
+    635
+   ],
+   [
+    "#5 coil zipper — Pocket 1",
+    1,
+    239.05
+   ],
+   [
+    "#5 zipper pull",
+    1,
+    null
+   ]
+  ],
+  "specs": [
+   [
+    "Finished size",
+    "355.6 mm W × 127 mm D × 381 mm H"
+   ],
+   [
+    "Top edge",
+    "Hem: turn 9.5 mm, fold 25.4 mm"
+   ],
+   [
+    "Top circumference",
+    "965.2 mm"
+   ],
+   [
+    "Handle drop (approx.)",
+    "215.9 mm"
+   ],
+   [
+    "Bound seams",
+    "Sew at 9.5 mm, then bind (tape covers 11.1 mm each side)"
+   ],
+   [
+    "Volume (approx.)",
+    "17.2 L"
+   ]
+  ],
+  "warnings": [],
+  "layouts": {
+   "shell": [
+    527.05,
+    579.76
+   ]
+  }
+ },
+ {
+  "case": "tote {\"construction\":\"boxedCorners\",\"bottomFold\":true,\"seamFinish\":\"lined\",\"allowRotate\":false}",
+  "pieces": [
+   [
+    "Body (folded at base)",
+    1,
+    "shell",
+    501.65,
+    908.05,
+    482.6,
+    889,
+    1,
+    5
+   ],
+   [
+    "Lining — Body (folded at base)",
+    1,
+    "lining",
+    495.65,
+    899.05,
+    476.6,
+    880,
+    1,
+    1
+   ]
+  ],
+  "seams": [
+   [
+    "Side seams",
+    2,
+    381,
+    false
+   ],
+   [
+    "Boxed corners",
+    2,
+    127,
+    false
+   ]
+  ],
+  "hardware": [
+   [
+    "Webbing 25.4 mm — handles",
+    2,
+    635
+   ]
+  ],
+  "specs": [
+   [
+    "Finished size",
+    "355.6 mm W × 127 mm D × 381 mm H"
+   ],
+   [
+    "Top edge",
+    "Lined — shell and lining joined at top (9.5 mm allowance)"
+   ],
+   [
+    "Boxed-corner cut-out",
+    "63.5 mm square (from raw edges)"
+   ],
+   [
+    "Top opening (flat)",
+    "482.6 mm"
+   ],
+   [
+    "Top circumference",
+    "965.2 mm"
+   ],
+   [
+    "Turning gap",
+    "Leave ~150 mm open in a lining seam"
+   ],
+   [
+    "Handle drop (approx.)",
+    "215.9 mm"
+   ],
+   [
+    "Volume (approx.)",
+    "17.2 L"
+   ]
+  ],
+  "warnings": [],
+  "layouts": {
+   "shell": [
+    908.05,
+    998.86
+   ],
+   "lining": [
+    899.05,
+    988.96
+   ]
+  }
+ },
+ {
+  "case": "rolltop {\"baseShape\":\"round\"}",
+  "pieces": [
+   [
+    "Base",
+    1,
+    "shell",
+    196.85,
+    196.85,
+    177.8,
+    177.8,
+    4,
+    0
+   ],
+   [
+    "Body tube",
+    1,
+    "shell",
+    577.63,
+    501.65,
+    558.58,
+    457.2,
+    3,
+    3
+   ]
+  ],
+  "seams": [
+   [
+    "Body vertical seam",
+    1,
+    457.2,
+    true
+   ],
+   [
+    "Base to body",
+    1,
+    558.58,
+    true
+   ]
+  ],
+  "hardware": [
+   [
+    "Binding tape 22.2 mm",
+    1,
+    1119.9
+   ],
+   [
+    "Stiffener strip (HDPE / plastic)",
+    2,
+    250.24
+   ],
+   [
+    "Side-release buckle 25.4 mm",
+    1,
+    null
+   ],
+   [
+    "Webbing 25.4 mm — buckle tabs",
+    2,
+    126.2
+   ]
+  ],
+  "specs": [
+   [
+    "Base",
+    "177.8 mm diameter"
+   ],
+   [
+    "Body circumference",
+    "558.6 mm"
+   ],
+   [
+    "Body height",
+    "355.6 mm usable + 101.6 mm roll zone = 457.2 mm"
+   ],
+   [
+    "Volume (approx.)",
+    "8.8 L"
+   ],
+   [
+    "Bound seams",
+    "Sew at 9.5 mm, then bind (tape covers 11.1 mm each side)"
+   ]
+  ],
+  "warnings": [],
+  "layouts": {
+   "shell": [
+    501.65,
+    551.81
+   ]
+  }
+ },
+ {
+  "case": "rolltop {\"baseShape\":\"oval\",\"bodyPanels\":2}",
+  "pieces": [
+   [
+    "Base",
+    1,
+    "shell",
+    273.06,
+    171.45,
+    254,
+    152.4,
+    4,
+    0
+   ],
+   [
+    "Body panel (half)",
+    2,
+    "shell",
+    343.24,
+    501.65,
+    324.19,
+    457.2,
+    1,
+    3
+   ]
+  ],
+  "seams": [
+   [
+    "Body vertical seam",
+    2,
+    457.2,
+    true
+   ],
+   [
+    "Base to body",
+    1,
+    648.39,
+    true
+   ]
+  ],
+  "hardware": [
+   [
+    "Binding tape 22.2 mm",
+    1,
+    1720.93
+   ],
+   [
+    "Stiffener strip (HDPE / plastic)",
+    2,
+    295.14
+   ],
+   [
+    "Side-release buckle 25.4 mm",
+    1,
+    null
+   ],
+   [
+    "Webbing 25.4 mm — buckle tabs",
+    2,
+    126.2
+   ]
+  ],
+  "specs": [
+   [
+    "Base",
+    "254 mm × 152.4 mm oval"
+   ],
+   [
+    "Body circumference",
+    "648.4 mm"
+   ],
+   [
+    "Body height",
+    "355.6 mm usable + 101.6 mm roll zone = 457.2 mm"
+   ],
+   [
+    "Volume (approx.)",
+    "10.8 L"
+   ],
+   [
+    "Bound seams",
+    "Sew at 9.5 mm, then bind (tape covers 11.1 mm each side)"
+   ]
+  ],
+  "warnings": [],
+  "layouts": {
+   "shell": [
+    343.24,
+    377.57
+   ]
+  }
+ },
+ {
+  "case": "rolltop {\"baseShape\":\"rect\"}",
+  "pieces": [
+   [
+    "Base",
+    1,
+    "shell",
+    273.05,
+    171.45,
+    254,
+    152.4,
+    8,
+    0
+   ],
+   [
+    "Body tube",
+    1,
+    "shell",
+    799.06,
+    501.65,
+    780.01,
+    457.2,
+    7,
+    3
+   ]
+  ],
+  "seams": [
+   [
+    "Body vertical seam",
+    1,
+    457.2,
+    true
+   ],
+   [
+    "Base to body",
+    1,
+    780.01,
+    true
+   ]
+  ],
+  "hardware": [
+   [
+    "Binding tape 22.2 mm",
+    1,
+    1352.41
+   ],
+   [
+    "Stiffener strip (HDPE / plastic)",
+    2,
+    360.95
+   ],
+   [
+    "Side-release buckle 25.4 mm",
+    1,
+    null
+   ],
+   [
+    "Webbing 25.4 mm — buckle tabs",
+    2,
+    126.2
+   ]
+  ],
+  "specs": [
+   [
+    "Base",
+    "254 mm × 152.4 mm, 19 mm corners"
+   ],
+   [
+    "Body circumference",
+    "780 mm"
+   ],
+   [
+    "Body height",
+    "355.6 mm usable + 101.6 mm roll zone = 457.2 mm"
+   ],
+   [
+    "Volume (approx.)",
+    "13.7 L"
+   ],
+   [
+    "Bound seams",
+    "Sew at 9.5 mm, then bind (tape covers 11.1 mm each side)"
+   ]
+  ],
+  "warnings": [],
+  "layouts": {
+   "shell": [
+    501.65,
+    551.81
+   ]
+  }
+ },
+ {
+  "case": "rolltop {\"baseShape\":\"boxedCorners\",\"closure\":\"drawcord\"}",
+  "pieces": [
+   [
+    "Front / back panel",
+    2,
+    "shell",
+    425.45,
+    476.25,
+    406.4,
+    431.8,
+    0,
+    2
+   ]
+  ],
+  "seams": [
+   [
+    "Side seams",
+    2,
+    355.6,
+    true
+   ],
+   [
+    "Base seam",
+    1,
+    254,
+    true
+   ],
+   [
+    "Boxed corners",
+    2,
+    152.4,
+    true
+   ]
+  ],
+  "hardware": [
+   [
+    "Binding tape 22.2 mm",
+    1,
+    1466.85
+   ],
+   [
+    "Drawcord",
+    1,
+    1212.8
+   ],
+   [
+    "Cord lock",
+    1,
+    null
+   ]
+  ],
+  "specs": [
+   [
+    "Base (approx.)",
+    "254 mm × 152.4 mm"
+   ],
+   [
+    "Boxed-corner cut-out",
+    "76.2 mm square (from raw edges)"
+   ],
+   [
+    "Body circumference",
+    "812.8 mm"
+   ],
+   [
+    "Body height",
+    "355.6 mm usable"
+   ],
+   [
+    "Volume (approx.)",
+    "13.8 L"
+   ],
+   [
+    "Cord exit",
+    "Stop the vertical seam at the channel fold — leave 25.4 mm open"
+   ],
+   [
+    "Bound seams",
+    "Sew at 9.5 mm, then bind (tape covers 11.1 mm each side)"
+   ]
+  ],
+  "warnings": [],
+  "layouts": {
+   "shell": [
+    425.45,
+    467.99
+   ]
+  }
+ }
+]

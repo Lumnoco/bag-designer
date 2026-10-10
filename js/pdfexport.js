@@ -78,7 +78,7 @@ BD.pdfExport = function (res, st) {
   line('Fabric', 4.2, { bold: true });
   for (const k in res.layouts) {
     const L = res.layouts[k];
-    line(`${k}: ${BD.units.fmtYardage(L.buy, unit)} of ${f(L.width)} wide (layout uses ${f(L.length)} + ${st.waste}%)`, 3);
+    line(`${L.label || k}: ${BD.units.fmtYardage(L.buy, unit)} of ${f(L.width)} wide (layout uses ${f(L.length)} + ${st.waste}%)`, 3);
   }
 
   // ---- Pattern tiles ----
