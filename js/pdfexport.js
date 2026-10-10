@@ -56,8 +56,14 @@ BD.pdfExport = function (res, st) {
 
   newPage();
   line(st.name || 'Bag pattern', 7, { bold: true });
-  const styleLabel = { pouch: 'Zippered box pouch', tote: 'Tote', rolltop: st.closure === 'drawcord' ? 'Stuff sack' : 'Roll-top bag' }[st.style];
-  line(`${styleLabel} - seam allowance ${f(st.sa)} - ${st.seamFinish} seams - ${new Date().toLocaleDateString()}`, 3.2);
+  if (st.category === 'apparel') {
+    const ga = { jersey: 'Cycling jersey', vest: 'Vest / gilet', thermal: 'Thermal jersey / jacket' }[st.ap.garment] || 'Top';
+    const prof = st.ap.profile || {};
+    line(`${ga} - ${prof.name || (prof.block === 'womens' ? "Women's" : "Men's")} - seam allowance ${f(st.ap.sa)} - ${new Date().toLocaleDateString()}`, 3.2);
+  } else {
+    const styleLabel = { pouch: 'Zippered box pouch', tote: 'Tote', rolltop: st.closure === 'drawcord' ? 'Stuff sack' : 'Roll-top bag' }[st.style];
+    line(`${styleLabel} - seam allowance ${f(st.sa)} - ${st.seamFinish} seams - ${new Date().toLocaleDateString()}`, 3.2);
+  }
   y += 2;
   line('Print pattern pages at 100% / "Actual size". Check the test squares:', 3.2, { bold: true });
   const sq = (x, s, label) => { pg.width(0.3).dash([]).stroke(0, 0, 0).rect(x, y, s, s); pg.fill(0.1, 0.1, 0.1).text(x + s / 2, y + s / 2 + 1, label, 2.8, { anchor: 'middle' }); };

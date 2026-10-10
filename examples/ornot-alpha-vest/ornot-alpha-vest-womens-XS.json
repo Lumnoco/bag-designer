@@ -1,0 +1,279 @@
+{
+  "app": "bag-designer",
+  "version": 1,
+  "design": {
+    "name": "Ornot Alpha vest clone — Women's XS",
+    "category": "apparel",
+    "style": "pouch",
+    "units": "in",
+    "denom": 16,
+    "W": 254,
+    "H": 127,
+    "D": 101.6,
+    "construction": "endPanels",
+    "bottomFold": false,
+    "cornerRadius": 19.049999999999997,
+    "sa": 9.524999999999999,
+    "seamFinish": "bound",
+    "bindTape": 22.224999999999998,
+    "bindOverlap": 12.7,
+    "liningEase": 3,
+    "zipSize": "#5",
+    "zipTape": 0,
+    "zipReveal": 3,
+    "zipEnds": "intoSeam",
+    "tabLength": 19.049999999999997,
+    "zipPulls": 1,
+    "zipDrop": 0,
+    "topFinish": "hem",
+    "hemDepth": 25.4,
+    "hemTurn": 9.524999999999999,
+    "webWidth": 25.4,
+    "handleCount": 2,
+    "handleLength": 558.8,
+    "handleAttach": 38.099999999999994,
+    "handleSpacing": 127,
+    "loopCount": 0,
+    "loopLength": 25.4,
+    "loopDring": false,
+    "strap": false,
+    "strapLength": 1270,
+    "baseShape": "round",
+    "baseDiameter": 177.79999999999998,
+    "baseL": 254,
+    "baseWd": 152.39999999999998,
+    "closure": "rolltop",
+    "rollAllowance": 101.6,
+    "channelWidth": 25.4,
+    "rollStrapLength": 76.19999999999999,
+    "bodyPanels": 1,
+    "pockets": [],
+    "fabricWidth": 1422.3999999999999,
+    "liningWidth": 1422.3999999999999,
+    "allowRotate": true,
+    "cutGap": 6.35,
+    "waste": 10,
+    "paper": "letter",
+    "printRects": false,
+    "ap": {
+      "garment": "vest",
+      "fit": "ornotAlpha",
+      "postureMode": "preset",
+      "posture": 60,
+      "sleeve": "setin",
+      "sleeveLength": "short",
+      "shortSleeve": 200,
+      "longSleeveExtra": 20,
+      "mainFabric": "alpha",
+      "sa": 6,
+      "hemAllow": 20,
+      "sleeveHemAllow": 20,
+      "zip": "full",
+      "zipSize": "#5",
+      "zipTape": 0,
+      "zipChain": 5.8,
+      "zipReveal": 2,
+      "halfZipLength": 280,
+      "collarHeight": 50,
+      "collarCurve": 8,
+      "frontNeckAdj": 0,
+      "lengthAdj": -27.076666666666597,
+      "dropTail": 25,
+      "raglanNeckF": 35,
+      "raglanNeckB": 30,
+      "hemFinish": "bound",
+      "sleeveHemFinish": "folded",
+      "gripperReduction": 12,
+      "bandHeight": 30,
+      "pockets": 0,
+      "pocketHeight": 200,
+      "pocketTopAllow": 20,
+      "pocketElasticReduction": 10,
+      "panels": {
+        "front": [
+          {
+            "fabric": "hardface",
+            "attach": "flat"
+          },
+          {
+            "fabric": "alpha",
+            "attach": "flat"
+          }
+        ],
+        "back": [
+          {
+            "fabric": "alpha",
+            "attach": "flat"
+          }
+        ],
+        "side": [
+          {
+            "fabric": "alpha",
+            "attach": "flat"
+          }
+        ],
+        "collar": [
+          {
+            "fabric": "alpha",
+            "attach": "flat"
+          }
+        ],
+        "trim": [
+          {
+            "fabric": "lycra",
+            "attach": "flat"
+          }
+        ]
+      },
+      "turnOfCloth": 2,
+      "fabricLibrary": [
+        {
+          "id": "lycra",
+          "name": "Lycra jersey",
+          "kind": "knit",
+          "stretchH": 50,
+          "stretchV": 40,
+          "thickness": 0.5,
+          "permeability": "med",
+          "width": 1500
+        },
+        {
+          "id": "roubaix",
+          "name": "Thermal Roubaix",
+          "kind": "knit",
+          "stretchH": 40,
+          "stretchV": 30,
+          "thickness": 2,
+          "permeability": "med",
+          "width": 1500
+        },
+        {
+          "id": "mesh",
+          "name": "Mesh",
+          "kind": "mesh",
+          "stretchH": 40,
+          "stretchV": 20,
+          "thickness": 0.5,
+          "permeability": "high",
+          "width": 1500
+        },
+        {
+          "id": "stretchWoven",
+          "name": "Stretch-woven windproof",
+          "kind": "woven",
+          "stretchH": 10,
+          "stretchV": 0,
+          "thickness": 0.3,
+          "permeability": "low",
+          "width": 1450
+        },
+        {
+          "id": "hardface",
+          "name": "Non-stretch windproof hardface",
+          "kind": "non-stretch",
+          "stretchH": 0,
+          "stretchV": 0,
+          "thickness": 0.2,
+          "permeability": "low",
+          "width": 1450
+        },
+        {
+          "id": "alpha",
+          "name": "Alpha-style high-loft knit",
+          "kind": "high-loft",
+          "stretchH": 30,
+          "stretchV": 20,
+          "thickness": 3,
+          "permeability": "high",
+          "width": 1500
+        }
+      ],
+      "cutIn": 10,
+      "armholeDrop": 20,
+      "armholeFinish": "bound",
+      "neckFinish": "bound",
+      "bindWidth": 10,
+      "bindReduction": 8,
+      "zipTwoWay": true,
+      "stormFlap": false,
+      "stormFlapWidth": 30,
+      "zipGarage": true,
+      "sidePanels": true,
+      "sidePanelFront": 45,
+      "sidePanelBack": 20,
+      "princessFront": "none",
+      "princessBack": "none",
+      "blocks": [],
+      "profile": {
+        "name": "Women's XS (Ornot chart)",
+        "block": "womens",
+        "m": {
+          "height": 1638.3,
+          "neck": 330.2,
+          "chest": 863.5999999999999,
+          "bust": 863.5999999999999,
+          "highBust": 825.5,
+          "waist": 660.4,
+          "hip": 876.3,
+          "backLength": 400.04999999999995,
+          "hemBelowWaist": 130,
+          "shoulder": 374.65,
+          "acrossBack": 0,
+          "acrossFront": 0,
+          "shoulderSlope": 0,
+          "armLength": 571.5,
+          "biceps": 254,
+          "wrist": 152.39999999999998,
+          "hpsToBust": 0,
+          "bustSpan": 0
+        }
+      },
+      "profileId": "",
+      "handles": {},
+      "customFits": [
+        {
+          "name": "Ornot Alpha (calibrated to 17\" flat chest)",
+          "ease": {
+            "chest": -6.014474124519609,
+            "waist": 14.453428842892357,
+            "hip": -9.792042132376826,
+            "biceps": 2,
+            "wrist": 2
+          },
+          "woven": {
+            "chest": 0,
+            "waist": 94.19380701702528,
+            "hip": 0,
+            "biceps": 45,
+            "wrist": 30
+          },
+          "layering": 0,
+          "length": 0,
+          "armhole": 10,
+          "shoulder": 5,
+          "capEase": 5,
+          "posture": 0.5,
+          "note": "Calibrated to Ornot garment measurements.",
+          "id": "ornotAlpha",
+          "calibrated": {
+            "chest": {
+              "target": 863.5999999999999,
+              "front": 883.7061929829746,
+              "back": 843.4938070170252
+            },
+            "waist": {
+              "target": 774.6999999999999,
+              "front": 774.6999999999999,
+              "back": 774.6999999999999
+            },
+            "hip": {
+              "target": 863.5999999999999,
+              "front": 896.4061929829746,
+              "back": 830.7938070170252
+            }
+          }
+        }
+      ]
+    }
+  }
+}

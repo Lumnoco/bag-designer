@@ -60,5 +60,41 @@ BD.apparel.fit = (function () {
 
   function capEase(pre, fab) { return pre.capEase + (BD.apparel.fabrics.isWovenLike(fab) ? 10 : 0); }
 
-  return { REF_STRETCH, PRESETS, preset, girth, lengthFactor, capEase };
+  // Custom preset derived from `base` so finished girths hit garment
+  // targets (e.g. chest = 2 × flat chest) for these panel fabrics.
+  // zones: [{ zone: 'chest'|'waist'|'hip', body, target }] — zones without a
+  // target keep the base preset's ease. Front and back get equal girths where
+  // possible; a woven / non-stretch panel never drops below body + loft and
+  // the other panel makes up the rest.
+  function calibrate(base, zones, front, back, meta) {
+    const L = BD.apparel.fabrics;
+    const pre = JSON.parse(JSON.stringify(base));
+    pre.layering = 0;
+    const le = (side) => 2 * Math.PI * (side.loft || 0);   // girth() adds 2π·loft
+    const knitPct = (g, body, side) => {
+      let e = ((g - le(side)) / body - 1) * 100;
+      if (e < 0) e /= Math.min(1.5, side.fab.stretchH / REF_STRETCH);
+      return e;
+    };
+    const result = {};
+    zones.forEach(({ zone, body, target }) => {
+      let gF = target, gB = target;
+      if (L.isWovenLike(front.fab) && gF < body + le(front)) { gF = body + le(front); gB = 2 * target - gF; }
+      if (L.isWovenLike(back.fab) && gB < body + le(back)) { gB = body + le(back); gF = 2 * target - gB; }
+      for (const [g, side] of [[gF, front], [gB, back]]) {
+        if (L.isWovenLike(side.fab)) pre.woven[zone] = g - body - le(side);
+        else pre.ease[zone] = knitPct(g, body, side);
+      }
+      result[zone] = { target, front: gF, back: gB };
+    });
+    return Object.assign(pre, meta || {}, { calibrated: result });
+  }
+  // Chest-only calibration; waist and hip take the chest's ease.
+  function calibrateChest(base, body, target, front, back, meta) {
+    const pre = calibrate(base, [{ zone: 'chest', body, target }], front, back, meta);
+    ['waist', 'hip'].forEach((z) => { pre.woven[z] = pre.woven.chest; pre.ease[z] = pre.ease.chest; });
+    return pre;
+  }
+
+  return { REF_STRETCH, PRESETS, preset, girth, lengthFactor, capEase, calibrate, calibrateChest };
 })();

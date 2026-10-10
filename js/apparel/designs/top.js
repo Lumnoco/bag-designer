@@ -50,6 +50,27 @@ BD.apparel.buildTop = function (a, cfg) {
     fy, halfZip: a.zip === 'half' ? a.halfZipLength : 0,
     cfTag: a.zip === 'none' ? 'cfFold' : 'cf'
   };
+  // True the side seams: when front and back are shaped differently (mixed
+  // fabrics, calibrated ease) their side curves differ in length. Move the
+  // front and back waist points by equal and opposite amounts (waist girth
+  // unchanged) until the side seams match, ignoring any woven bust length.
+  {
+    const sideLen = (s) => G.tagLength(s, 'side');
+    const mis = (d) => {
+      const tt = Object.assign({}, t, { waistF: t.waistF + d, waistB: t.waistB - d });
+      return sideLen(A.block.draft(tt, a.handles).back) - sideLen(A.block.draft(Object.assign({}, tt, { bustDart: 0, bustLength: 0 }), a.handles).front);
+    };
+    const m0 = mis(0);
+    if (Math.abs(m0) > 0.3) {
+      let lo = 0, hi = m0 > 0 ? -40 : 40;
+      if (mis(hi) * m0 < 0) {
+        for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (mis(mid) * m0 > 0) lo = mid; else hi = mid; }
+        const d = (lo + hi) / 2;
+        t.waistF += d; t.waistB -= d;
+        if (Math.abs(d) > 0.5) out.specs.push(['Side seams trued', `waist shaping moved ${BD.units.fmt(2 * Math.abs(d), BD.state.units)} of girth from the ${d > 0 ? 'back to the front' : 'front to the back'} (total unchanged) so the side seams match`]);
+      }
+    }
+  }
   const blk = A.block.draft(t, a.handles);
   let front = blk.front, back = blk.back;
 

@@ -17,7 +17,7 @@ BD.parts = (function () {
   function zipper(p) {
     const z = ZIPPERS[p.zipSize] || ZIPPERS['#5'];
     const tape = p.zipTape > 0 ? p.zipTape : z.tape;
-    const chain = z.chain;
+    const chain = p.zipChain > 0 ? p.zipChain : z.chain;
     const tapeSide = (tape - chain) / 2;
     // Fabric raw edge sits at the tape edge; stitching leaves `reveal` of tape
     // showing either side of the coil.
