@@ -183,8 +183,10 @@ h3 { margin: 6px 0 8px; font-size: 15px; }
 .fl-mesh { fill: var(--mk-inner); }
 .fl-woven, .fl-non-stretch { fill: var(--mk-side); }
 .fl-high-loft { fill: var(--lining-fill); }
-.fl-collar { fill: var(--mk-side); }
+
 .fl-line { fill: none; stroke: var(--shell-stroke); stroke-width: 1.4; stroke-linejoin: round; }
 .fl-zip { stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 3 2; }
 .fl-label { fill: var(--ink-2); font-weight: 600; letter-spacing: .08em; }
 .fl-seam { fill: none; stroke: var(--shell-stroke); stroke-width: 1; stroke-dasharray: 4 2.5; }
+.fl-vent { fill: url(#flVent); stroke: none; pointer-events: none; }
+.fl-vent-dot { fill: var(--shell-stroke); opacity: .45; }

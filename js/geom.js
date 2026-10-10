@@ -399,6 +399,34 @@ BD.geom = (function () {
   }
   const reversed = (pts) => pts.slice().reverse();
 
+  // Replace the part of a tag run between arc lengths s0..s1 (measured from the
+  // run's start) with `mid` points; new edges get (sa, tag2). Used for darts.
+  function replaceInTag(shape, tag, s0, s1, mid, sa, tag2) {
+    const n = shape.pts.length, tags = shape.tags;
+    let start = -1;
+    for (let i = 0; i < n; i++) if (tags[i] === tag && tags[(i - 1 + n) % n] !== tag) { start = i; break; }
+    if (start < 0) return shape;
+    const pts = [], sas = [], tg = [];
+    // Emit everything before the run, then the run with the replacement.
+    for (let k = 0; k < n; k++) {
+      const i = (start + k) % n;
+      if (tags[i] !== tag) { pts.push(shape.pts[i]); sas.push(shape.sa[i]); tg.push(tags[i]); continue; }
+    }
+    // Rebuild run separately for clarity.
+    const run = tagPath(shape, tag);
+    const L = polyLength(run);
+    const head = subPath(run, 0, s0), tail = subPath(run, s1, L);
+    const runPts = [], runSa = [], runTg = [];
+    const saRun = shape.sa[start], push = (p, s, t) => { runPts.push(p); runSa.push(s); runTg.push(t); };
+    head.slice(0, -1).forEach((p) => push(p, saRun, tag));
+    push(head[head.length - 1], sa, tag2);
+    mid.forEach((p) => push(p, sa, tag2));
+    tail.slice(0, -1).forEach((p, i) => push(p, saRun, tag));
+    // The run's last point belongs to the next (non-tag) edge, which `pts` already starts with.
+    const out = { pts: runPts.concat(pts), sa: runSa.concat(sas), tags: runTg.concat(tg) };
+    return clean(out);
+  }
+
   // Drop zero-length edges.
   function clean(shape) {
     const pts = [], sa = [], tags = [];
@@ -414,6 +442,6 @@ BD.geom = (function () {
   return {
     builder, rect, roundedRect, ellipse, ellipsePerimeter, signedArea, offset, perimeter, pointAt, nearestEdge, bbox,
     bez, bezSample, bezLength, polyLength, alongPolyline, rotatePt, rotate, translate, mirrorX,
-    segIntersect, selfIntersects, tagPath, tagLength, applySA, splitShape, clean, subPath, rigid, filletAt, reversed
+    segIntersect, selfIntersects, tagPath, tagLength, applySA, splitShape, clean, subPath, rigid, filletAt, reversed, replaceInTag
   };
 })();

@@ -35,7 +35,9 @@ BD.schema = (function () {
   const SECTIONS = [
     { title: 'Design', fields: [
       { key: 'category', label: 'Category', type: 'select', options: [['bags', 'Bags'], ['apparel', 'Apparel (tops)']] },
-      { key: 'ap.garment', label: 'Garment', type: 'select', show: (p) => p.category === 'apparel', options: [['jersey', 'Cycling jersey']] },
+      { key: 'ap.template', label: 'Start from template', type: 'select', show: (p) => p.category === 'apparel',
+        options: () => [['', 'Choose…']].concat(Object.entries(BD.apparel.templates).map(([k, v]) => [k, v.name])) },
+      { key: 'ap.garment', label: 'Garment', type: 'select', show: (p) => p.category === 'apparel', options: [['jersey', 'Cycling jersey'], ['vest', 'Vest / gilet'], ['thermal', 'Thermal jersey / jacket']] },
       { key: 'style', label: 'Style', type: 'select', show: (p) => p.category !== 'apparel', options: [['pouch', 'Zippered box pouch'], ['tote', 'Tote / open-top'], ['rolltop', 'Roll-top / stuff sack']] },
       { key: 'construction', label: 'Construction', type: 'select', show: (p) => p.category !== 'apparel' && !isRoll(p),
         options: [['endPanels', 'Body wrap + end panels'], ['wrapGusset', 'Faces + wrap-around gusset'], ['boxedCorners', 'Boxed corners']] },

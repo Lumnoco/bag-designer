@@ -31,9 +31,10 @@ BD.apparel.style = (function () {
     const inch = 25.4;
     if (kind === 'full') {
       const stock = Math.ceil(len / inch) * inch;
+      const two = !!p.zipTwoWay;
       return [
-        { item: `${z.size} separating zipper (full length)`, qty: 1, length: len, note: `Finished CF ${f(len)} — buy ${f(stock)} or the next stocked length and shorten from the top` },
-        { item: `${z.size} zipper pull`, qty: 1, note: 'Usually supplied with the zipper' }
+        { item: `${z.size} ${two ? '2-way ' : ''}separating zipper (full length)`, qty: 1, length: len, note: `Finished CF ${f(len)} — buy ${f(stock)} or the next stocked length and shorten from the top${two ? '; two sliders, bottom one reversed' : ''}` },
+        { item: `${z.size} zipper pull`, qty: two ? 2 : 1, note: 'Usually supplied with the zipper' }
       ];
     }
     return [

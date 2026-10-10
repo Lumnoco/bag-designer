@@ -86,7 +86,7 @@ BD.render = (function () {
     const cx = pc.w / 2, cy = pc.h / 2;
     const lines = [
       { s: pc.name, size: fs, bold: true },
-      { s: `${pc.pair ? `Cut ${pc.qty / 2} pair (mirror)` : `Cut ${pc.qty}${pc.fold ? ' on fold' : ''}`} · ${(labels && labels[pc.material]) || pc.material}`, size: fs * 0.8 },
+      { s: `${pc.pair ? `Cut ${pc.qty / 2} pair (mirror)` : `Cut ${pc.qty}${pc.fold ? ' on fold' : ''}`} · ${pc.layers && pc.layers.length > 1 ? pc.layers.map((l) => (labels && labels[l.fabric]) || l.fabric).join(' + ') : (labels && labels[pc.material]) || pc.material}`, size: fs * 0.8 },
       { s: `Cut ${f(pc.w)} × ${f(pc.h)}`, size: fs * 0.7 }
     ];
     // Shrink the whole block if the longest line would overflow the piece.
@@ -122,7 +122,7 @@ BD.render = (function () {
 
   // All pieces laid out for on-screen review.
   function patternView(res, unit, denom, zoom) {
-    const pcs = res.pieces;
+    const pcs = res.pieces.filter((pc) => pc.primary !== false);
     const labels = res.fabrics ? Object.fromEntries(Object.entries(res.fabrics).map(([k, v]) => [k, v.label])) : null;
     const maxW = Math.max(...pcs.map((x) => x.w));
     const items = pcs.map((pc) => ({ w: pc.w, h: pc.h, ref: pc }));

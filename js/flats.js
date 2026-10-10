@@ -35,12 +35,15 @@ BD.flats = (function () {
   }
 
   function view(m, shape, dx, isFront) {
-    const cls = 'fl-' + (m.kind || 'knit');
+    const cls = 'fl-' + ((isFront ? m.kindFront : m.kindBack) || m.kind || 'knit');
+    const sCls = 'fl-' + (m.kindSleeve || m.kind || 'knit');
+    const vent = isFront ? m.ventFront : m.ventBack;
     const parts = [];
     const sl = m.sleeves ? [sleevePts(m, 1, shape), sleevePts(m, -1, shape)].map((s) => shift(s, dx)) : [];
-    sl.forEach((s) => parts.push(`<polygon class="${cls} fl-fill" points="${attr(s)}"/>`));
+    sl.forEach((s) => parts.push(`<polygon class="${sCls} fl-fill" points="${attr(s)}"/>`));
     const half = shift(shape.pts, dx), half2 = shift(mirror(shape.pts), dx);
     parts.push(`<polygon class="${cls} fl-fill" points="${attr(half)}"/>`, `<polygon class="${cls} fl-fill" points="${attr(half2)}"/>`);
+    if (vent) parts.push(`<polygon class="fl-vent" points="${attr(half)}"/>`, `<polygon class="fl-vent" points="${attr(half2)}"/>`);
     const line = (pts) => parts.push(`<polyline class="fl-line" points="${attr(shift(pts, dx))}"/>`, `<polyline class="fl-line" points="${attr(shift(mirror(pts), dx))}"/>`);
     outerRuns(shape).forEach(line);
     const arm = G.tagPath(shape, 'armhole');
@@ -55,7 +58,8 @@ BD.flats = (function () {
     if (neck.length > 1 && m.collarHeight > 0) {
       const up = neck.map((p) => ({ x: p.x, y: p.y - m.collarHeight * 0.85 }));
       const band = neck.concat(up.slice().reverse());
-      parts.push(`<polygon class="${cls} fl-collar" points="${attr(shift(band, dx))}"/>`, `<polygon class="${cls} fl-collar" points="${attr(shift(mirror(band), dx))}"/>`);
+      const cCls = 'fl-' + (m.kindCollar || m.kind || 'knit');
+      parts.push(`<polygon class="${cCls} fl-collar" points="${attr(shift(band, dx))}"/>`, `<polygon class="${cCls} fl-collar" points="${attr(shift(mirror(band), dx))}"/>`);
     }
     const seam = (pts) => parts.push(`<polyline class="fl-seam" points="${attr(shift(pts, dx))}"/>`, `<polyline class="fl-seam" points="${attr(shift(mirror(pts), dx))}"/>`);
     if (m.raglan) seam(isFront ? m.raglan.front : m.raglan.back);
@@ -83,7 +87,8 @@ BD.flats = (function () {
     const y0 = Math.min(...ys) - (m.collarHeight || 0) - 10, y1 = Math.max(...ys) + 40;
     const x0 = -halfW - 10, x1 = backDx + halfW + 10;
     const label = (x, t) => `<text class="fl-label" x="${x}" y="${y1 - 8}" text-anchor="middle" font-size="${(x1 - x0) / 34}">${t}</text>`;
-    return `<svg class="mockup flat" xmlns="http://www.w3.org/2000/svg" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}">` +
+    const defs = '<defs><pattern id="flVent" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="1.3" class="fl-vent-dot"/></pattern></defs>';
+    return `<svg class="mockup flat" xmlns="http://www.w3.org/2000/svg" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}">` + defs +
       view(m, m.front, 0, true) + view(m, m.back, backDx, false) + label(0, 'FRONT') + label(backDx, 'BACK') + '</svg>';
   }
 

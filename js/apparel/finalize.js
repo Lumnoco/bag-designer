@@ -12,8 +12,13 @@ BD.categories.apparel = {
   build(p) {
     const a = p.ap;
     const r = BD.apparel.designs[a.garment](a);
-    const fab = BD.apparel.fabrics.get(a, a.mainFabric);
-    r.fabrics = { main: { label: fab.name, width: fab.width } };
+    // Register every fabric a piece is cut from (layer stacks can add several).
+    r.fabrics = {};
+    r.pieces.forEach((pc) => {
+      if (r.fabrics[pc.material]) return;
+      const fab = BD.apparel.fabrics.get(a, pc.material);
+      r.fabrics[pc.material] = { label: fab.name, width: fab.width, kind: fab.kind };
+    });
     r.checks = BD.apparel.checks.run(r.checkSpecs || []);
     // Knits must keep their stretch running around the body: never rotate.
     r.layoutOpts = { cutGap: p.cutGap, waste: p.waste, allowRotate: false };

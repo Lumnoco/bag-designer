@@ -16,7 +16,10 @@ BD.ui = (function () {
   function setVal(p, key, v) {
     const parts = key.split('.');
     let o = p;
-    for (let i = 0; i < parts.length - 1; i++) { if (o[parts[i]] == null) o[parts[i]] = {}; o = o[parts[i]]; }
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (o[parts[i]] == null) o[parts[i]] = /^\d+$/.test(parts[i + 1]) ? [] : {};
+      o = o[parts[i]];
+    }
     o[parts[parts.length - 1]] = v;
   }
   const idOf = (key) => 'f-' + key.replace(/\./g, '-');
@@ -60,6 +63,47 @@ BD.ui = (function () {
     return items + '<button type="button" class="linkbtn" data-act="addPocket">+ Add pocket</button>';
   }
 
+  // Panel layer stacks (apparel): face layer first, then inner layers.
+  function layersHTML(p) {
+    const F = BD.apparel.fabrics, a = p.ap;
+    const fabOpts = F.list(a).map((fb) => [fb.id, fb.name]);
+    const groups = F.GROUPS.filter(([g]) => !(g === 'sleeve' && a.garment === 'vest') && !(g === 'pockets' && !(a.pockets > 0)) && !(g === 'collar' && !(a.collarHeight > 0)));
+    const blocks = groups.map(([g, label]) => {
+      const custom = a.panels && a.panels[g] && a.panels[g].length;
+      const stack = F.stack(a, g);
+      const rows = stack.map((l, i) => {
+        const sel = select(`ap.panels.${g}.${i}.fabric`, l.fabric, i === 0 ? 'Face' : `Layer ${i + 1}`, fabOpts);
+        const att = i === 0 ? '' : select(`ap.panels.${g}.${i}.attach`, l.attach || 'flat', 'Attached', [['flat', 'Flat-lined (sewn as one)'], ['bagged', 'Bagged (separate lining)']]);
+        const del = i === 0 ? '' : `<button type="button" class="linkbtn del" data-act="delLayer" data-g="${g}" data-i="${i}">Remove layer</button>`;
+        return sel + att + del;
+      }).join('');
+      const gov = F.governing(a, g);
+      return `<div class="pocket"><div class="head"><span>${esc(label)}</span><button type="button" class="linkbtn" data-act="addLayer" data-g="${g}">+ Layer</button></div>${rows}` +
+        `<span class="help">${custom ? '' : 'Main fabric. '}Ease from ${esc(gov.name)}${stack.length > 1 ? `; ${stack.length} layers` : ''}</span></div>`;
+    }).join('');
+    return blocks + (Object.values(a.panels || {}).some((s) => s && s.some((l) => l.attach === 'bagged'))
+      ? input('ap.turnOfCloth', 'len', lenVal(a.turnOfCloth, p), 'Turn of cloth (bagged layers)' + unitTag(p)) : '');
+  }
+
+  // Editable fabric library (apparel), embedded in the design.
+  function fabricsHTML(p) {
+    const F = BD.apparel.fabrics, a = p.ap;
+    const list = F.list(a);
+    const items = list.map((fb, i) => `<div class="pocket">
+      <div class="head"><span>${esc(fb.name)}</span>${list.length > 1 ? `<button type="button" class="linkbtn del" data-act="delFabric" data-i="${i}">Remove</button>` : ''}</div>
+      ${input(`ap.fabricLibrary.${i}.name`, 'text', fb.name, 'Name')}
+      ${select(`ap.fabricLibrary.${i}.kind`, fb.kind, 'Kind', F.KINDS)}
+      ${input(`ap.fabricLibrary.${i}.stretchH`, 'num', fb.stretchH, 'Stretch across (%)')}
+      ${input(`ap.fabricLibrary.${i}.stretchV`, 'num', fb.stretchV, 'Stretch lengthwise (%)')}
+      ${input(`ap.fabricLibrary.${i}.thickness`, 'num', fb.thickness, 'Thickness / loft (mm)')}
+      ${input(`ap.fabricLibrary.${i}.width`, 'len', lenVal(fb.width, p), 'Width' + unitTag(p))}
+      ${select(`ap.fabricLibrary.${i}.permeability`, fb.permeability || 'med', 'Air permeability', [['low', 'Low (windproof)'], ['med', 'Medium'], ['high', 'High (venting)']])}
+    </div>`).join('');
+    return items + `<div class="btnrow"><button type="button" class="linkbtn" data-act="addFabric">+ Add fabric</button>` +
+      `<button type="button" class="linkbtn" data-act="saveFabrics">Save as this browser's default</button></div>` +
+      `<div class="row"><span class="help">Stretch = % elongation under a comfortable pull. Wovens and non-stretch fabrics always get positive ease.</span></div>`;
+  }
+
   // Body-measurement profile editor (apparel).
   function profileHTML(p) {
     const M = BD.apparel.measure;
@@ -89,6 +133,8 @@ BD.ui = (function () {
     el.innerHTML = ordered.map((sec) => {
       const inner = sec.custom === 'pockets' ? pocketsHTML(p)
         : sec.custom === 'profile' ? profileHTML(p)
+          : sec.custom === 'layers' ? layersHTML(p)
+            : sec.custom === 'fabrics' ? fabricsHTML(p)
           : sec.fields.filter((fd) => shown(fd, p)).map((fd) => field(fd, p)).join('');
       return `<details class="sec" data-sec="${esc(sec.title)}"${closed[sec.title] ? '' : ' open'}><summary>${esc(sec.title)}</summary><div class="fields">${inner}</div></details>`;
     }).join('');
@@ -127,6 +173,7 @@ BD.ui = (function () {
         const v = ty === 'selnum' ? Number(t.value) : t.value;
         if (key === 'style') { h.style(v); return; }
         if (key === 'ap.profileId') { h.profiles.load(v); return; }
+        if (key === 'ap.template') { if (v) { BD.apparel.applyTemplate(p.ap, v); } h.changed(true); return; }
         if (key === 'ap.profile.block') {
           // Keep numbers the user entered; values still at the old block's
           // defaults switch to the new block's defaults.
@@ -153,7 +200,20 @@ BD.ui = (function () {
         const name = prompt('Name this profile', p.ap.profile.name || 'My measurements');
         if (!name) return;
         h.profiles.save(name);
-      } else if (act === 'updateProfile') h.profiles.update();
+      } else if (act === 'addLayer' || act === 'delLayer') {
+        const F = BD.apparel.fabrics, g = b.dataset.g;
+        p.ap.panels = p.ap.panels || {};
+        const stack = JSON.parse(JSON.stringify(F.stack(p.ap, g)));
+        if (act === 'addLayer') stack.push({ fabric: p.ap.mainFabric, attach: 'flat' });
+        else stack.splice(+b.dataset.i, 1);
+        p.ap.panels[g] = stack;
+      } else if (act === 'addFabric' || act === 'delFabric') {
+        const F = BD.apparel.fabrics;
+        p.ap.fabricLibrary = JSON.parse(JSON.stringify(F.list(p.ap)));
+        if (act === 'addFabric') p.ap.fabricLibrary.push({ id: 'f' + Date.now().toString(36), name: 'New fabric', kind: 'knit', stretchH: 40, stretchV: 30, thickness: 0.5, permeability: 'med', width: 1500 });
+        else p.ap.fabricLibrary.splice(+b.dataset.i, 1);
+      } else if (act === 'saveFabrics') { h.fabrics.saveDefault(p.ap.fabricLibrary); return; }
+      else if (act === 'updateProfile') h.profiles.update();
       else if (act === 'deleteProfile') { if (!confirm('Delete this saved profile? Designs that embed it keep their copy.')) return; h.profiles.remove(); }
       h.changed(true);
     });

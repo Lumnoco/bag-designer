@@ -6,13 +6,26 @@
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const clone = (o) => JSON.parse(JSON.stringify(o));
 
-  function fresh() { return Object.assign(clone(S.DEFAULTS), { _cache: {} }); }
+  const FKEY = 'bagDesigner.fabrics';
+  function fresh() {
+    const s = Object.assign(clone(S.DEFAULTS), { _cache: {} });
+    try { const lib = JSON.parse(localStorage.getItem(FKEY)); if (Array.isArray(lib) && lib.length) s.ap.fabricLibrary = lib; } catch (e) { /* ignore */ }
+    return s;
+  }
+  const fabrics = {
+    saveDefault(list) {
+      try { localStorage.setItem(FKEY, JSON.stringify(list)); alert('Saved. New designs in this browser start with this fabric library.'); }
+      catch (e) { alert('Could not save in this browser.'); }
+    }
+  };
   // Merge saved data over defaults; nested apparel settings merge one level deeper.
   function hydrate(saved) {
     const s = Object.assign(fresh(), saved);
     s.ap = Object.assign(clone(S.DEFAULTS.ap), (saved && saved.ap) || {});
     s.ap.profile = Object.assign(clone(S.DEFAULTS.ap.profile), s.ap.profile || {});
     s.ap.handles = s.ap.handles || {};
+    if (!Array.isArray(s.ap.fabricLibrary) || !s.ap.fabricLibrary.length) s.ap.fabricLibrary = clone(S.DEFAULTS.ap.fabricLibrary);
+    s.ap.template = '';
     return s;
   }
   function load() {
@@ -147,7 +160,7 @@
   }
 
   // ---- Events ----
-  BD.ui.bind($('sidebar'), { get: st, changed: update, style: changeStyle, profiles });
+  BD.ui.bind($('sidebar'), { get: st, changed: update, style: changeStyle, profiles, fabrics });
 
   document.querySelectorAll('[data-units]').forEach((b) => b.addEventListener('click', () => { st().units = b.dataset.units; update(true); }));
   $('designName').addEventListener('input', (e) => { st().name = e.target.value; persist(); });

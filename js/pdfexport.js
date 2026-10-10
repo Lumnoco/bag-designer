@@ -70,7 +70,7 @@ BD.pdfExport = function (res, st) {
   y += 3;
   line('Cut list', 4.2, { bold: true });
   table([{ h: 'Piece', w: 72 }, { h: 'Qty', w: 12 }, { h: 'Material', w: 20 }, { h: 'Cut size (W x H)', w: 40 }, { h: 'Finished', w: pw - 144 }],
-    res.pieces.map((pc) => [pc.name, pc.qty, pc.material, pc.isRect ? `${f(pc.w)} x ${f(pc.h)}` : `${f(pc.w)} x ${f(pc.h)} (shaped)`, `${f(pc.finW)} x ${f(pc.finH)}`]));
+    res.pieces.map((pc) => [pc.name, pc.pair ? `${pc.qty / 2} pr` : pc.qty, (labels && labels[pc.material]) || pc.material, pc.isRect ? `${f(pc.w)} x ${f(pc.h)}` : `${f(pc.w)} x ${f(pc.h)} (shaped)`, `${f(pc.finW)} x ${f(pc.finH)}`]));
   line('Hardware & notions', 4.2, { bold: true });
   table([{ h: 'Item', w: 70 }, { h: 'Qty', w: 12 }, { h: 'Cut length', w: 36 }, { h: 'Note', w: pw - 118 }],
     res.hardware.map((h) => [h.item, h.qty, h.length ? fl(h.length) : '', h.note || '']));
@@ -84,7 +84,7 @@ BD.pdfExport = function (res, st) {
   }
 
   // ---- Pattern tiles ----
-  const printable = res.pieces.filter((pc) => st.printRects || !pc.isRect);
+  const printable = res.pieces.filter((pc) => pc.primary !== false && (st.printRects || !pc.isRect));
   if (!printable.length) {
     y += 3; line('All pieces are plain rectangles - cut directly from the list above.', 3.2, { bold: true });
     return doc.build();

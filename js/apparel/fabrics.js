@@ -21,5 +21,36 @@ BD.apparel.fabrics = (function () {
   function list(state) { return (state && state.fabricLibrary && state.fabricLibrary.length) ? state.fabricLibrary : LIBRARY; }
   function get(state, id) { const L = list(state); return L.find((f) => f.id === id) || L[0]; }
 
-  return { LIBRARY, KINDS, isWovenLike, list, get };
+  // ---- Layer stacks ----
+  // a.panels[group] = [{ fabric: id, attach: 'flat' | 'bagged' }, ...] (face first).
+  const GROUPS = [['front', 'Front'], ['back', 'Back'], ['sleeve', 'Sleeves'], ['collar', 'Collar'], ['pockets', 'Rear pockets'], ['trim', 'Bands, binding & flaps']];
+
+  function stack(a, group) {
+    const s = (a.panels || {})[group];
+    return s && s.length ? s : [{ fabric: a.mainFabric, attach: 'flat' }];
+  }
+
+  // The fabric that governs ease for a panel: the least stretchy flat-lined
+  // layer (any woven / non-stretch layer wins).
+  function governing(a, group) {
+    const layers = stack(a, group).filter((l, i) => i === 0 || l.attach !== 'bagged').map((l) => get(a, l.fabric));
+    const woven = layers.filter(isWovenLike);
+    const pool = woven.length ? woven : layers;
+    return pool.reduce((m, f) => (f.stretchH < m.stretchH ? f : m), pool[0]);
+  }
+
+  // Total wall thickness of every layer in the panel (mm).
+  function loft(a, group) { return stack(a, group).reduce((t, l) => t + (get(a, l.fabric).thickness || 0), 0); }
+
+  function warnings(a, group, label) {
+    const out = [];
+    const layers = stack(a, group).filter((l, i) => i === 0 || l.attach !== 'bagged').map((l) => get(a, l.fabric));
+    if (layers.length > 1) {
+      const hi = Math.max(...layers.map((f) => f.stretchH)), lo = Math.min(...layers.map((f) => f.stretchH));
+      if (hi - lo >= 25) out.push(`${label}: flat-lined layers stretch very differently (${lo}% vs ${hi}%) — the panel will behave like the least stretchy layer.`);
+    }
+    return out;
+  }
+
+  return { LIBRARY, KINDS, GROUPS, isWovenLike, list, get, stack, governing, loft, warnings };
 })();

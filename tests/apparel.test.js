@@ -43,7 +43,7 @@ module.exports = ({ load, test, assert }) => {
       const ua = (s) => { const a = G.tagPath(s, 'armhole'); return a[a.length - 1]; };
       const chest = 2 * (ua(m.front).x + ua(m.back).x);
       const M = BD.apparel.measure.resolve(p.ap.profile);
-      const want = BD.apparel.fit.girth('chest', M.girth, BD.apparel.fit.preset(p.ap), BD.apparel.fabrics.get(p.ap, p.ap.mainFabric)).g;
+      const want = BD.apparel.fit.girth('chest', M.girth, BD.apparel.fit.preset(p.ap), BD.apparel.fabrics.get(p.ap, p.ap.mainFabric), BD.apparel.fabrics.loft(p.ap, 'front')).g;
       assert.near(chest, want, 0.5, JSON.stringify(c) + ' chest');
     }
   });

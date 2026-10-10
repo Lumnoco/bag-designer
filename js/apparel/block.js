@@ -119,6 +119,8 @@ BD.apparel.block = (function () {
     const frontShift = (t.bustLength || 0) - (t.frontWedge || 0);
     const fy0 = t.bustY != null ? t.bustY - 40 : chestY, fy1 = t.bustY != null ? t.bustY + 40 : chestY + (BL - chestY) * 0.5;
     front = wedge(front, frontShift, fy0, fy1, minSideF * 0.85);
+    // Woven women's front: extra length across the full width; a side bust dart removes it at the seam.
+    if (t.bustDart) front = wedge(front, t.bustDart, fy0, fy1, 1e9);
     back = scaleY(back, t.fy);
     front = scaleY(front, t.fy);
 
