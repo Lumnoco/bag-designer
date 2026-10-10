@@ -42,5 +42,49 @@ BD.apparel.style = (function () {
     ];
   }
 
-  return { collar, frontZip };
+  // y of an open polyline at x (linear interpolation on the first crossing).
+  function yAt(path, x) {
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1], b = path[i];
+      if ((a.x - x) * (b.x - x) <= 0 && a.x !== b.x) return a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x);
+    }
+    return null;
+  }
+
+  // Rear pocket panel: the back's lower part, cut along the hem curve raised
+  // by `height`. Returns the panel shape plus divider / placement marks.
+  function rearPockets(back, o) {
+    const hem = G.tagPath(back, 'hem');                       // side → CB
+    const top = hem.map((p) => ({ x: p.x, y: p.y - o.height }));
+    const a = G.alongPolyline(top, 0), z = G.alongPolyline(top, G.polyLength(top));
+    const path = [{ x: top[0].x - a.dx * 40, y: top[0].y - a.dy * 40 }].concat(top, [{ x: z.x + z.dx * 20, y: z.y + z.dy * 20 }]);
+    const parts = G.splitShape(back, path, null, 'pocketTop');
+    if (!parts) return null;
+    const panel = parts[0].tags.includes('hem') ? parts[0] : parts[1];
+    const topEdge = G.tagPath(panel, 'pocketTop');
+    const halfW = Math.max(...topEdge.map((p) => p.x));
+    const full = 2 * halfW, n = o.count;
+    const marks = [];
+    for (let k = 1; k < n; k++) {
+      const x = -full / 2 + k * full / n;
+      if (x < -0.5) continue;
+      const xs = Math.max(0.5, x);
+      const y0 = yAt(topEdge, xs), y1 = yAt(hem, xs);
+      if (y0 == null || y1 == null) continue;
+      marks.push({ type: 'line', x1: xs, y1: y0, x2: xs, y2: y1, style: 'place', label: x < 1 ? 'divider (CB)' : 'divider' });
+    }
+    return { panel, marks, topPath: topEdge, topLen: G.polyLength(topEdge) };
+  }
+
+  // Fabric hem band: finished length `len` (already reduced), height h, folded double.
+  // Cut on fold at CB when `foldCB`; ends get `endSA` (zip) otherwise `sa`.
+  function band(len, h, sa, endSA, foldCB, name, notchAt) {
+    const L = foldCB ? len / 2 : len;
+    const shape = G.builder(0, 0).line(L, 0, sa, 'bandEdge').line(L, 2 * h, endSA, 'bandEnd')
+      .line(0, 2 * h, sa, 'bandEdge').close(foldCB ? 0 : endSA, foldCB ? 'cb' : 'bandEnd');
+    const marks = [{ type: 'line', x1: 0, y1: h, x2: L, y2: h, style: 'fold', label: 'fold' }];
+    return { shape, marks, notches: (notchAt || []).map((x) => ({ x, y: 0 })), name };
+  }
+
+  return { collar, frontZip, rearPockets, band, yAt };
 })();

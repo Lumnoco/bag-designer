@@ -8,13 +8,13 @@ BD.flats = (function () {
   const mirror = (pts) => pts.map((p) => ({ x: -p.x, y: p.y }));
   const shift = (pts, dx) => pts.map((p) => ({ x: p.x + dx, y: p.y }));
 
-  // Outer edges of a half shape (everything except the centre line).
+  // Outer edges of a half shape (everything except the centre line and armhole).
   function outerRuns(shape) {
     const runs = [];
     let cur = null;
     const n = shape.pts.length;
     for (let i = 0; i < n; i++) {
-      if (CENTER.has(shape.tags[i])) { cur = null; continue; }
+      if (CENTER.has(shape.tags[i]) || shape.tags[i] === 'armhole') { cur = null; continue; }
       if (!cur) { cur = [shape.pts[i]]; runs.push(cur); }
       cur.push(shape.pts[(i + 1) % n]);
     }
@@ -37,19 +37,31 @@ BD.flats = (function () {
   function view(m, shape, dx, isFront) {
     const cls = 'fl-' + (m.kind || 'knit');
     const parts = [];
-    const sl = [sleevePts(m, 1, shape), sleevePts(m, -1, shape)].map((s) => shift(s, dx));
-    sl.forEach((s) => parts.push(`<polygon class="${cls} fl-sleeve" points="${attr(s)}"/>`));
+    const sl = m.sleeves ? [sleevePts(m, 1, shape), sleevePts(m, -1, shape)].map((s) => shift(s, dx)) : [];
+    sl.forEach((s) => parts.push(`<polygon class="${cls} fl-fill" points="${attr(s)}"/>`));
     const half = shift(shape.pts, dx), half2 = shift(mirror(shape.pts), dx);
     parts.push(`<polygon class="${cls} fl-fill" points="${attr(half)}"/>`, `<polygon class="${cls} fl-fill" points="${attr(half2)}"/>`);
-    outerRuns(shape).forEach((run) => {
-      parts.push(`<polyline class="fl-line" points="${attr(shift(run, dx))}"/>`, `<polyline class="fl-line" points="${attr(shift(mirror(run), dx))}"/>`);
-    });
+    const line = (pts) => parts.push(`<polyline class="fl-line" points="${attr(shift(pts, dx))}"/>`, `<polyline class="fl-line" points="${attr(shift(mirror(pts), dx))}"/>`);
+    outerRuns(shape).forEach(line);
+    const arm = G.tagPath(shape, 'armhole');
+    if (m.sleeves) {
+      const s4 = sleevePts(m, 1, shape).slice(0, 4);           // sp → outer → inner → underarm
+      line(s4);
+      if (!m.raglan) line(arm);
+      else line((isFront ? m.raglan.armFront : m.raglan.armBack) || []);
+    } else line(arm);
     // Collar band following the neckline.
     const neck = G.tagPath(shape, 'neck');
     if (neck.length > 1 && m.collarHeight > 0) {
       const up = neck.map((p) => ({ x: p.x, y: p.y - m.collarHeight * 0.85 }));
       const band = neck.concat(up.slice().reverse());
       parts.push(`<polygon class="${cls} fl-collar" points="${attr(shift(band, dx))}"/>`, `<polygon class="${cls} fl-collar" points="${attr(shift(mirror(band), dx))}"/>`);
+    }
+    const seam = (pts) => parts.push(`<polyline class="fl-seam" points="${attr(shift(pts, dx))}"/>`, `<polyline class="fl-seam" points="${attr(shift(mirror(pts), dx))}"/>`);
+    if (m.raglan) seam(isFront ? m.raglan.front : m.raglan.back);
+    if (!isFront && m.pockets) {
+      seam(m.pockets.top);
+      m.pockets.marks.forEach((mk) => seam([{ x: mk.x1, y: mk.y1 }, { x: mk.x2, y: mk.y2 }]));
     }
     if (isFront && m.zip !== 'none') {
       const cfTop = neck.length ? Math.min(...neck.map((p) => p.y)) : 0;

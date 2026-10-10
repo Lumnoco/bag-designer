@@ -19,10 +19,11 @@ module.exports = ({ load, test, assert }) => {
   const matrix = [];
   for (const block of ['mens', 'womens'])
     for (const fit of FITS)
-      for (const sleeveLength of ['short', 'long'])
-        for (const zip of ['full', 'half', 'none'])
-          for (const mainFabric of ['lycra', 'stretchWoven'])
-            matrix.push({ block, ap: { fit, sleeveLength, zip, mainFabric } });
+      for (const sleeve of ['setin', 'raglan'])
+        for (const sleeveLength of ['short', 'long'])
+          for (const zip of ['full', 'half', 'none'])
+            for (const mainFabric of ['lycra', 'stretchWoven'])
+              matrix.push({ block, ap: { fit, sleeve, sleeveLength, zip, mainFabric } });
 
   test(`apparel: jersey builds with all seam checks passing (${matrix.length} cases)`, () => {
     for (const c of matrix) {
@@ -79,6 +80,37 @@ module.exports = ({ load, test, assert }) => {
     const cb = (r) => G.tagLength(r.mockup.back, 'cb');
     assert.ok(cb(aggro) > cb(up) + 15, `CB should grow: ${cb(up).toFixed(1)} → ${cb(aggro).toFixed(1)}`);
     assert.ok(aggro.checks.every((k) => k.ok));
+  });
+
+  test('apparel: raglan pieces replace the set-in sleeve and keep the neckline whole', () => {
+    const { r } = design({ ap: { sleeve: 'raglan' } });
+    const names = r.pieces.map((p) => p.id);
+    assert.ok(names.includes('sleeveF') && names.includes('sleeveB') && !names.includes('sleeve'), names.join(','));
+    const collar = r.checks.find((c) => c.name === 'Collar vs neckline');
+    assert.ok(collar && collar.ok, 'collar matches the raglan neckline');
+    const setin = design({ ap: { sleeve: 'setin' } }).r;
+    const neck = (res) => res.checks.find((c) => c.name === 'Collar vs neckline').a;
+    assert.near(neck(r), neck(setin), 0.5, 'raglan neckline length equals set-in neckline');
+  });
+
+  test('apparel: hem finishes and rear pockets', () => {
+    for (const hemFinish of ['folded', 'raw', 'elastic', 'band'])
+      for (const sleeveHemFinish of ['folded', 'raw', 'elastic', 'band'])
+        for (const pockets of [0, 2, 3, 4]) {
+          const { r } = design({ ap: { hemFinish, sleeveHemFinish, pockets, sleeve: pockets % 2 ? 'raglan' : 'setin' } });
+          const tag = `${hemFinish}/${sleeveHemFinish}/${pockets}`;
+          assert.ok(!r.error && !r.warnings.length, tag + ': ' + (r.error || r.warnings.join(' | ')));
+          const ids = r.pieces.map((p) => p.id);
+          assert.equal(ids.includes('hemband'), hemFinish === 'band', tag + ' hem band');
+          assert.equal(ids.includes('sleeveband'), sleeveHemFinish === 'band', tag + ' sleeve band');
+          assert.equal(ids.includes('pockets'), pockets > 0, tag + ' pocket panel');
+          if (pockets) {
+            const panel = r.pieces.find((p) => p.id === 'pockets');
+            const dividers = panel.marks.filter((m) => /divider/.test(m.label)).length;
+            assert.equal(dividers, pockets === 2 ? 1 : pockets === 3 ? 1 : 2, tag + ' dividers on half panel');
+          }
+          if (hemFinish === 'elastic') assert.ok(r.hardware.some((h) => /gripper elastic — hem/.test(h.item)), tag + ' gripper');
+        }
   });
 
   test('apparel: PDF builds', async () => {

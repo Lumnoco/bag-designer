@@ -133,7 +133,45 @@ BD.geom = (function () {
         out.push({ x: q0.x + t * e0.dx, y: q0.y + t * e0.dy });
       }
     }
-    return out;
+    return removeLocalLoops(out);
+  }
+
+  // Mitred offsets can fold into tiny loops where short edges meet at a kink.
+  // Cut out any loop spanning a few edges by joining at the crossing point.
+  function removeLocalLoops(pts, span) {
+    span = span || 8;
+    let changed = true, guard = 0;
+    while (changed && guard++ < 50) {
+      changed = false;
+      const n = pts.length;
+      outer: for (let i = 0; i < n; i++) {
+        for (let k = 2; k <= Math.min(span, n - 2); k++) {
+          const j = (i + k) % n;
+          const h = segIntersectRaw(pts[i], pts[(i + 1) % n], pts[j], pts[(j + 1) % n]);
+          if (h && h.t > 1e-9 && h.t < 1 - 1e-9 && h.u > 1e-9 && h.u < 1 - 1e-9) {
+            const keep = [];
+            for (let m = 0; m < n; m++) {
+              const d = (m - i + n) % n;
+              if (d >= 1 && d <= k) continue;      // drop vertices inside the loop
+              keep.push(pts[m]);
+              if (m === i) keep.push({ x: h.x, y: h.y });
+            }
+            pts = keep;
+            changed = true;
+            break outer;
+          }
+        }
+      }
+    }
+    return pts;
+  }
+  function segIntersectRaw(a, b, c, d) {
+    const r = { x: b.x - a.x, y: b.y - a.y }, s = { x: d.x - c.x, y: d.y - c.y };
+    const den = r.x * s.y - r.y * s.x;
+    if (Math.abs(den) < 1e-12) return null;
+    const t = ((c.x - a.x) * s.y - (c.y - a.y) * s.x) / den;
+    const u = ((c.x - a.x) * r.y - (c.y - a.y) * r.x) / den;
+    return { t, u, x: a.x + r.x * t, y: a.y + r.y * t };
   }
 
   function perimeter(pts) {
@@ -327,6 +365,40 @@ BD.geom = (function () {
     const B = build(walk(h1, h0), inner);
     return [A, B];
   }
+  // Portion of an open polyline between arc lengths s0 and s1 (s0 < s1).
+  function subPath(pts, s0, s1) {
+    const out = [];
+    let acc = 0;
+    const a = alongPolyline(pts, s0), b = alongPolyline(pts, s1);
+    out.push({ x: a.x, y: a.y });
+    for (let i = 1; i < pts.length; i++) {
+      acc += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+      if (acc > s0 + 1e-9 && acc < s1 - 1e-9) out.push(pts[i]);
+    }
+    out.push({ x: b.x, y: b.y });
+    return out;
+  }
+  // Rigid transform (rotation + translation) taking a0→b0 and the direction a0→a1 onto b0→b1.
+  function rigid(a0, a1, b0, b1) {
+    const ang = Math.atan2(b1.y - b0.y, b1.x - b0.x) - Math.atan2(a1.y - a0.y, a1.x - a0.x);
+    return (p) => { const q = rotatePt(p, a0, ang); return { x: q.x - a0.x + b0.x, y: q.y - a0.y + b0.y }; };
+  }
+  // Round the corner at index k of an open polyline with a quadratic blend of reach r.
+  function filletAt(pts, k, r) {
+    const before = pts.slice(0, k + 1), after = pts.slice(k);
+    const L1 = polyLength(before), L2 = polyLength(after);
+    const r1 = Math.min(r, L1 * 0.45), r2 = Math.min(r, L2 * 0.45);
+    const p0 = alongPolyline(before, L1 - r1), p2 = alongPolyline(after, r2), c = pts[k];
+    const head = subPath(before, 0, L1 - r1), tail = subPath(after, r2, L2);
+    const blend = [];
+    for (let i = 1; i < 12; i++) {
+      const t = i / 12, u = 1 - t;
+      blend.push({ x: u * u * p0.x + 2 * u * t * c.x + t * t * p2.x, y: u * u * p0.y + 2 * u * t * c.y + t * t * p2.y });
+    }
+    return head.concat(blend, tail);
+  }
+  const reversed = (pts) => pts.slice().reverse();
+
   // Drop zero-length edges.
   function clean(shape) {
     const pts = [], sa = [], tags = [];
@@ -342,6 +414,6 @@ BD.geom = (function () {
   return {
     builder, rect, roundedRect, ellipse, ellipsePerimeter, signedArea, offset, perimeter, pointAt, nearestEdge, bbox,
     bez, bezSample, bezLength, polyLength, alongPolyline, rotatePt, rotate, translate, mirrorX,
-    segIntersect, selfIntersects, tagPath, tagLength, applySA, splitShape, clean
+    segIntersect, selfIntersects, tagPath, tagLength, applySA, splitShape, clean, subPath, rigid, filletAt, reversed
   };
 })();
