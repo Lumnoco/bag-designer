@@ -37,6 +37,19 @@ const SIZES = [
       shoulder: 19 * IN, armLength: 26 * IN, biceps: 14.5 * IN, wrist: 7.25 * IN }
   },
   {
+    // Made-to-measure men's: 6'0", 43" chest, 40" waist. Same garment fit as the XL
+    // (46" chest, 43" waist, 44 1/2" hem, 23" CF) — a 43" chest is mid-XL.
+    // Back length here is body nape → natural waist (estimated for 6'0"; the
+    // measured 25 1/2–26" nape → hem matches the XL's 25 5/16" finished CB).
+    // Shoulder 19" is estimated: the 24 1/2" taken was across the deltoids.
+    // Hem girth 42" is estimated (it doesn't change the garment hem, which is calibrated).
+    file: 'ornot-alpha-vest-mens-custom', name: "Ornot Alpha vest clone — Men's custom (43\" chest)",
+    block: 'mens', A: 23 * IN, B: 23 * IN, waistIn: 3, hemIn: 1.5, collar: 55, sideFront: 55, sideBack: 25, zipTape: 30,
+    profileName: "Men's custom: 6'0\", 43\" chest, 40\" waist",
+    m: { height: 72 * IN, neck: 16.6 * IN, chest: 43 * IN, waist: 40 * IN, hip: 42 * IN, backLength: 18.25 * IN, hemBelowWaist: 140,
+      shoulder: 19 * IN }
+  },
+  {
     file: 'ornot-alpha-vest-womens-XS', name: "Ornot Alpha vest clone — Women's XS",
     block: 'womens', A: 20 * IN, B: 17 * IN, waistIn: 3.5, hemIn: 0, collar: 50, sideFront: 45, sideBack: 20,
     m: { height: 64.5 * IN, neck: 13 * IN, chest: 34 * IN, bust: 34 * IN, highBust: 32.5 * IN, waist: 26 * IN, hip: 34.5 * IN,
@@ -62,10 +75,10 @@ const SIZES = [
         collar: [{ fabric: 'alpha', attach: 'flat' }], trim: [{ fabric: 'lycra', attach: 'flat' }]
       },
       sidePanels: true, sidePanelFront: sz.sideFront, sidePanelBack: sz.sideBack,
-      collarHeight: sz.collar, zip: 'full', zipTwoWay: true, zipSize: '#5', zipChain: 5.8, zipGarage: true,
+      collarHeight: sz.collar, zip: 'full', zipTwoWay: true, zipSize: '#5', zipChain: 5.8, zipTape: sz.zipTape || 0, zipGarage: true,
       armholeFinish: 'bound', hemFinish: 'bound', pockets: 0, dropTail: 25
     });
-    ap.profile = { name: sz.block === 'mens' ? "Men's XL (Ornot chart)" : "Women's XS (Ornot chart)", block: sz.block,
+    ap.profile = { name: sz.profileName || (sz.block === 'mens' ? "Men's XL (Ornot chart)" : "Women's XS (Ornot chart)"), block: sz.block,
       m: Object.assign({}, A.measure.DEFAULTS[sz.block], sz.m) };
 
     // Calibrate ease so the garment hits chest = 2 × B and the estimated
@@ -85,6 +98,7 @@ const SIZES = [
     console.log(`  A (CF incl. collar): ${(zip.length / IN).toFixed(2)}"  target ${sz.A / IN}"`);
     console.log(`  Finished chest: ${chest}  target ${2 * sz.B / IN}" (B = ${sz.B / IN}")`);
     console.log(`  Finished waist: ${r.specs.find((s) => s[0] === 'Finished waist')[1]}  target ${2 * sz.B / IN - sz.waistIn}"; hem: ${r.specs.find((s) => s[0] === 'Finished hem girth')[1]}  target ${2 * sz.B / IN - sz.hemIn}"`);
+    console.log(`  Back length (CB, with drop tail): ${(r.measures.backLength / IN).toFixed(2)}"`);
     console.log(`  Seam checks: ${r.checks.filter((c) => c.ok).length}/${r.checks.length} ok${r.checks.some((c) => !c.ok) ? ' — ' + r.checks.filter((c) => !c.ok).map((c) => c.message).join(' | ') : ''}`);
     if (r.warnings.length) console.log('  Notes: ' + r.warnings.join(' | '));
 

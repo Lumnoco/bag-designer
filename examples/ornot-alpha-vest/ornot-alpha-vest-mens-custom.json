@@ -1,0 +1,290 @@
+{
+  "app": "bag-designer",
+  "version": 1,
+  "design": {
+    "name": "Ornot Alpha vest clone — Men's custom (43\" chest)",
+    "category": "apparel",
+    "style": "pouch",
+    "units": "in",
+    "denom": 16,
+    "W": 254,
+    "H": 127,
+    "D": 101.6,
+    "construction": "endPanels",
+    "bottomFold": false,
+    "cornerRadius": 19.049999999999997,
+    "sa": 9.524999999999999,
+    "seamFinish": "bound",
+    "bindTape": 22.224999999999998,
+    "bindOverlap": 12.7,
+    "liningEase": 3,
+    "zipSize": "#5",
+    "zipTape": 0,
+    "zipReveal": 3,
+    "zipEnds": "intoSeam",
+    "tabLength": 19.049999999999997,
+    "zipPulls": 1,
+    "zipDrop": 0,
+    "topFinish": "hem",
+    "hemDepth": 25.4,
+    "hemTurn": 9.524999999999999,
+    "webWidth": 25.4,
+    "handleCount": 2,
+    "handleLength": 558.8,
+    "handleAttach": 38.099999999999994,
+    "handleSpacing": 127,
+    "loopCount": 0,
+    "loopLength": 25.4,
+    "loopDring": false,
+    "strap": false,
+    "strapLength": 1270,
+    "baseShape": "round",
+    "baseDiameter": 177.79999999999998,
+    "baseL": 254,
+    "baseWd": 152.39999999999998,
+    "closure": "rolltop",
+    "rollAllowance": 101.6,
+    "channelWidth": 25.4,
+    "rollStrapLength": 76.19999999999999,
+    "bodyPanels": 1,
+    "pockets": [],
+    "fabricWidth": 1422.3999999999999,
+    "liningWidth": 1422.3999999999999,
+    "allowRotate": true,
+    "cutGap": 6.35,
+    "waste": 10,
+    "paper": "letter",
+    "printRects": false,
+    "rollLength": 0,
+    "unfold": false,
+    "pairs": "mirror",
+    "ap": {
+      "garment": "vest",
+      "fit": "ornotAlpha",
+      "postureMode": "preset",
+      "posture": 60,
+      "sleeve": "setin",
+      "sleeveLength": "short",
+      "shortSleeve": 200,
+      "longSleeveExtra": 20,
+      "mainFabric": "alpha",
+      "sa": 6,
+      "hemAllow": 20,
+      "sleeveHemAllow": 20,
+      "zip": "full",
+      "zipSize": "#5",
+      "zipTape": 30,
+      "zipChain": 5.8,
+      "zipReveal": 2,
+      "halfZipLength": 280,
+      "collarHeight": 55,
+      "collarCurve": 8,
+      "frontNeckAdj": 0,
+      "lengthAdj": 0.34133333333329574,
+      "dropTail": 25,
+      "raglanNeckF": 35,
+      "raglanNeckB": 30,
+      "hemFinish": "bound",
+      "sleeveHemFinish": "folded",
+      "gripperReduction": 12,
+      "bandHeight": 30,
+      "pockets": 0,
+      "pocketHeight": 200,
+      "pocketTopAllow": 20,
+      "pocketElasticReduction": 10,
+      "panels": {
+        "front": [
+          {
+            "fabric": "hardface",
+            "attach": "flat"
+          },
+          {
+            "fabric": "alpha",
+            "attach": "flat"
+          }
+        ],
+        "back": [
+          {
+            "fabric": "alpha",
+            "attach": "flat"
+          }
+        ],
+        "side": [
+          {
+            "fabric": "alpha",
+            "attach": "flat"
+          }
+        ],
+        "collar": [
+          {
+            "fabric": "alpha",
+            "attach": "flat"
+          }
+        ],
+        "trim": [
+          {
+            "fabric": "lycra",
+            "attach": "flat"
+          }
+        ]
+      },
+      "turnOfCloth": 2,
+      "fabricLibrary": [
+        {
+          "id": "lycra",
+          "name": "Lycra jersey",
+          "kind": "knit",
+          "stretchH": 50,
+          "stretchV": 40,
+          "thickness": 0.5,
+          "permeability": "med",
+          "width": 1500
+        },
+        {
+          "id": "roubaix",
+          "name": "Thermal Roubaix",
+          "kind": "knit",
+          "stretchH": 40,
+          "stretchV": 30,
+          "thickness": 2,
+          "permeability": "med",
+          "width": 1500
+        },
+        {
+          "id": "mesh",
+          "name": "Mesh",
+          "kind": "mesh",
+          "stretchH": 40,
+          "stretchV": 20,
+          "thickness": 0.5,
+          "permeability": "high",
+          "width": 1500
+        },
+        {
+          "id": "stretchWoven",
+          "name": "Stretch-woven windproof",
+          "kind": "woven",
+          "stretchH": 10,
+          "stretchV": 0,
+          "thickness": 0.3,
+          "permeability": "low",
+          "width": 1450
+        },
+        {
+          "id": "hardface",
+          "name": "Non-stretch windproof hardface",
+          "kind": "non-stretch",
+          "stretchH": 0,
+          "stretchV": 0,
+          "thickness": 0.2,
+          "permeability": "low",
+          "width": 1450
+        },
+        {
+          "id": "alpha",
+          "name": "Alpha-style high-loft knit",
+          "kind": "high-loft",
+          "stretchH": 30,
+          "stretchV": 20,
+          "thickness": 3,
+          "permeability": "high",
+          "width": 1500
+        }
+      ],
+      "cutIn": 10,
+      "armholeDrop": 20,
+      "armholeFinish": "bound",
+      "neckFinish": "bound",
+      "bindWidth": 10,
+      "bindReduction": 8,
+      "zipTwoWay": true,
+      "stormFlap": false,
+      "stormFlapWidth": 30,
+      "zipGarage": true,
+      "sidePanels": true,
+      "sidePanelFront": 55,
+      "sidePanelBack": 25,
+      "princessFront": "none",
+      "princessBack": "none",
+      "blocks": [],
+      "profile": {
+        "name": "Men's custom: 6'0\", 43\" chest, 40\" waist",
+        "block": "mens",
+        "m": {
+          "height": 1828.8,
+          "neck": 421.64,
+          "chest": 1092.2,
+          "waist": 1016,
+          "hip": 1066.8,
+          "backLength": 463.54999999999995,
+          "hemBelowWaist": 140,
+          "shoulder": 482.59999999999997,
+          "acrossBack": 0,
+          "acrossFront": 0,
+          "shoulderSlope": 0,
+          "armLength": 630,
+          "biceps": 310,
+          "wrist": 175
+        }
+      },
+      "profileId": "",
+      "customFits": [
+        {
+          "name": "Ornot Alpha (calibrated to 23\" flat chest)",
+          "ease": {
+            "chest": 5.250910463144209,
+            "waist": 5.644728747880023,
+            "hip": 4.185455950361949,
+            "biceps": 2,
+            "wrist": 2
+          },
+          "woven": {
+            "chest": 56.09380701702514,
+            "waist": 56.09380701702514,
+            "hip": 43.393807017025324,
+            "biceps": 45,
+            "wrist": 30
+          },
+          "layering": 0,
+          "length": 0,
+          "armhole": 10,
+          "shoulder": 5,
+          "capEase": 5,
+          "posture": 0.5,
+          "note": "Calibrated from a garment's measurements, starting from Thermal outerwear.",
+          "calibrated": {
+            "chest": {
+              "target": 1168.3999999999999,
+              "front": 1168.3999999999999,
+              "back": 1168.3999999999999
+            },
+            "waist": {
+              "target": 1092.1999999999998,
+              "front": 1092.1999999999998,
+              "back": 1092.1999999999998
+            },
+            "hip": {
+              "target": 1130.3,
+              "front": 1130.3,
+              "back": 1130.3
+            }
+          },
+          "id": "ornotAlpha",
+          "baseId": "thermal"
+        }
+      ],
+      "calib": {
+        "mode": "flat",
+        "base": "",
+        "chest": 0,
+        "waist": 0,
+        "hem": 0,
+        "biceps": 0,
+        "cfLength": 0,
+        "name": ""
+      },
+      "calibReport": null,
+      "handles": {}
+    }
+  }
+}
