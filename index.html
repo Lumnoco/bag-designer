@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bag Designer</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h16l-1.2 11H5.2z M8 9V7a4 4 0 0 1 8 0v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      <span>Bag Designer</span>
+    </div>
+    <input id="designName" class="name" type="text" aria-label="Design name" spellcheck="false">
+    <div class="actions">
+      <div class="seg" role="group" aria-label="Units">
+        <button type="button" data-units="in">in</button>
+        <button type="button" data-units="mm">mm</button>
+      </div>
+      <button type="button" id="btnNew" class="btn ghost">New</button>
+      <button type="button" id="btnOpen" class="btn ghost">Open…</button>
+      <button type="button" id="btnSave" class="btn ghost">Save</button>
+      <button type="button" id="btnPdf" class="btn primary">Export PDF</button>
+      <input id="fileOpen" type="file" accept=".json,application/json" hidden>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside id="sidebar" class="sidebar" aria-label="Parameters"></aside>
+
+    <main class="main">
+      <section class="summary">
+        <div class="card mock" id="mockup" aria-label="Rough 3D mockup"></div>
+        <div class="stats" id="stats"></div>
+      </section>
+      <div id="warnings" class="warnings" role="status"></div>
+
+      <nav class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="pattern" class="on">Pattern pieces</button>
+        <button type="button" role="tab" data-tab="cutlist">Cut list &amp; notions</button>
+        <button type="button" role="tab" data-tab="fabric">Fabric layout</button>
+      </nav>
+
+      <section class="tab" id="tab-pattern">
+        <div class="toolbar">
+          <span class="legend"><i class="lg cut"></i>cut line <i class="lg seam"></i>seam line <i class="lg fold"></i>fold <i class="lg place"></i>placement <i class="lg notch"></i>notch</span>
+          <span class="zoom">
+            <button type="button" class="btn ghost sm" data-zoom="-">−</button>
+            <button type="button" class="btn ghost sm" data-zoom="fit">Fit</button>
+            <button type="button" class="btn ghost sm" data-zoom="+">+</button>
+          </span>
+        </div>
+        <div class="canvas" id="pattern"></div>
+      </section>
+      <section class="tab" id="tab-cutlist" hidden></section>
+      <section class="tab" id="tab-fabric" hidden></section>
+    </main>
+  </div>
+
+  <script src="js/units.js"></script>
+  <script src="js/geom.js"></script>
+  <script src="js/parts.js"></script>
+  <script src="js/designs/pouch.js"></script>
+  <script src="js/designs/tote.js"></script>
+  <script src="js/designs/rolltop.js"></script>
+  <script src="js/schema.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/pdfwriter.js"></script>
+  <script src="js/pdfexport.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

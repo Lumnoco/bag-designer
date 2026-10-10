@@ -1,0 +1,201 @@
+// Drawing. Pieces are first converted to backend-neutral primitives
+// (poly / text) so the SVG preview and the PDF share one source of truth.
+window.BD = window.BD || {};
+
+BD.render = (function () {
+  const U = BD.units;
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  function arrow(x1, y1, x2, y2, head) {
+    const a = Math.atan2(y2 - y1, x2 - x1), h = head;
+    const tip = (x, y, dir) => [
+      { x: x - dir * h * Math.cos(a - 0.45), y: y - dir * h * Math.sin(a - 0.45) }, { x, y },
+      { x: x - dir * h * Math.cos(a + 0.45), y: y - dir * h * Math.sin(a + 0.45) }];
+    return [
+      { t: 'poly', cls: 'grain', pts: [{ x: x1, y: y1 }, { x: x2, y: y2 }] },
+      { t: 'poly', cls: 'grain', pts: tip(x2, y2, 1) },
+      { t: 'poly', cls: 'grain', pts: tip(x1, y1, -1) }
+    ];
+  }
+
+  // Primitives for one piece, in its own mm coordinates (cut bbox at 0,0).
+  function prims(pc, unit, denom) {
+    const f = (mm) => U.fmt(mm, unit, { denom });
+    const out = [];
+    out.push({ t: 'poly', cls: 'cut ' + pc.material, pts: pc.cut, closed: true });
+    out.push({ t: 'poly', cls: 'seam', pts: pc.finished, closed: true });
+    for (const n of pc.notches) {
+      const L = Math.min(6, Math.max(3, n.sa * 0.7));
+      const cx = n.x + n.nx * n.sa, cy = n.y + n.ny * n.sa;
+      out.push({ t: 'poly', cls: 'notch', pts: [{ x: cx + n.nx * 1.5, y: cy + n.ny * 1.5 }, { x: cx - n.nx * L, y: cy - n.ny * L }] });
+    }
+    const fs = Math.max(2.4, Math.min(7, Math.min(pc.w, pc.h) / 9));
+    for (const m of pc.marks) {
+      if (m.type === 'line') {
+        out.push({ t: 'poly', cls: m.style, pts: [{ x: m.x1, y: m.y1 }, { x: m.x2, y: m.y2 }] });
+        if (m.label) out.push({ t: 'text', x: Math.min(m.x1, m.x2) + 3, y: Math.min(m.y1, m.y2) - 1.2, s: m.label, size: fs * 0.55, cls: 'mark' });
+      } else if (m.type === 'rect') {
+        out.push({ t: 'poly', cls: m.style, closed: true, pts: [{ x: m.x, y: m.y }, { x: m.x + m.w, y: m.y }, { x: m.x + m.w, y: m.y + m.h }, { x: m.x, y: m.y + m.h }] });
+        if (m.label) out.push({ t: 'text', x: m.x + m.w / 2, y: m.y + m.h / 2 + fs * 0.2, s: m.label, size: Math.min(fs * 0.55, m.w / 6), anchor: 'middle', cls: 'mark' });
+      }
+    }
+    // Grain arrow
+    if (pc.grain === 'horizontal') {
+      const L = Math.min(pc.w * 0.35, 110), y = pc.h * 0.72;
+      out.push(...arrow(pc.w * 0.5 - L / 2, y, pc.w * 0.5 + L / 2, y, Math.min(4, L / 6)));
+    } else {
+      const L = Math.min(pc.h * 0.45, 110), x = pc.w * 0.16;
+      out.push(...arrow(x, pc.h / 2 - L / 2, x, pc.h / 2 + L / 2, Math.min(4, L / 6)));
+    }
+    // Label block
+    const cx = pc.w / 2, cy = pc.h / 2;
+    const lines = [
+      { s: pc.name, size: fs, bold: true },
+      { s: `Cut ${pc.qty} · ${pc.material}`, size: fs * 0.8 },
+      { s: `Cut ${f(pc.w)} × ${f(pc.h)}`, size: fs * 0.7 }
+    ];
+    // Shrink the whole block if the longest line would overflow the piece.
+    const fit = Math.min(1, ...lines.map((l) => (pc.finW * 0.9) / (l.s.length * l.size * (l.bold ? 0.58 : 0.54))));
+    let y = cy - (lines.length - 1) * fs * fit * 0.6;
+    for (const l of lines) {
+      out.push({ t: 'text', x: cx, y, s: l.s, size: l.size * fit, anchor: 'middle', bold: l.bold, cls: 'label' });
+      y += fs * fit * 1.2;
+    }
+    return out;
+  }
+
+  const ptsAttr = (pts) => pts.map((p) => p.x.toFixed(2) + ',' + p.y.toFixed(2)).join(' ');
+
+  function toSVG(list) {
+    return list.map((q) => {
+      if (q.t === 'poly') {
+        const tag = q.closed ? 'polygon' : 'polyline';
+        return `<${tag} class="${q.cls}" points="${ptsAttr(q.pts)}"/>`;
+      }
+      return `<text class="${q.cls}${q.bold ? ' b' : ''}" x="${q.x.toFixed(2)}" y="${q.y.toFixed(2)}" font-size="${q.size.toFixed(2)}" text-anchor="${q.anchor || 'start'}">${esc(q.s)}</text>`;
+    }).join('');
+  }
+
+  function scaleBar(x, y, unit) {
+    const L = unit === 'mm' ? 100 : 4 * 25.4;
+    const label = unit === 'mm' ? '100 mm' : '4"';
+    return `<g class="scalebar"><polyline points="${x},${y} ${x + L},${y}"/>` +
+      `<polyline points="${x},${y - 3} ${x},${y + 3}"/><polyline points="${x + L},${y - 3} ${x + L},${y + 3}"/>` +
+      `<text x="${x + L / 2}" y="${y - 4}" font-size="5" text-anchor="middle">${label}</text></g>`;
+  }
+
+  // All pieces laid out for on-screen review.
+  function patternView(res, unit, denom, zoom) {
+    const pcs = res.pieces;
+    const maxW = Math.max(...pcs.map((x) => x.w));
+    const items = pcs.map((pc) => ({ w: pc.w, h: pc.h, ref: pc }));
+    const sumW = pcs.reduce((t, x) => t + x.w + 30, 0);
+    // Try a few packing widths; keep the one closest to a 1.6:1 landscape view.
+    let packed = null, bestScore = Infinity;
+    for (let i = 0; i <= 8; i++) {
+      const w = maxW + (Math.max(sumW, maxW) - maxW) * i / 8;
+      const res = BD.layout.pack(items, w, 30, false);
+      const used = Math.max(...res.placed.map((pl) => pl.x + pl.w));
+      const score = Math.abs(Math.log((used / Math.max(res.length, 1)) / 1.6));
+      if (score < bestScore - 1e-9) { bestScore = score; packed = res; packed.width = used; }
+    }
+    const width = packed.width;
+    const W = width + 40, H = packed.length + 60;
+    const body = packed.placed.map((pl) => {
+      const pc = pl.ref;
+      return `<g class="piece" data-id="${esc(pc.id)}" transform="translate(${pl.x + 20},${pl.y + 40})"><title>${esc(pc.name)}${pc.note ? ' — ' + esc(pc.note) : ''}</title>${toSVG(prims(pc, unit, denom))}</g>`;
+    }).join('');
+    const size = zoom ? `width="${(W * zoom).toFixed(0)}" style="max-width:none;display:block"` : 'width="100%" style="display:block"';
+    return `<svg class="pattern" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" ${size}>${scaleBar(20, 22, unit)}${body}</svg>`;
+  }
+
+  // Fabric cutting layout, drawn with fabric length running left→right.
+  function fabricView(L, unit, title) {
+    const Wf = L.width, len = Math.max(L.length, 50);
+    const pad = 12;
+    // Long layouts run left→right; short cuts show the fabric width across.
+    const across = len <= Wf;
+    const body = L.placed.map((pl) => {
+      const pc = pl.ref.piece;
+      const inner = pl.rot ? `translate(0,${pc.w}) rotate(-90)` : '';
+      const sx = across ? pl.x + pl.w / 2 : pl.y + pl.h / 2;
+      const sy = across ? pl.y + pl.h / 2 : Wf - (pl.x + pl.w / 2);
+      return { g: `<g transform="translate(${pl.x},${pl.y}) ${inner}"><polygon class="cut ${pc.material}" points="${ptsAttr(pc.cut)}"/></g>`,
+        t: `<text class="label" x="${sx}" y="${sy}" font-size="${Math.max(9, Math.min(22, Math.min(pl.w, pl.h) / 7))}" text-anchor="middle">${esc(pc.name.replace(/^Lining — /, ''))}${pc.qty > 1 ? ' (' + pl.ref.n + ')' : ''}</text>` };
+    });
+    const bw = across ? Wf : len, bh = across ? len : Wf;
+    const fs = Math.max(14, Math.min(28, bw / 40));
+    const vbW = bw + pad * 2, vbH = bh + pad * 2 + fs * 1.8;
+    return `<svg class="fabric" xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad - fs * 1.8} ${vbW} ${vbH}">` +
+      `<text class="label b" x="0" y="${-fs * 0.7}" font-size="${fs}">${esc(title)} — ${U.fmt(Wf, unit, { denom: 8 })} wide (${across ? 'selvedges left & right' : 'selvedges top & bottom'}), uses ${U.fmt(L.length, unit, { denom: 8 })}</text>` +
+      `<rect class="bolt" x="0" y="0" width="${bw}" height="${bh}"/>` +
+      `<g${across ? '' : ` transform="translate(0,${Wf}) rotate(-90)"`}>${body.map((b) => b.g).join('')}</g>${body.map((b) => b.t).join('')}</svg>`;
+  }
+
+  // Rough isometric mockup.
+  function mockupView(m) {
+    if (!m) return '';
+    const c = Math.cos(Math.PI / 6), s = Math.sin(Math.PI / 6);
+    const P = (x, y, z) => ({ x: (x - y) * c, y: (x + y) * s - z });
+    const pl = (pts, cls) => `<polygon class="${cls}" points="${ptsAttr(pts)}"/>`;
+    const ln = (pts, cls) => `<polyline class="${cls}" points="${ptsAttr(pts)}"/>`;
+    const parts = [];
+    let all = [];
+    if (m.type === 'cyl') {
+      const n = 72, rx = m.rx, ry = m.ry, H = m.H;
+      const ring = (z) => Array.from({ length: n }, (_, i) => { const t = i / n * 2 * Math.PI; return P(rx * Math.cos(t), ry * Math.sin(t), z); });
+      const bot = ring(0), top = ring(H), roll = ring(H - (m.roll || 0));
+      let iMin = 0, iMax = 0;
+      bot.forEach((p, i) => { if (p.x < bot[iMin].x) iMin = i; if (p.x > bot[iMax].x) iMax = i; });
+      const arc = (ringPts, a, b) => { const o = []; for (let i = a; ; i = (i + 1) % n) { o.push(ringPts[i]); if (i === b) break; } return o; };
+      // front = the half with larger screen y
+      const avgY = (pts) => pts.reduce((t, p) => t + p.y, 0) / pts.length;
+      const arcA = arc(bot, iMax, iMin), arcB = arc(bot, iMin, iMax);
+      const frontBot = avgY(arcA) > avgY(arcB) ? arcA : arcB;
+      const side = [...frontBot, ...frontBot.map((p) => ({ x: p.x, y: p.y - H })).reverse()];
+      parts.push(pl(top, 'mk-inner'), pl(side, 'mk-face'));
+      if (m.roll) parts.push(ln(frontBot.map((p) => ({ x: p.x, y: p.y - (H - m.roll) })), 'mk-roll'));
+      parts.push(pl(top, 'mk-rim'));
+      all = [...bot, ...top];
+    } else if (m.type === 'boxedTop') {
+      const { W, D, H } = m;
+      const a = P(W, 0, 0), b = P(W, D, 0), cc = P(0, D, 0), r1 = P(-D / 2, D / 2, H), r2 = P(W + D / 2, D / 2, H);
+      parts.push(pl([cc, b, r2, r1], 'mk-face'), pl([a, b, r2], 'mk-side'));
+      parts.push(ln([r1, r2], 'mk-zip'));
+      all = [a, b, cc, r1, r2, P(0, 0, 0)];
+    } else {
+      const { W, D, H } = m;
+      const v = (x, y, z) => P(x, y, z);
+      const top = [v(0, 0, H), v(W, 0, H), v(W, D, H), v(0, D, H)];
+      if (m.open) {
+        parts.push(pl([v(0, 0, 0), v(W, 0, 0), v(W, 0, H), v(0, 0, H)], 'mk-inner'));
+        parts.push(pl([v(0, 0, 0), v(0, D, 0), v(0, D, H), v(0, 0, H)], 'mk-inner'));
+        if (m.handles) parts.push(handle(v, W, 0, H, m));
+      }
+      parts.push(pl([v(0, D, 0), v(W, D, 0), v(W, D, H), v(0, D, H)], 'mk-face'));
+      parts.push(pl([v(W, 0, 0), v(W, D, 0), v(W, D, H), v(W, 0, H)], 'mk-side'));
+      if (m.roll) parts.push(ln([v(0, D, H - m.roll), v(W, D, H - m.roll), v(W, 0, H - m.roll)], 'mk-roll'));
+      if (m.open) {
+        parts.push(pl(top, 'mk-rim'));
+        if (m.handles) parts.push(handle(v, W, D, H, m));
+      } else {
+        parts.push(pl(top, 'mk-top'));
+        if (m.zip) parts.push(ln([v(0, D / 2, H), v(W, D / 2, H)], 'mk-zip'));
+      }
+      all = [v(0, 0, 0), v(W, D, 0), v(0, D, 0), v(W, 0, 0), ...top];
+      if (m.handles) all.push(v(W / 2, D, H + Math.max(0, (m.handleLength - m.handleSpacing) / 2)));
+    }
+    const xs = all.map((p) => p.x), ys = all.map((p) => p.y);
+    const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
+    const pad = Math.max(w, h) * 0.08;
+    return `<svg class="mockup" xmlns="http://www.w3.org/2000/svg" viewBox="${x0 - pad} ${y0 - pad} ${w + 2 * pad} ${h + 2 * pad}">${parts.join('')}</svg>`;
+  }
+
+  function handle(v, W, y, H, m) {
+    const s = m.handleSpacing, drop = Math.max(10, (m.handleLength - s) / 2);
+    const a = v(W / 2 - s / 2, y, H), b = v(W / 2 + s / 2, y, H), top = v(W / 2, y, H + drop * 1.3);
+    return `<path class="mk-handle" d="M${a.x},${a.y} Q${top.x},${top.y} ${b.x},${b.y}"/>`;
+  }
+
+  return { prims, toSVG, patternView, fabricView, mockupView };
+})();

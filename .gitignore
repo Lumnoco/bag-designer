@@ -1,0 +1,10 @@
+# macOS
+.DS_Store
+
+# Exported designs and patterns (keep these outside the repo, or remove to track them)
+*.pdf
+
+# Editor / local Claude settings
+.vscode/
+.idea/
+.claude/settings.local.json

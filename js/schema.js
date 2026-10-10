@@ -1,0 +1,107 @@
+// Parameter defaults, per-style presets and the form schema.
+window.BD = window.BD || {};
+
+BD.schema = (function () {
+  const IN = 25.4;
+
+  const DEFAULTS = {
+    name: 'Untitled bag', style: 'pouch', units: 'in', denom: 16,
+    W: 10 * IN, H: 5 * IN, D: 4 * IN,
+    construction: 'endPanels', bottomFold: false, cornerRadius: 0.75 * IN,
+    sa: 0.375 * IN, seamFinish: 'bound', bindTape: 0.875 * IN, bindOverlap: 0.5 * IN, liningEase: 3,
+    zipSize: '#5', zipTape: 0, zipReveal: 3, zipEnds: 'intoSeam', tabLength: 0.75 * IN, zipPulls: 1, zipDrop: 0,
+    topFinish: 'hem', hemDepth: 1 * IN, hemTurn: 0.375 * IN,
+    webWidth: 1 * IN, handleCount: 2, handleLength: 22 * IN, handleAttach: 1.5 * IN, handleSpacing: 5 * IN,
+    loopCount: 0, loopLength: 1 * IN, loopDring: false, strap: false, strapLength: 50 * IN,
+    baseShape: 'round', baseDiameter: 7 * IN, baseL: 10 * IN, baseWd: 6 * IN,
+    closure: 'rolltop', rollAllowance: 4 * IN, channelWidth: 1 * IN, rollStrapLength: 3 * IN, bodyPanels: 1,
+    pockets: [],
+    fabricWidth: 56 * IN, liningWidth: 56 * IN, allowRotate: true, cutGap: 0.25 * IN, waste: 10,
+    paper: 'letter', printRects: true
+  };
+
+  // Loaded when switching style (unless that style was used before this session).
+  const PRESETS = {
+    pouch: { W: 10 * IN, H: 5 * IN, D: 4 * IN, construction: 'endPanels', zipEnds: 'intoSeam' },
+    tote: { W: 14 * IN, H: 15 * IN, D: 5 * IN, construction: 'boxedCorners' },
+    rolltop: { H: 14 * IN, baseShape: 'round', baseDiameter: 7 * IN, closure: 'rolltop' }
+  };
+
+  const is = (k, ...v) => (p) => v.includes(p[k]);
+  const isPouch = is('style', 'pouch'), isTote = is('style', 'tote'), isRoll = is('style', 'rolltop');
+  const boxed = (p) => (p.style !== 'rolltop' && p.construction === 'boxedCorners') || (isRoll(p) && p.baseShape === 'boxedCorners');
+  const hasZip = (p) => isPouch(p) || (p.pockets || []).some((k) => k.type === 'zip');
+
+  const SECTIONS = [
+    { title: 'Bag', fields: [
+      { key: 'style', label: 'Style', type: 'select', options: [['pouch', 'Zippered box pouch'], ['tote', 'Tote / open-top'], ['rolltop', 'Roll-top / stuff sack']] },
+      { key: 'construction', label: 'Construction', type: 'select', show: (p) => !isRoll(p),
+        options: [['endPanels', 'Body wrap + end panels'], ['wrapGusset', 'Faces + wrap-around gusset'], ['boxedCorners', 'Boxed corners']] },
+      { key: 'baseShape', label: 'Base', type: 'select', show: isRoll,
+        options: [['round', 'Round'], ['oval', 'Oval'], ['rect', 'Rectangular panel'], ['boxedCorners', 'Boxed corners (no base panel)']] },
+      { key: 'closure', label: 'Closure', type: 'select', show: isRoll, options: [['rolltop', 'Roll-top + buckle'], ['drawcord', 'Drawcord channel']] },
+      { key: 'bottomFold', label: 'Cut as one piece, folded at base', type: 'bool', show: boxed },
+      { key: 'bodyPanels', label: 'Body panels', type: 'select', show: (p) => isRoll(p) && p.baseShape !== 'boxedCorners',
+        options: [[1, '1 (one vertical seam)'], [2, '2 (two side seams)']], num: true }
+    ] },
+    { title: 'Finished dimensions', fields: [
+      { key: 'W', label: (p) => isPouch(p) ? 'Length (along zipper)' : 'Base width', type: 'len', show: (p) => !isRoll(p) },
+      { key: 'D', label: 'Depth', type: 'len', show: (p) => !isRoll(p) },
+      { key: 'H', label: (p) => isRoll(p) ? 'Usable height (below roll)' : 'Height', type: 'len' },
+      { key: 'baseDiameter', label: 'Base diameter', type: 'len', show: (p) => isRoll(p) && p.baseShape === 'round' },
+      { key: 'baseL', label: 'Base length', type: 'len', show: (p) => isRoll(p) && p.baseShape !== 'round' },
+      { key: 'baseWd', label: 'Base width', type: 'len', show: (p) => isRoll(p) && p.baseShape !== 'round' },
+      { key: 'cornerRadius', label: 'Corner radius', type: 'len',
+        show: (p) => (!isRoll(p) && p.construction === 'wrapGusset') || (isRoll(p) && p.baseShape === 'rect') }
+    ] },
+    { title: 'Seams', fields: [
+      { key: 'sa', label: 'Seam allowance', type: 'len' },
+      { key: 'seamFinish', label: 'Seam finish', type: 'select', options: [['bound', 'Bound (binding tape)'], ['raw', 'Unlined raw edge'], ['lined', 'Fully lined']] },
+      { key: 'bindTape', label: 'Binding tape width (flat)', type: 'len', show: is('seamFinish', 'bound') },
+      { key: 'bindOverlap', label: 'Binding overrun per seam end', type: 'len', show: is('seamFinish', 'bound') },
+      { key: 'liningEase', label: 'Lining reduction', type: 'len', show: is('seamFinish', 'lined'), help: 'Lining dims are this much smaller than shell' }
+    ] },
+    { title: 'Zipper', show: hasZip, fields: [
+      { key: 'zipSize', label: 'Coil size', type: 'select', options: [['#3', '#3'], ['#5', '#5'], ['#8', '#8'], ['#10', '#10']] },
+      { key: 'zipTape', label: 'Tape width (0 = typical)', type: 'len' },
+      { key: 'zipReveal', label: 'Tape showing beside coil', type: 'len', help: 'Sets the seam allowance at the zipper' },
+      { key: 'zipEnds', label: 'Zipper ends', type: 'select', show: isPouch, options: [['intoSeam', 'Caught in seams'], ['tabs', 'Fabric end tabs']] },
+      { key: 'tabLength', label: 'End tab length', type: 'len', show: (p) => isPouch(p) && p.zipEnds === 'tabs' },
+      { key: 'zipPulls', label: 'Pulls', type: 'select', show: isPouch, options: [[1, '1'], [2, '2 (double)']], num: true },
+      { key: 'zipDrop', label: 'Extend zipper down sides', type: 'len', show: (p) => isPouch(p) && p.construction === 'wrapGusset' }
+    ] },
+    { title: 'Top edge', show: (p) => !isPouch(p), fields: [
+      { key: 'topFinish', label: 'Top finish', type: 'select', show: (p) => isTote(p) && p.seamFinish !== 'lined', options: [['hem', 'Folded hem'], ['bound', 'Bound']] },
+      { key: 'hemDepth', label: 'Hem depth', type: 'len', show: (p) => isTote(p) && p.seamFinish !== 'lined' && p.topFinish === 'hem' },
+      { key: 'channelWidth', label: (p) => p.closure === 'rolltop' ? 'Stiffener channel' : 'Drawcord channel', type: 'len', show: isRoll },
+      { key: 'hemTurn', label: 'Turn-under (0 for non-fray fabric)', type: 'len', show: (p) => isRoll(p) || (p.seamFinish !== 'lined' && p.topFinish === 'hem') },
+      { key: 'rollAllowance', label: 'Roll zone', type: 'len', show: (p) => isRoll(p) && p.closure === 'rolltop' },
+      { key: 'rollStrapLength', label: 'Buckle tab length', type: 'len', show: (p) => isRoll(p) && p.closure === 'rolltop' }
+    ] },
+    { title: 'Webbing & hardware', fields: [
+      { key: 'webWidth', label: 'Webbing width', type: 'len' },
+      { key: 'handleCount', label: 'Handles', type: 'int', show: isTote },
+      { key: 'handleLength', label: 'Handle length (finished)', type: 'len', show: (p) => isTote(p) && p.handleCount > 0 },
+      { key: 'handleAttach', label: 'Handle attach overlap', type: 'len', show: (p) => isTote(p) && p.handleCount > 0 },
+      { key: 'handleSpacing', label: 'Handle ends apart (c-c)', type: 'len', show: (p) => isTote(p) && p.handleCount > 0 },
+      { key: 'loopCount', label: 'Loop tabs / grab loops', type: 'int' },
+      { key: 'loopLength', label: 'Loop length (finished)', type: 'len', show: (p) => p.loopCount > 0 },
+      { key: 'loopDring', label: 'D-ring in each loop', type: 'bool', show: (p) => p.loopCount > 0 },
+      { key: 'strap', label: 'Adjustable shoulder strap', type: 'bool' },
+      { key: 'strapLength', label: 'Strap max length', type: 'len', show: (p) => p.strap }
+    ] },
+    { title: 'Pockets', custom: 'pockets' },
+    { title: 'Fabric & printing', fields: [
+      { key: 'fabricWidth', label: 'Shell fabric width', type: 'len' },
+      { key: 'liningWidth', label: 'Lining fabric width', type: 'len', show: is('seamFinish', 'lined') },
+      { key: 'allowRotate', label: 'Pieces may rotate 90° on fabric', type: 'bool' },
+      { key: 'cutGap', label: 'Gap between pieces', type: 'len' },
+      { key: 'waste', label: 'Extra fabric %', type: 'num' },
+      { key: 'paper', label: 'Paper', type: 'select', options: [['letter', 'US Letter'], ['a4', 'A4']] },
+      { key: 'printRects', label: 'Include plain rectangles in PDF', type: 'bool' },
+      { key: 'denom', label: 'Inch precision', type: 'select', options: [[8, '1/8"'], [16, '1/16"']], num: true, show: is('units', 'in') }
+    ] }
+  ];
+
+  return { DEFAULTS, PRESETS, SECTIONS };
+})();

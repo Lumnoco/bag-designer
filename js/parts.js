@@ -1,0 +1,176 @@
+// Shared building blocks for the design generators: pattern pieces,
+// zipper maths, pockets, webbing, seams.
+window.BD = window.BD || {};
+
+BD.parts = (function () {
+  const G = BD.geom;
+
+  // Typical coil zipper dimensions (mm). Tape = total tape width,
+  // chain = width of the coil teeth. Editable via the "tape width" field.
+  const ZIPPERS = {
+    '#3': { tape: 24, chain: 4.5 },
+    '#5': { tape: 30, chain: 6 },
+    '#8': { tape: 36, chain: 7.5 },
+    '#10': { tape: 38, chain: 9 }
+  };
+
+  function zipper(p) {
+    const z = ZIPPERS[p.zipSize] || ZIPPERS['#5'];
+    const tape = p.zipTape > 0 ? p.zipTape : z.tape;
+    const chain = z.chain;
+    const tapeSide = (tape - chain) / 2;
+    // Fabric raw edge sits at the tape edge; stitching leaves `reveal` of tape
+    // showing either side of the coil.
+    const zipSA = Math.max(3, tapeSide - p.zipReveal);
+    const exposed = chain + 2 * p.zipReveal;
+    return { size: p.zipSize, tape, chain, tapeSide, zipSA, exposed };
+  }
+
+  // Coil length + end tabs for a zipper that must span `span` (seam line to
+  // seam line) with ends caught in seams of allowance `sa`.
+  function zipperRun(p, span, sa, label) {
+    const z = zipper(p);
+    const out = { hardware: [], pieces: [] };
+    const pulls = p.zipPulls || 1;
+    if (p.zipEnds === 'tabs') {
+      const t = p.tabLength, tuck = 10;
+      const coil = span - 2 * t + 2 * tuck;
+      out.coil = coil;
+      out.hardware.push({ item: `${z.size} coil zipper — ${label}`, qty: 1, length: coil, note: `Visible coil ${fmtRaw(span - 2 * t)} between tabs; ${pulls} pull${pulls > 1 ? 's' : ''}` });
+      out.pieces.push(piece({
+        id: 'ztab-' + label.replace(/\W+/g, ''), name: `Zipper end tab (${label})`, qty: 2,
+        shape: G.rect(z.tape + 12, 2 * (t + sa + tuck), 0, 0, 0, 0),
+        note: `Fold in half over coil end (${tuck} mm tuck), topstitch, trim flush with tape.`,
+        marks: [{ type: 'line', x1: 0, y1: t + sa + tuck, x2: z.tape + 12, y2: t + sa + tuck, style: 'fold', label: 'fold' }],
+        isRect: true, lineable: false
+      }));
+    } else {
+      const coil = span + 2 * sa + 50;
+      out.coil = coil;
+      out.hardware.push({ item: `${z.size} coil zipper — ${label}`, qty: 1, length: coil, note: `Includes 25 mm trim each end. Thread ${pulls} pull${pulls > 1 ? 's' : ''} on before closing — seams act as stops.` });
+    }
+    out.hardware.push({ item: `${z.size} zipper pull`, qty: pulls, note: label });
+    return out;
+  }
+
+  // Human-free fallback formatter used inside notes (UI reformats numbers).
+  function fmtRaw(mm) { return BD.units.fmt(mm, BD.state ? BD.state.units : 'mm'); }
+
+  // Build a pattern piece from a finished (seam-line) shape. Cut line is the
+  // outward offset by per-edge seam allowance. Everything is translated so
+  // the cut outline's bbox starts at (0,0).
+  function piece(o) {
+    const shape = o.shape;
+    const cutRaw = G.offset(shape);
+    const bb = G.bbox(cutRaw);
+    const tx = -bb.x, ty = -bb.y;
+    const mv = (pt) => ({ x: pt.x + tx, y: pt.y + ty });
+    const finished = shape.pts.map(mv);
+    const cut = cutRaw.map(mv);
+    const notches = (o.notches || []).map((n) => {
+      const at = n.s != null ? G.pointAt(shape.pts, n.s) : G.nearestEdge(shape.pts, n.x, n.y);
+      const sa = shape.sa[at.edge];
+      return { x: at.x + tx, y: at.y + ty, nx: at.nx, ny: at.ny, sa };
+    });
+    const marks = (o.marks || []).map((m) => {
+      const c = Object.assign({}, m);
+      if ('x' in c) { c.x += tx; c.y += ty; }
+      if ('x1' in c) { c.x1 += tx; c.y1 += ty; c.x2 += tx; c.y2 += ty; }
+      return c;
+    });
+    const fb = G.bbox(shape.pts);
+    return {
+      id: o.id, name: o.name, qty: o.qty || 1, material: o.material || 'shell',
+      finished, cut, notches, marks, saList: shape.sa,
+      w: bb.w, h: bb.h, finW: fb.w, finH: fb.h,
+      grain: o.grain || 'vertical',
+      isRect: !!o.isRect, lineable: o.lineable !== false,
+      mirror: !!o.mirror, note: o.note || '', tx, ty
+    };
+  }
+
+  // Front/back panel with boxed-corner cut-outs. Finished size wt x hp,
+  // cut-out c (= depth/2) at the bottom corners. With fold=true this is one
+  // piece of height 2*hp folded at the base, cut-outs centred on the fold.
+  function boxedPanel(wt, hp, c, sa, fold) {
+    const b = G.builder(0, 0);
+    if (!fold) {
+      b.line(wt, 0, sa.top).line(wt, hp - c, sa.side).line(wt - c, hp - c, sa.side)
+        .line(wt - c, hp, sa.side).line(c, hp, sa.bottom).line(c, hp - c, sa.side)
+        .line(0, hp - c, sa.side);
+      return b.close(sa.side);
+    }
+    const H2 = 2 * hp;
+    b.line(wt, 0, sa.top).line(wt, hp - c, sa.side).line(wt - c, hp - c, sa.side)
+      .line(wt - c, hp + c, sa.side).line(wt, hp + c, sa.side).line(wt, H2, sa.side)
+      .line(0, H2, sa.top).line(0, hp + c, sa.side).line(c, hp + c, sa.side)
+      .line(c, hp - c, sa.side).line(0, hp - c, sa.side);
+    return b.close(sa.side);
+  }
+
+  // Webbing handle placement: two rectangles per handle hanging below the top.
+  function handleMarks(centerX, topY, spacing, webW, attach, dir) {
+    dir = dir || 1;
+    const marks = [];
+    for (const sx of [-1, 1]) {
+      const cx = centerX + sx * spacing / 2;
+      const y = dir > 0 ? topY : topY - attach;
+      marks.push({ type: 'rect', x: cx - webW / 2, y, w: webW, h: attach, label: 'handle', style: 'place' });
+    }
+    return marks;
+  }
+
+  // Pockets. hosts: { front: {pieceId, cx, top, dir}, back: {...} }
+  // Returns pieces to add and marks keyed by host piece id.
+  function pockets(p, hosts) {
+    const out = { pieces: [], marks: {}, seams: [], hardware: [] };
+    (p.pockets || []).forEach((pk, i) => {
+      const host = hosts[pk.panel] || hosts.front;
+      if (!host) return;
+      const n = i + 1;
+      const label = `Pocket ${n}`;
+      const top = host.dir > 0 ? host.top + pk.offset : host.top - pk.offset - pk.h;
+      (out.marks[host.pieceId] = out.marks[host.pieceId] || []).push(
+        { type: 'rect', x: host.cx - pk.w / 2, y: top, w: pk.w, h: pk.h, label, style: 'place' });
+      const sideSA = p.sa;
+      if (pk.type === 'zip') {
+        const z = zipper(p);
+        const upper = 20;
+        const lowerH = pk.h - upper - z.exposed;
+        out.pieces.push(piece({ id: `pk${n}u`, name: `${label} — upper facing`, shape: G.rect(pk.w, upper, sideSA, sideSA, z.zipSA, sideSA), isRect: true, lineable: false }));
+        out.pieces.push(piece({ id: `pk${n}l`, name: `${label} — pocket body`, shape: G.rect(pk.w, Math.max(lowerH, 10), z.zipSA, sideSA, sideSA, sideSA), isRect: true, lineable: false }));
+        out.hardware.push({ item: `${z.size} coil zipper — ${label}`, qty: 1, length: pk.w + 2 * sideSA + 20, note: 'Ends caught in pocket side seams' });
+        out.hardware.push({ item: `${z.size} zipper pull`, qty: 1, note: label });
+        out.seams.push({ name: `${label} zipper`, length: pk.w, count: 2, bound: false });
+      } else {
+        const topAllow = p.seamFinish === 'bound' ? 0 : (p.hemDepth + p.hemTurn);
+        out.pieces.push(piece({
+          id: `pk${n}`, name: `${label} — slip`, shape: G.rect(pk.w, pk.h, topAllow, sideSA, sideSA, sideSA),
+          isRect: true, lineable: false,
+          note: p.seamFinish === 'bound' ? 'Bind top edge before attaching.' : 'Hem top edge before attaching.',
+          marks: topAllow ? [{ type: 'line', x1: 0, y1: 0, x2: pk.w, y2: 0, style: 'fold', label: 'hem fold' }] : []
+        }));
+        if (p.seamFinish === 'bound') out.seams.push({ name: `${label} top edge (binding)`, length: pk.w, count: 1, bound: true });
+      }
+    });
+    return out;
+  }
+
+  // Webbing loops / D-ring tabs and optional adjustable shoulder strap.
+  function webbingExtras(p) {
+    const hw = [];
+    if (p.loopCount > 0) {
+      hw.push({ item: `Webbing ${fmtRaw(p.webWidth)} — loop tabs`, qty: p.loopCount, length: 2 * (p.loopLength + p.sa), note: 'Fold in half, baste into seam' });
+      if (p.loopDring) hw.push({ item: 'D-ring', qty: p.loopCount, note: `${fmtRaw(p.webWidth)} inside width` });
+    }
+    if (p.strap) {
+      hw.push({ item: `Webbing ${fmtRaw(p.webWidth)} — adjustable strap`, qty: 1, length: p.strapLength + 150, note: 'Max length + 150 mm for slider and hook folds' });
+      hw.push({ item: 'Swivel snap hook', qty: 2 });
+      hw.push({ item: 'Strap slider (tri-glide)', qty: 1 });
+      if (!p.loopDring || p.loopCount < 2) hw.push({ item: 'D-ring + tab (for strap)', qty: 2, note: 'Add 2 loop tabs if not already counted' });
+    }
+    return hw;
+  }
+
+  return { ZIPPERS, zipper, zipperRun, piece, boxedPanel, handleMarks, pockets, webbingExtras };
+})();
