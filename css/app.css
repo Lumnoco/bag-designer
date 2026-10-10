@@ -190,3 +190,4 @@ h3 { margin: 6px 0 8px; font-size: 15px; }
 .fl-seam { fill: none; stroke: var(--shell-stroke); stroke-width: 1; stroke-dasharray: 4 2.5; }
 .fl-vent { fill: url(#flVent); stroke: none; pointer-events: none; }
 .fl-vent-dot { fill: var(--shell-stroke); opacity: .45; }
+.fl-sidepanel { opacity: .9; }

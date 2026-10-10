@@ -68,6 +68,9 @@ BD.render = (function () {
       if (m.type === 'line') {
         out.push({ t: 'poly', cls: m.style, pts: [{ x: m.x1, y: m.y1 }, { x: m.x2, y: m.y2 }] });
         if (m.label) out.push({ t: 'text', x: Math.min(m.x1, m.x2) + 3, y: Math.min(m.y1, m.y2) - 1.2, s: m.label, size: fs * 0.55, cls: 'mark' });
+      } else if (m.type === 'path') {
+        out.push({ t: 'poly', cls: m.style, pts: m.pts });
+        if (m.label) out.push({ t: 'text', x: m.pts[0].x + 3, y: m.pts[0].y - 1.2, s: m.label, size: fs * 0.55, cls: 'mark' });
       } else if (m.type === 'rect') {
         out.push({ t: 'poly', cls: m.style, closed: true, pts: [{ x: m.x, y: m.y }, { x: m.x + m.w, y: m.y }, { x: m.x + m.w, y: m.y + m.h }, { x: m.x, y: m.y + m.h }] });
         if (m.label) out.push({ t: 'text', x: m.x + m.w / 2, y: m.y + m.h / 2 + fs * 0.2, s: m.label, size: Math.min(fs * 0.55, m.w / 6), anchor: 'middle', cls: 'mark' });

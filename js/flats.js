@@ -44,6 +44,8 @@ BD.flats = (function () {
     const half = shift(shape.pts, dx), half2 = shift(mirror(shape.pts), dx);
     parts.push(`<polygon class="${cls} fl-fill" points="${attr(half)}"/>`, `<polygon class="${cls} fl-fill" points="${attr(half2)}"/>`);
     if (vent) parts.push(`<polygon class="fl-vent" points="${attr(half)}"/>`, `<polygon class="fl-vent" points="${attr(half2)}"/>`);
+    const sideReg = isFront ? m.sideRegionFront : m.sideRegionBack;
+    if (sideReg) parts.push(`<polygon class="fl-${m.kindSide} fl-fill fl-sidepanel" points="${attr(shift(sideReg, dx))}"/>`, `<polygon class="fl-${m.kindSide} fl-fill fl-sidepanel" points="${attr(shift(mirror(sideReg), dx))}"/>`);
     const line = (pts) => parts.push(`<polyline class="fl-line" points="${attr(shift(pts, dx))}"/>`, `<polyline class="fl-line" points="${attr(shift(mirror(pts), dx))}"/>`);
     outerRuns(shape).forEach(line);
     const arm = G.tagPath(shape, 'armhole');
@@ -63,6 +65,7 @@ BD.flats = (function () {
     }
     const seam = (pts) => parts.push(`<polyline class="fl-seam" points="${attr(shift(pts, dx))}"/>`, `<polyline class="fl-seam" points="${attr(shift(mirror(pts), dx))}"/>`);
     if (m.raglan) seam(isFront ? m.raglan.front : m.raglan.back);
+    ((isFront ? m.styleFront : m.styleBack) || []).forEach(seam);
     if (!isFront && m.pockets) {
       seam(m.pockets.top);
       m.pockets.marks.forEach((mk) => seam([{ x: mk.x1, y: mk.y1 }, { x: mk.x2, y: mk.y2 }]));

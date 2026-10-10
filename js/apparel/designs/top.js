@@ -1,12 +1,13 @@
 // General cycling top builder shared by jersey / vest / thermal designs.
-// Bodice block → sleeves (set-in, raglan or none) → collar, zip, hem
-// finishes, rear pockets, trims → layer stacks → pieces, seams, checks.
+// Bodice block → sleeves (set-in, raglan or none) → style lines (side
+// panels, princess, colour blocks) → collar, zip, finishes, pockets, trims
+// → layer stacks → pieces, seams, checks, notions, flats.
 window.BD = window.BD || {};
 BD.apparel = BD.apparel || {};
 BD.apparel.designs = BD.apparel.designs || {};
 
 BD.apparel.buildTop = function (a, cfg) {
-  const A = BD.apparel, G = BD.geom, P = BD.parts, F = A.fabrics;
+  const A = BD.apparel, G = BD.geom, P = BD.parts, F = A.fabrics, SL = A.styleLines;
   const f = (mm) => BD.units.fmt(mm, BD.state.units);
   const out = { pieces: [], seams: [], hardware: [], specs: [], warnings: [], checkSpecs: [], handles: [] };
   cfg = cfg || {};
@@ -74,9 +75,118 @@ BD.apparel.buildTop = function (a, cfg) {
     }
   }
 
+  const len = (s, tag) => G.tagLength(s, tag);
+  const at = (shape, tag, s) => { const q = G.alongPolyline(G.tagPath(shape, tag), s); return { x: q.x, y: q.y }; };
+  const fromEnd = (shape, tag, s) => at(shape, tag, len(shape, tag) - s);
+  const zipFront = a.zip !== 'none';
+
   // ---- Collar ----
-  const neckHalf = rg ? rg.neckTotal : G.tagLength(front, 'neck') + G.tagLength(back, 'neck');
+  const neckHalf = rg ? rg.neckTotal : len(front, 'neck') + len(back, 'neck');
   const collarShape = a.collarHeight > 0 ? A.style.collar(neckHalf, a.collarHeight, a.collarCurve) : null;
+
+  // ---- Notches + marks keyed by the part they originate from ----
+  const notches = { front: [], back: [], sleeve: [], sleeveF: [], sleeveB: [], side: [] };
+  const marks = { front: [], back: [], sleeve: [], sleeveF: [], sleeveB: [], side: [] };
+  if (sl && !rg) {
+    notches.front.push(fromEnd(front, 'armhole', blk.armholeF * 0.36));
+    notches.back.push(fromEnd(back, 'armhole', blk.armholeB * 0.36), fromEnd(back, 'armhole', blk.armholeB * 0.36 + 6));
+    const nF = blk.armholeF * 0.36, nB = blk.armholeB * 0.36;
+    notches.sleeve.push(sl.top, fromEnd(sl.shape, 'capF', nF * sl.capF / blk.armholeF), at(sl.shape, 'capB', nB * sl.capB / blk.armholeB), at(sl.shape, 'capB', (nB + 6) * sl.capB / blk.armholeB));
+  }
+  if (rg) {
+    const rf = len(front, 'raglan'), rb = len(back, 'raglan');
+    notches.front.push(at(front, 'raglan', rf / 2)); notches.back.push(at(back, 'raglan', rb / 2), at(back, 'raglan', rb / 2 + 6));
+    const cf = len(rg.sleeveF, 'raglan'), cb = len(rg.sleeveB, 'raglan');
+    notches.sleeveF.push(at(rg.sleeveF, 'raglan', cf / 2)); notches.sleeveB.push(at(rg.sleeveB, 'raglan', cb / 2), at(rg.sleeveB, 'raglan', cb / 2 + 6));
+  }
+
+  // Rear pockets are cut from the whole back before style lines split it.
+  let pk = null;
+  if (a.pockets > 0) {
+    pk = A.style.rearPockets(back, { height: a.pocketHeight, count: a.pockets });
+    if (!pk) out.warnings.push('Rear pockets do not fit on the back — reduce pocket height.');
+    else marks.back.push({ type: 'path', pts: pk.topPath, style: 'place', label: 'pocket top' });
+  }
+
+  // ---- Parts + style lines ----
+  let parts = [
+    { id: 'front', origin: 'front', name: 'Front', role: 'front', group: 'front', shape: front },
+    { id: 'back', origin: 'back', name: 'Back', role: 'back', group: 'back', shape: back }
+  ];
+  if (rg) parts.push(
+    { id: 'sleeveF', origin: 'sleeveF', name: `Front raglan sleeve (${long ? 'long' : 'short'})`, role: 'sleeve', group: 'sleeve', shape: rg.sleeveF },
+    { id: 'sleeveB', origin: 'sleeveB', name: `Back raglan sleeve (${long ? 'long' : 'short'})`, role: 'sleeve', group: 'sleeve', shape: rg.sleeveB });
+  else if (sl) parts.push({ id: 'sleeve', origin: 'sleeve', name: long ? 'Sleeve (long)' : 'Sleeve (short)', role: 'sleeve', group: 'sleeve', shape: sl.shape });
+
+  const styleChecks = [];
+  const princessF = a.princessFront && a.princessFront !== 'none';
+  const dartIntake = bustDart > 0 ? Math.max(0, len(front, 'side') - len(back, 'side')) : 0;
+  const dartY = women ? t.bustY * fy + 15 : 0;
+  // The block lengthened a woven women's front below the bust; style lines
+  // undo that on their side portion and take the intake in the style seam.
+  const bustUnshift = bustDart > 0 ? { y0: (t.bustY - 40) * fy, y1: (t.bustY + 40) * fy, d: bustDart * fy } : null;
+  if (a.sidePanels) {
+    const r = SL.sidePanels(parts, a.sidePanelFront, a.sidePanelBack, bustUnshift);
+    if (r.ok) styleChecks.push(...r.check); else out.warnings.push('Side panels did not fit — reduce their width.');
+  }
+  const frontPart = () => parts.findIndex((p) => p.role === 'front' && p.shape.tags.some((tg) => tg === 'cf' || tg === 'cfZip' || tg === 'cfFold'));
+  const backPart = () => parts.findIndex((p) => p.role === 'back' && p.shape.tags.includes('cb'));
+  let dartRotated = false;
+  if (princessF) {
+    const i = frontPart();
+    const apex = women ? { x: Math.max(30, M.bustSpan / 2), y: t.bustY * fy } : { x: t.chestF * 0.48, y: blk.levels.chestY + 30 };
+    const res = i >= 0 && SL.princess(parts[i], { from: a.princessFront, apex, waistX: t.waistF * 0.46, waistY: blk.levels.waistY, hemX: t.hipF * 0.5 });
+    if (res) {
+      let ease = 0;
+      if (bustUnshift && !a.sidePanels) {
+        res[1].shape = SL.unshift(res[1].shape, bustUnshift);
+        ease = len(res[0].shape, 'princess') - len(res[1].shape, 'princess');
+        // Ease notches either side of the bust on both princess edges.
+        [res[0], res[1]].forEach((pp) => {
+          const path = G.tagPath(pp.shape, 'princess');
+          const ys = [apex.y - 60, apex.y + 70];
+          ys.forEach((yy) => { const q = path.reduce((m, c) => (Math.abs(c.y - yy) < Math.abs(m.y - yy) ? c : m), path[0]); notches.front.push({ x: q.x, y: q.y }); });
+        });
+        dartRotated = true;
+      }
+      parts.splice(i, 1, ...res);
+      styleChecks.push({ name: 'Front princess seam', a: len(res[1].shape, 'princess'), b: len(res[0].shape, 'princess'), ease, tol: 2 });
+    } else out.warnings.push('Front princess line did not fit this front.');
+  }
+  if (a.princessBack && a.princessBack !== 'none') {
+    const i = backPart();
+    const apex = { x: t.acrossB * 0.62, y: blk.levels.chestY - 10 };
+    const res = i >= 0 && SL.princess(parts[i], { from: a.princessBack, apex, waistX: t.waistB * 0.46, waistY: blk.levels.waistY, hemX: t.hipB * 0.5 });
+    if (res) { parts.splice(i, 1, ...res); styleChecks.push({ name: 'Back princess seam', a: len(res[0].shape, 'princess'), b: len(res[1].shape, 'princess'), tol: 2 }); }
+    else out.warnings.push('Back princess line did not fit this back.');
+  }
+  (a.blocks || []).forEach((bk, i) => {
+    const r = SL.block(parts, bk.piece, bk.depth, bk.curve || 0, 'block' + (i + 1), bk.name || `colour block ${i + 1}`);
+    parts = r.parts; styleChecks.push(...r.checks);
+    parts.forEach((p) => { if (p.group === 'block' + (i + 1)) p.fabric = bk.fabric; });
+  });
+
+  // Women's woven bust dart, unless it moved into a princess seam.
+  let dartTake = 0;
+  if (dartIntake && !dartRotated) {
+    const tag = a.sidePanels ? 'panel' : 'side';
+    const i = parts.findIndex((p) => p.role === 'front' && p.shape.tags.includes(tag));
+    const sideP = parts.find((p) => p.role === 'side');
+    const intake = a.sidePanels && sideP ? len(parts[i].shape, 'panel') - len(sideP.shape, 'panelF') : dartIntake;
+    if (i >= 0 && intake > 0.5) {
+      const s = parts[i].shape, path = G.tagPath(s, tag);
+      if (path[0].y > path[path.length - 1].y) path.reverse();
+      let s1 = 0;
+      for (let k = 1; k < path.length; k++) { s1 += Math.hypot(path[k].x - path[k - 1].x, path[k].y - path[k - 1].y); if (path[k].y >= dartY) break; }
+      const S1 = G.alongPolyline(path, s1), S2 = G.alongPolyline(path, s1 + intake);
+      const apex = { x: Math.max(20, M.bustSpan / 2 + 20), y: (S1.y + S2.y) / 2 - 6 };
+      marks.front.push({ type: 'line', x1: S1.x, y1: S1.y, x2: apex.x, y2: apex.y, style: 'place', label: 'bust dart' }, { type: 'line', x1: S2.x, y1: S2.y, x2: apex.x, y2: apex.y, style: 'place', label: '' });
+      notches.front.push({ x: S1.x, y: S1.y }, { x: S2.x, y: S2.y });
+      dartTake = intake;
+      out.specs.push(['Bust dart', `${f(intake)} intake in the ${a.sidePanels ? 'side-panel' : 'side'} seam, point ${f(20)} short of the bust point`]);
+    }
+  }
+  if (dartRotated) out.specs.push(['Bust dart', `Bust shaping moved into the front princess seam — ease the centre panel ${f(styleChecks.find((c) => c.name === 'Front princess seam').ease)} between the bust notches`]);
 
   // ---- Seam allowances by tag ----
   const z = P.zipper(a);
@@ -86,74 +196,35 @@ BD.apparel.buildTop = function (a, cfg) {
     armhole: sleeveless ? edgeSA(a.armholeFinish, a.hemAllow) : a.sa,
     side: a.sa, hem: edgeSA(a.hemFinish, a.hemAllow), cb: 0, cfFold: 0, cf: a.zip === 'full' ? z.zipSA : a.sa, cfZip: z.zipSA,
     capB: a.sa, capF: a.sa, underarmF: a.sa, underarmB: a.sa, sleeveHem: edgeSA(a.sleeveHemFinish, a.sleeveHemAllow), raglan: a.sa, overarm: a.sa,
-    collarNeck: a.sa, collarCF: a.zip === 'none' ? a.sa : z.zipSA, collarTop: a.sa, pocketTop: a.pocketTopAllow
+    collarNeck: a.sa, collarCF: a.zip === 'none' ? a.sa : z.zipSA, collarTop: a.sa, pocketTop: a.pocketTopAllow,
+    panel: a.sa, panelF: a.sa, panelB: a.sa, princess: a.sa, block: a.sa, raglanF: a.sa, raglanB: a.sa
   };
   const withSA = (shape) => G.applySA(shape, SA);
-  const at = (shape, tag, s) => { const q = G.alongPolyline(G.tagPath(shape, tag), s); return { x: q.x, y: q.y }; };
-  const fromEnd = (shape, tag, s) => at(shape, tag, G.tagLength(shape, tag) - s);
-  const zipFront = a.zip !== 'none';
-  const len = (s, tag) => G.tagLength(s, tag);
-
-  // ---- Bodice notches ----
-  const armF = len(front, 'armhole'), armB = len(back, 'armhole');
-  const frontNotches = [], backNotches = [], frontMarks = [];
-  if (sl && !rg) { frontNotches.push(fromEnd(front, 'armhole', blk.armholeF * 0.36)); backNotches.push(fromEnd(back, 'armhole', blk.armholeB * 0.36), fromEnd(back, 'armhole', blk.armholeB * 0.36 + 6)); }
-  if (rg) {
-    const rf = len(front, 'raglan'), rb = len(back, 'raglan');
-    frontNotches.push(at(front, 'raglan', rf / 2)); backNotches.push(at(back, 'raglan', rb / 2), at(back, 'raglan', rb / 2 + 6));
-  }
-
-  // Women's woven front: a side bust dart takes up the extra front length.
-  let dartTake = 0;
-  if (bustDart > 0) {
-    const side = G.tagPath(front, 'side');
-    let s1 = 0;
-    for (let i = 1; i < side.length; i++) { s1 += Math.hypot(side[i].x - side[i - 1].x, side[i].y - side[i - 1].y); if (side[i].y >= t.bustY * fy + 15) break; }
-    // Intake = the front's actual extra side-seam length, so the seams true exactly.
-    const intake = Math.max(0, len(front, 'side') - len(back, 'side'));
-    const S1 = G.alongPolyline(side, s1), S2 = G.alongPolyline(side, s1 + intake);
-    const apex = { x: Math.max(20, M.bustSpan / 2 + 20), y: (S1.y + S2.y) / 2 - 6 };
-    frontMarks.push({ type: 'line', x1: S1.x, y1: S1.y, x2: apex.x, y2: apex.y, style: 'place', label: 'bust dart' }, { type: 'line', x1: S2.x, y1: S2.y, x2: apex.x, y2: apex.y, style: 'place', label: '' });
-    frontNotches.push({ x: S1.x, y: S1.y }, { x: S2.x, y: S2.y });
-    dartTake = intake;
-    out.specs.push(['Bust dart', `${f(bustDart)} intake at the side seam, point ${f(20)} short of the bust point`]);
-  }
-
-  // Rear pockets (cut from the finished back, before seam allowances).
-  let pk = null;
-  if (a.pockets > 0) {
-    pk = A.style.rearPockets(back, { height: a.pocketHeight, count: a.pockets });
-    if (!pk) out.warnings.push('Rear pockets do not fit on the back — reduce pocket height.');
-  }
-  const backMarks = pk ? [{ type: 'line', x1: pk.topPath[0].x, y1: pk.topPath[0].y, x2: pk.topPath[pk.topPath.length - 1].x, y2: pk.topPath[pk.topPath.length - 1].y, style: 'place', label: 'pocket top' }] : [];
-
   const add = (o) => out.pieces.push(P.piece(Object.assign({ material: a.mainFabric }, o)));
-  add({ id: 'front', group: 'front', name: 'Front', qty: zipFront ? 2 : 1, pair: zipFront, fold: zipFront ? null : 'cfFold',
-    shape: withSA(front), notches: frontNotches, marks: frontMarks, note: zipFront ? 'Cut 1 pair (mirror). CF edge takes the zipper.' : 'Cut on fold at CF.' });
-  add({ id: 'back', group: 'back', name: 'Back', qty: 1, fold: 'cb', shape: withSA(back), notches: backNotches, marks: backMarks, note: 'Cut on fold at CB.' });
 
-  // ---- Sleeve pieces ----
-  if (rg) {
-    const capRF = len(rg.sleeveF, 'raglan'), capRB = len(rg.sleeveB, 'raglan');
-    add({ id: 'sleeveF', group: 'sleeve', name: `Front raglan sleeve (${long ? 'long' : 'short'})`, qty: 2, pair: true, shape: withSA(rg.sleeveF), notches: [at(rg.sleeveF, 'raglan', capRF / 2)], note: 'Raglan edge to front bodice; overarm seam to back sleeve.' });
-    add({ id: 'sleeveB', group: 'sleeve', name: `Back raglan sleeve (${long ? 'long' : 'short'})`, qty: 2, pair: true, shape: withSA(rg.sleeveB), notches: [at(rg.sleeveB, 'raglan', capRB / 2), at(rg.sleeveB, 'raglan', capRB / 2 + 6)], note: 'Double notch = back.' });
-  } else if (sl) {
-    const capRatioF = sl.capF / blk.armholeF, capRatioB = sl.capB / blk.armholeB;
-    const nF = blk.armholeF * 0.36, nB = blk.armholeB * 0.36;
-    add({ id: 'sleeve', group: 'sleeve', name: long ? 'Sleeve (long)' : 'Sleeve (short)', qty: 2, pair: true, shape: withSA(sl.shape),
-      notches: [sl.top, fromEnd(sl.shape, 'capF', nF * capRatioF), at(sl.shape, 'capB', nB * capRatioB), at(sl.shape, 'capB', (nB + 6) * capRatioB)],
-      note: 'Single notch = front, double = back. Top notch to shoulder seam.' });
-  }
-
-  // ---- Collar ----
-  if (collarShape) {
-    const collarNotches = rg ? [at(collarShape, 'collarNeck', rg.neckBackToRaglan), at(collarShape, 'collarNeck', neckHalf - len(front, 'neck'))]
-      : [at(collarShape, 'collarNeck', len(back, 'neck'))];
-    add({ id: 'collar', group: 'collar', name: 'Collar', qty: 2, fold: 'cb', shape: withSA(collarShape), notches: collarNotches,
-      note: rg ? 'Outer + inner collar. Notches match the raglan seams.' : 'Outer + inner collar. Notch matches the shoulder seam.' });
-  }
-
-  // ---- Rear pocket panel ----
+  // ---- Pieces from parts (notches/marks go to the part they sit on) ----
+  const near = (shape, q) => { const e = G.nearestEdge(shape.pts, q.x, q.y); return e && e.d < 0.6; };
+  const insidePt = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const p = pts[i], r = pts[j]; if ((p.y > y) !== (r.y > y) && x < (r.x - p.x) * (y - p.y) / (r.y - p.y) + p.x) c = !c; } return c; };
+  const clipMark = (m, shape) => {
+    if (m.type === 'path') { const pts = m.pts.filter((q) => insidePt(shape.pts, q.x, q.y + 0.01)); return pts.length > 1 ? Object.assign({}, m, { pts }) : null; }
+    if (m.type === 'line') return insidePt(shape.pts, (m.x1 * 0.3 + m.x2 * 0.7), (m.y1 * 0.3 + m.y2 * 0.7)) ? m : null;
+    return insidePt(shape.pts, m.x + m.w / 2, m.y + m.h / 2) ? m : null;
+  };
+  const notes = {
+    front: zipFront ? 'Cut 1 pair (mirror). CF edge takes the zipper.' : 'Cut on fold at CF.', back: 'Cut on fold at CB.',
+    sleeve: 'Single notch = front, double = back. Top notch to shoulder seam.', sleeveF: 'Raglan edge to front bodice; overarm seam to back sleeve.', sleeveB: 'Double notch = back.',
+    side: 'Under-arm side panel: front edge to the front panel seam, back edge to the back.'
+  };
+  parts.forEach((pt) => {
+    const fold = pt.shape.tags.includes('cb') ? 'cb' : pt.shape.tags.includes('cfFold') ? 'cfFold' : null;
+    const pair = !fold;
+    add({
+      id: pt.id, group: pt.group, name: pt.name, qty: pair ? 2 : 1, pair, fold, shape: withSA(pt.shape), material: pt.fabric || a.mainFabric,
+      notches: (notches[pt.origin] || []).filter((q) => near(pt.shape, q)),
+      marks: (marks[pt.origin] || []).map((m) => clipMark(m, pt.shape)).filter(Boolean),
+      note: pt.id === pt.origin ? notes[pt.origin] : (fold ? 'Cut on fold.' : 'Cut 1 pair (mirror).')
+    });
+  });
   if (pk) {
     add({ id: 'pockets', group: 'pockets', name: `Rear pocket panel (${a.pockets} pockets)`, qty: 1, fold: 'cb', shape: withSA(pk.panel), marks: pk.marks,
       note: 'Finish the top edge (elastic), baste to the back at sides + hem, stitch dividers.' });
@@ -161,9 +232,22 @@ BD.apparel.buildTop = function (a, cfg) {
     out.specs.push(['Rear pockets', `${a.pockets} × ${f(a.pocketHeight)} deep`]);
   }
 
+  // ---- Sums over parts ----
+  const sum = (role, tag) => parts.filter((p) => !role || p.role === role).reduce((s, p) => s + len(p.shape, tag), 0);
+  const bodice = (tag) => parts.filter((p) => p.role !== 'sleeve').reduce((s, p) => s + len(p.shape, tag), 0);
+  const armTotal = bodice('armhole');
+  const hemCirc = 2 * bodice('hem');
+
+  if (collarShape) {
+    const backNeck = sum('back', 'neck');
+    const collarNotches = rg ? [at(collarShape, 'collarNeck', rg.neckBackToRaglan), at(collarShape, 'collarNeck', neckHalf - sum('front', 'neck'))]
+      : [at(collarShape, 'collarNeck', backNeck)];
+    add({ id: 'collar', group: 'collar', name: 'Collar', qty: 2, fold: 'cb', shape: withSA(collarShape), notches: collarNotches,
+      note: rg ? 'Outer + inner collar. Notches match the raglan seams.' : 'Outer + inner collar. Notch matches the shoulder seam.' });
+  }
+
   // ---- Hem / cuff / armhole / neck finishes ----
   const reduce = (L, pct) => L * (1 - (pct || 0) / 100);
-  const hemCirc = 2 * (len(front, 'hem') + len(back, 'hem'));
   const binding = (id, name, L, qty) => {
     const cutW = 4 * a.bindWidth, bl = reduce(L, a.bindReduction) + 20;
     add({ id, group: 'trim', name, qty, isRect: true, shape: G.rect(bl, cutW, 0, 0, 0, 0),
@@ -177,8 +261,8 @@ BD.apparel.buildTop = function (a, cfg) {
       note: `Folded double. Stretch to fit the hem (${a.gripperReduction}% shorter). Add gripper dots or silicone strip.` });
   }
   if (a.hemFinish === 'bound') binding('hembind', 'Hem binding', hemCirc, 1);
+  const sleeveHem = sl ? sum('sleeve', 'sleeveHem') : 0;
   if (sl) {
-    const sleeveHem = rg ? len(rg.sleeveF, 'sleeveHem') + len(rg.sleeveB, 'sleeveHem') : sl.hemWidth;
     if (a.sleeveHemFinish === 'elastic') out.hardware.push({ item: 'Silicone gripper elastic — sleeves', qty: 2, length: reduce(sleeveHem, a.gripperReduction) + 15, note: `Each sleeve ${f(sleeveHem)} − ${a.gripperReduction}% + 15 mm overlap` });
     if (a.sleeveHemFinish === 'band') {
       const bd = A.style.band(reduce(sleeveHem, a.gripperReduction), a.bandHeight, a.sa, a.sa, false, 'Sleeve band');
@@ -187,9 +271,8 @@ BD.apparel.buildTop = function (a, cfg) {
     if (a.sleeveHemFinish === 'bound') binding('sleevebind', 'Sleeve hem binding', sleeveHem, 2);
   }
   if (sleeveless) {
-    const armCirc = armF + armB;
-    if (a.armholeFinish === 'bound') binding('armbind', 'Armhole binding', armCirc, 2);
-    if (a.armholeFinish === 'elastic') out.hardware.push({ item: 'Elastic — armholes', qty: 2, length: reduce(armCirc, a.bindReduction) + 15, note: `Each armhole ${f(armCirc)}` });
+    if (a.armholeFinish === 'bound') binding('armbind', 'Armhole binding', armTotal, 2);
+    if (a.armholeFinish === 'elastic') out.hardware.push({ item: 'Elastic — armholes', qty: 2, length: reduce(armTotal, a.bindReduction) + 15, note: `Each armhole ${f(armTotal)}` });
   }
   if (!collarShape && (a.neckFinish || 'bound') === 'bound') binding('neckbind', 'Neck binding', 2 * neckHalf, 1);
 
@@ -207,32 +290,44 @@ BD.apparel.buildTop = function (a, cfg) {
   }
 
   // ---- Seams + checks ----
-  out.seams.push({ name: 'Side', length: len(front, 'side') - dartTake, count: 2 });
-  if (!rg) out.seams.push({ name: 'Shoulder', length: len(front, 'shoulder'), count: 2 });
-  out.checkSpecs.push({ name: 'Side seam front/back', a: len(back, 'side'), b: len(front, 'side') - dartTake, tol: 1.5 });
-  if (!rg) out.checkSpecs.push({ name: 'Shoulder seam front/back', a: len(back, 'shoulder'), b: len(front, 'shoulder'), tol: 1 });
+  if (!a.sidePanels) {
+    const sideF = sum('front', 'side') - dartTake, sideB = sum('back', 'side');
+    out.seams.push({ name: 'Side', length: sideF, count: 2 });
+    out.checkSpecs.push({ name: 'Side seam front/back', a: sideB, b: sideF, tol: 1.5 });
+  } else {
+    out.seams.push({ name: 'Side panel (front)', length: sum('front', 'panel') - dartTake, count: 2 }, { name: 'Side panel (back)', length: sum('back', 'panel'), count: 2 });
+    if (dartTake) styleChecks.forEach((c) => { if (c.name === 'Side panel seam (front)') c.a -= dartTake; });
+  }
+  if (!rg) {
+    out.seams.push({ name: 'Shoulder', length: sum('front', 'shoulder'), count: 2 });
+    out.checkSpecs.push({ name: 'Shoulder seam front/back', a: sum('back', 'shoulder'), b: sum('front', 'shoulder'), tol: 1 });
+  }
   if (sl && !rg) {
-    out.seams.push({ name: 'Sleeve into armhole', length: sl.capF + sl.capB, count: 2 }, { name: 'Sleeve underarm', length: sl.underarm, count: 2 }, { name: 'Sleeve hem', length: sl.hemWidth, count: 2 });
+    out.seams.push({ name: 'Sleeve into armhole', length: sum('sleeve', 'capF') + sum('sleeve', 'capB'), count: 2 }, { name: 'Sleeve underarm', length: sum('sleeve', 'underarmF'), count: 2 }, { name: 'Sleeve hem', length: sleeveHem, count: 2 });
     out.checkSpecs.push(
-      { name: 'Sleeve cap vs armhole', a: armF + armB, b: len(sl.shape, 'capF') + len(sl.shape, 'capB'), ease: A.fit.capEase(pre, fabS), tol: 2 },
-      { name: 'Sleeve underarm front/back', a: len(sl.shape, 'underarmB'), b: len(sl.shape, 'underarmF'), tol: 1 });
+      { name: 'Sleeve cap vs armhole', a: armTotal, b: sum('sleeve', 'capF') + sum('sleeve', 'capB'), ease: A.fit.capEase(pre, fabS), tol: 2 },
+      { name: 'Sleeve underarm front/back', a: sum('sleeve', 'underarmB'), b: sum('sleeve', 'underarmF'), tol: 1 });
   }
   if (rg) {
     const capEase = A.fit.capEase(pre, fabS);
+    const sp = (id, tag) => parts.filter((q) => q.origin === id).reduce((s, q) => s + len(q.shape, tag), 0);
     out.seams.push(
-      { name: 'Raglan (front)', length: len(rg.sleeveF, 'raglan'), count: 2 }, { name: 'Raglan (back)', length: len(rg.sleeveB, 'raglan'), count: 2 },
-      { name: 'Overarm', length: len(rg.sleeveF, 'overarm'), count: 2 }, { name: 'Sleeve underarm', length: len(rg.sleeveF, 'underarmF'), count: 2 });
+      { name: 'Raglan (front)', length: sp('sleeveF', 'raglan'), count: 2 }, { name: 'Raglan (back)', length: sp('sleeveB', 'raglan'), count: 2 },
+      { name: 'Overarm', length: sp('sleeveF', 'overarm'), count: 2 }, { name: 'Sleeve underarm', length: sp('sleeveF', 'underarmF'), count: 2 });
     out.checkSpecs.push(
-      { name: 'Raglan seam front (bodice/sleeve)', a: len(front, 'raglan'), b: len(rg.sleeveF, 'raglan'), tol: 2 },
-      { name: 'Raglan seam back (bodice/sleeve)', a: len(back, 'raglan'), b: len(rg.sleeveB, 'raglan'), tol: 2 },
-      { name: 'Underarm curve vs armhole', a: armF + armB, b: len(rg.sleeveF, 'capF') + len(rg.sleeveB, 'capB'), ease: capEase * 0.36, tol: 2 },
-      { name: 'Overarm seam front/back', a: len(rg.sleeveB, 'overarm'), b: len(rg.sleeveF, 'overarm'), tol: 2 },
-      { name: 'Sleeve underarm front/back', a: len(rg.sleeveB, 'underarmB'), b: len(rg.sleeveF, 'underarmF'), tol: 1 });
+      { name: 'Raglan seam front (bodice/sleeve)', a: sum('front', 'raglan') + sum('side', 'raglanF'), b: sp('sleeveF', 'raglan'), tol: 2 },
+      { name: 'Raglan seam back (bodice/sleeve)', a: sum('back', 'raglan') + sum('side', 'raglanB'), b: sp('sleeveB', 'raglan'), tol: 2 },
+      { name: 'Underarm curve vs armhole', a: armTotal, b: sp('sleeveF', 'capF') + sp('sleeveB', 'capB'), ease: capEase * 0.36, tol: 2 },
+      { name: 'Overarm seam front/back', a: sp('sleeveB', 'overarm'), b: sp('sleeveF', 'overarm'), tol: 2 },
+      { name: 'Sleeve underarm front/back', a: sp('sleeveB', 'underarmB'), b: sp('sleeveF', 'underarmF'), tol: 1 });
   }
-  if (sleeveless) out.seams.push({ name: 'Armhole edge', length: armF + armB, count: 2 });
+  out.checkSpecs.push(...styleChecks);
+  if (princessF) out.seams.push({ name: 'Front princess', length: sum('front', 'princess') / 2, count: 2 });
+  if (a.princessBack && a.princessBack !== 'none') out.seams.push({ name: 'Back princess', length: sum('back', 'princess') / 2, count: 2 });
+  if (sleeveless) out.seams.push({ name: 'Armhole edge', length: armTotal, count: 2 });
   if (collarShape) {
     out.seams.push({ name: 'Collar to neckline', length: 2 * neckHalf, count: 1 });
-    out.checkSpecs.push({ name: 'Collar vs neckline', a: neckHalf, b: len(collarShape, 'collarNeck'), tol: 1 });
+    out.checkSpecs.push({ name: 'Collar vs neckline', a: bodice('neck') + (rg ? sum('sleeve', 'neck') : 0), b: len(collarShape, 'collarNeck'), tol: 1 });
   }
   out.seams.push({ name: 'Hem', length: hemCirc, count: 1 });
   if (zipFront) {
@@ -255,7 +350,7 @@ BD.apparel.buildTop = function (a, cfg) {
     ['Finished chest', `${f(chestG)} (body ${f(M.girth)}, ${mixed ? `front ${ez(gF.chest)}, back ${ez(gB.chest)}` : ez(gF.chest)})`],
     ['Finished waist', `${f((gF.waist.g + gB.waist.g) / 2)} (body ${f(M.waist)})`],
     ['Finished hem girth', `${f((gF.hip.g + gB.hip.g) / 2)} (body ${f(M.hip)})`],
-    ['Back length (CB, with drop tail)', f(len(back, 'cb'))],
+    ['Back length (CB, with drop tail)', f(len(blk.back, 'cb'))],
     ['Armhole depth', f(blk.armholeDepth)]
   );
   if (loftF || loftB) out.specs.push(['Loft ease', `front +${f(2 * Math.PI * loftF)}, back +${f(2 * Math.PI * loftB)} girth (2π × layer thickness)`]);
@@ -268,11 +363,23 @@ BD.apparel.buildTop = function (a, cfg) {
   out.handles = blk.handles.concat(sl ? sl.handles : []);
   const kindOf = (g) => F.governing(a, g).kind;
   const vent = (g) => F.stack(a, g).every((l) => F.get(a, l.fabric).permeability === 'high');
+  // Area between a panel seam and the block's side seam (for tinting flats).
+  const region = (blockShape, part) => {
+    if (!part) return null;
+    let pan = G.tagPath(part.shape, 'panel'), side = G.tagPath(blockShape, 'side');
+    if (pan[0].y > pan[pan.length - 1].y) pan = G.reversed(pan);
+    return pan.concat(G.reversed(side));
+  };
+  const seamsOf = (role, tags) => parts.filter((p) => p.role === role).flatMap((p) => tags.map((tg) => G.tagPath(p.shape, tg)).filter((q) => q.length > 1));
   out.mockup = {
     type: 'flat', front: blk.front, back: blk.back, zip: a.zip, halfZip: a.halfZipLength, collarHeight: a.collarHeight || 0,
     sleeves: !sleeveless, sleeveLength: sl ? sl.length : 0, sleeveHemFlat: sl ? sl.hemWidth / 2 : 0, sleeveAngle: long ? 28 : 50,
     raglan: rg ? { front: rg.ragF, back: rg.ragB, armFront: G.tagPath(rg.front, 'armhole'), armBack: G.tagPath(rg.back, 'armhole') } : null,
     pockets: pk ? { top: pk.topPath, marks: pk.marks } : null,
+    styleFront: seamsOf('front', ['princess', 'block', 'panel']), styleBack: seamsOf('back', ['princess', 'block', 'panel']),
+    sideRegionFront: a.sidePanels ? region(blk.front, parts.find((p) => p.role === 'front' && p.shape.tags.includes('panel'))) : null,
+    sideRegionBack: a.sidePanels ? region(blk.back, parts.find((p) => p.role === 'back' && p.shape.tags.includes('panel'))) : null,
+    kindSide: kindOf('side'),
     kind: fabF.kind, kindFront: kindOf('front'), kindBack: kindOf('back'), kindSleeve: kindOf('sleeve'), kindCollar: kindOf('collar'),
     ventFront: vent('front'), ventBack: vent('back')
   };
@@ -285,7 +392,7 @@ BD.apparel.applyLayers = function (out, a) {
   const F = BD.apparel.fabrics, G = BD.geom;
   const extra = [];
   out.pieces.forEach((pc) => {
-    if (!pc.group) return;
+    if (!pc.group || /^block/.test(pc.group)) return;      // colour blocks carry their own fabric
     const stack = F.stack(a, pc.group);
     pc.material = stack[0].fabric;
     pc.layers = stack;

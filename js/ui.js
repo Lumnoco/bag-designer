@@ -67,7 +67,7 @@ BD.ui = (function () {
   function layersHTML(p) {
     const F = BD.apparel.fabrics, a = p.ap;
     const fabOpts = F.list(a).map((fb) => [fb.id, fb.name]);
-    const groups = F.GROUPS.filter(([g]) => !(g === 'sleeve' && a.garment === 'vest') && !(g === 'pockets' && !(a.pockets > 0)) && !(g === 'collar' && !(a.collarHeight > 0)));
+    const groups = F.GROUPS.filter(([g]) => !(g === 'sleeve' && a.garment === 'vest') && !(g === 'pockets' && !(a.pockets > 0)) && !(g === 'collar' && !(a.collarHeight > 0)) && !(g === 'side' && !a.sidePanels));
     const blocks = groups.map(([g, label]) => {
       const custom = a.panels && a.panels[g] && a.panels[g].length;
       const stack = F.stack(a, g);
@@ -83,6 +83,22 @@ BD.ui = (function () {
     }).join('');
     return blocks + (Object.values(a.panels || {}).some((s) => s && s.some((l) => l.attach === 'bagged'))
       ? input('ap.turnOfCloth', 'len', lenVal(a.turnOfCloth, p), 'Turn of cloth (bagged layers)' + unitTag(p)) : '');
+  }
+
+  // Colour-block splits (apparel).
+  function blocksHTML(p) {
+    const F = BD.apparel.fabrics, a = p.ap;
+    const fabOpts = F.list(a).map((fb) => [fb.id, fb.name]);
+    const pieces = [['front', 'Front'], ['back', 'Back']].concat(a.garment === 'vest' ? [] : [['sleeve', 'Sleeves']]);
+    const items = (a.blocks || []).map((bk, i) => `<div class="pocket">
+      <div class="head"><span>Block ${i + 1}</span><button type="button" class="linkbtn del" data-act="delBlock" data-i="${i}">Remove</button></div>
+      ${select(`ap.blocks.${i}.piece`, bk.piece, 'Split', pieces)}
+      ${input(`ap.blocks.${i}.depth`, 'len', lenVal(bk.depth, p), 'Line below top' + unitTag(p))}
+      ${input(`ap.blocks.${i}.curve`, 'lenSigned', lenVal(bk.curve || 0, p), 'Curve (dip at centre)' + unitTag(p))}
+      ${select(`ap.blocks.${i}.fabric`, bk.fabric, 'Upper section fabric', fabOpts)}
+    </div>`).join('');
+    return items + '<button type="button" class="linkbtn" data-act="addBlock">+ Add colour block</button>' +
+      '<div class="row"><span class="help">Splits the piece with a horizontal style line; the upper section is cut from its own fabric.</span></div>';
   }
 
   // Editable fabric library (apparel), embedded in the design.
@@ -135,6 +151,7 @@ BD.ui = (function () {
         : sec.custom === 'profile' ? profileHTML(p)
           : sec.custom === 'layers' ? layersHTML(p)
             : sec.custom === 'fabrics' ? fabricsHTML(p)
+              : sec.custom === 'blocks' ? blocksHTML(p)
           : sec.fields.filter((fd) => shown(fd, p)).map((fd) => field(fd, p)).join('');
       return `<details class="sec" data-sec="${esc(sec.title)}"${closed[sec.title] ? '' : ' open'}><summary>${esc(sec.title)}</summary><div class="fields">${inner}</div></details>`;
     }).join('');
@@ -213,6 +230,8 @@ BD.ui = (function () {
         if (act === 'addFabric') p.ap.fabricLibrary.push({ id: 'f' + Date.now().toString(36), name: 'New fabric', kind: 'knit', stretchH: 40, stretchV: 30, thickness: 0.5, permeability: 'med', width: 1500 });
         else p.ap.fabricLibrary.splice(+b.dataset.i, 1);
       } else if (act === 'saveFabrics') { h.fabrics.saveDefault(p.ap.fabricLibrary); return; }
+      else if (act === 'addBlock') { p.ap.blocks = (p.ap.blocks || []).concat([{ piece: 'front', depth: 160, curve: 0, fabric: p.ap.mainFabric }]); }
+      else if (act === 'delBlock') { p.ap.blocks.splice(+b.dataset.i, 1); }
       else if (act === 'updateProfile') h.profiles.update();
       else if (act === 'deleteProfile') { if (!confirm('Delete this saved profile? Designs that embed it keep their copy.')) return; h.profiles.remove(); }
       h.changed(true);

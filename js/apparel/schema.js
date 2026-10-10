@@ -17,6 +17,7 @@ window.BD = window.BD || {};
     panels: {}, turnOfCloth: 2, fabricLibrary: JSON.parse(JSON.stringify(A.fabrics.LIBRARY)),
     cutIn: 15, armholeDrop: 15, armholeFinish: 'bound', neckFinish: 'bound', bindWidth: 10, bindReduction: 8,
     zipTwoWay: false, stormFlap: false, stormFlapWidth: 30, zipGarage: false,
+    sidePanels: false, sidePanelFront: 40, sidePanelBack: 40, princessFront: 'none', princessBack: 'none', blocks: [],
     profile: A.measure.blank('mens'), profileId: '',
     handles: {}
   };
@@ -83,6 +84,14 @@ window.BD = window.BD || {};
       { key: 'ap.longSleeveExtra', label: 'Extra reach length', type: 'len', show: (p) => ap(p).sleeveLength === 'long' },
       { key: 'ap.sleeveHemAllow', label: 'Sleeve hem allowance', type: 'len' }
     ] },
+    { title: 'Style lines', cat: 'apparel', fields: [
+      { key: 'ap.sidePanels', label: 'Under-arm side panels', type: 'bool' },
+      { key: 'ap.sidePanelFront', label: 'Side panel width (front)', type: 'len', show: (p) => ap(p).sidePanels },
+      { key: 'ap.sidePanelBack', label: 'Side panel width (back)', type: 'len', show: (p) => ap(p).sidePanels },
+      { key: 'ap.princessFront', label: 'Front princess seam', type: 'select', options: [['none', 'None'], ['armhole', 'From armhole'], ['shoulder', 'From shoulder']] },
+      { key: 'ap.princessBack', label: 'Back princess seam', type: 'select', options: [['none', 'None'], ['armhole', 'From armhole'], ['shoulder', 'From shoulder']] }
+    ] },
+    { title: 'Colour blocks', cat: 'apparel', custom: 'blocks' },
     { title: 'Seams', cat: 'apparel', fields: [
       { key: 'ap.sa', label: 'Seam allowance', type: 'len', help: 'Overlock ~6 mm; flatlock 0–3 mm' }
     ] },

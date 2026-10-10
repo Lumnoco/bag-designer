@@ -23,7 +23,7 @@ BD.apparel.fabrics = (function () {
 
   // ---- Layer stacks ----
   // a.panels[group] = [{ fabric: id, attach: 'flat' | 'bagged' }, ...] (face first).
-  const GROUPS = [['front', 'Front'], ['back', 'Back'], ['sleeve', 'Sleeves'], ['collar', 'Collar'], ['pockets', 'Rear pockets'], ['trim', 'Bands, binding & flaps']];
+  const GROUPS = [['front', 'Front'], ['back', 'Back'], ['side', 'Side panels'], ['sleeve', 'Sleeves'], ['collar', 'Collar'], ['pockets', 'Rear pockets'], ['trim', 'Bands, binding & flaps']];
 
   function stack(a, group) {
     const s = (a.panels || {})[group];

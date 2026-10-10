@@ -76,6 +76,7 @@ BD.parts = (function () {
       const c = Object.assign({}, m);
       if ('x' in c) { c.x += tx; c.y += ty; }
       if ('x1' in c) { c.x1 += tx; c.y1 += ty; c.x2 += tx; c.y2 += ty; }
+      if (c.pts) c.pts = c.pts.map((q) => ({ x: q.x + tx, y: q.y + ty }));
       return c;
     });
     const fb = G.bbox(shape.pts);
