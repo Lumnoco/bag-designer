@@ -292,16 +292,22 @@ BD.apparel.buildTop = function (a, cfg) {
   // ---- Hem / cuff / armhole / neck finishes ----
   const reduce = (L, pct) => L * (1 - (pct || 0) / 100);
   // Double-fold: cut 4× the finished width, both edges turned under.
-  // Single-layer (knits that don't fray, e.g. high-loft): cut 3×; sew W from
-  // the edge, wrap to the inside and stitch in the ditch, raw edge left flat.
-  const binding = (id, name, L, qty) => {
-    const single = a.bindStyle === 'single', W = a.bindWidth;
-    const cutW = (single ? 3 : 4) * W, bl = reduce(L, a.bindReduction) + 20;
-    const marks = single
-      ? [{ type: 'line', x1: 0, y1: W, x2: bl, y2: W, style: 'fold', label: 'stitch line' }, { type: 'line', x1: 0, y1: 2 * W, x2: bl, y2: 2 * W, style: 'fold', label: 'fold over edge' }]
-      : [1, 2, 3].map((k) => ({ type: 'line', x1: 0, y1: cutW * k / 4, x2: bl, y2: cutW * k / 4, style: 'fold', label: k === 2 ? 'fold' : '' }));
+  // Single-layer (knits that don't fray, e.g. high-loft): sew W from the
+  // edge, wrap to the inside, stitch in the ditch, trim the inside after.
+  // Both add the turn of cloth around the edge: the bound edge's loft plus
+  // the binding's own thickness (twice for double-fold).
+  const bodiceLoft = Math.max(loftF, loftB, a.sidePanels ? F.loft(a, 'side') : 0);
+  const binding = (id, name, L, qty, edgeLoft) => {
+    const single = a.bindStyle === 'single', W = a.bindWidth, tb = F.loft(a, 'trim');
+    const turn = (edgeLoft == null ? bodiceLoft : edgeLoft) + tb * (single ? 1 : 2);
+    const extra = single ? 6 : 0;                                // inside overhang, trimmed after stitching
+    const cutW = (single ? 3 : 4) * W + turn + extra, bl = reduce(L, a.bindReduction) + 20;
+    const ln = (y, label) => ({ type: 'line', x1: 0, y1: y, x2: bl, y2: y, style: 'fold', label });
+    const marks = single ? [ln(W, 'stitch line'), ln(2 * W + turn / 2, 'fold over edge')]
+      : [ln(W, ''), ln(2 * W + turn / 2, 'fold'), ln(3 * W + turn, '')];
     add({ id, group: 'trim', name, qty, isRect: true, shape: G.rect(bl, cutW, 0, 0, 0, 0), marks,
-      note: `${single ? `Single-layer binding: sew ${f(W)} from the edge, wrap to the inside, stitch in the ditch; raw edge stays flat inside` : 'Double-fold binding'}, ${f(W)} finished; ${a.bindReduction}% shorter than the edge (${f(L)}) + 20 mm overlap.` });
+      note: `${single ? `Single-layer binding: sew ${f(W)} from the edge, wrap to the inside, stitch in the ditch, trim the inside close to the stitching` : 'Double-fold binding'}, ${f(W)} finished` +
+        `${turn >= 1 ? ` (cut includes ${f(turn)} to wrap the fabric thickness)` : ''}; ${a.bindReduction}% shorter than the edge (${f(L)}) + 20 mm overlap.` });
   };
   if (a.hemFinish === 'elastic') out.hardware.push({ item: 'Silicone gripper elastic — hem', qty: 1, length: reduce(hemCirc, a.gripperReduction) + 20, note: `Hem ${f(hemCirc)} − ${a.gripperReduction}% + 20 mm overlap` });
   if (a.hemFinish === 'band') {
@@ -317,7 +323,7 @@ BD.apparel.buildTop = function (a, cfg) {
       const bd = A.style.band(reduce(sleeveHem, a.gripperReduction), a.bandHeight, a.sa, a.sa, false, 'Sleeve band');
       add({ id: 'sleeveband', group: 'trim', name: 'Sleeve band', qty: 2, shape: bd.shape, marks: bd.marks, isRect: true, note: 'Join into a ring, fold double, stretch to fit the sleeve hem.' });
     }
-    if (a.sleeveHemFinish === 'bound') binding('sleevebind', 'Sleeve hem binding', sleeveHem, 2);
+    if (a.sleeveHemFinish === 'bound') binding('sleevebind', 'Sleeve hem binding', sleeveHem, 2, loftS);
   }
   if (sleeveless) {
     if (a.armholeFinish === 'bound') binding('armbind', 'Armhole binding', armTotal, 2);
@@ -384,7 +390,7 @@ BD.apparel.buildTop = function (a, cfg) {
     out.hardware.unshift(...A.style.frontZip(a, zl, a.zip));
   }
   const groupsUsed = ['front', 'back'].concat(sleeveless ? [] : ['sleeve']);
-  if (groupsUsed.some((g) => F.stack(a, g).some((l) => F.get(a, l.fabric).kind === 'high-loft')) && a.sa > 6) {
+  if (groupsUsed.some((g) => F.stack(a, g).some((l) => F.get(a, l.fabric).kind === 'high-loft')) && a.sa > 6.5) {
     out.warnings.push(`High-loft layers: ${f(a.sa)} seam allowances get bulky — flatlock or bind those seams, or reduce the allowance.`);
   }
 
