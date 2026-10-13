@@ -1,0 +1,7 @@
+# Deploy only the app itself. Everything at the root is excluded except
+# the page, styles and scripts, so examples (personal measurements), tests,
+# docs and anything added later stay off the public site.
+/*
+!/index.html
+!/css
+!/js
