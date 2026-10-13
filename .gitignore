@@ -8,3 +8,5 @@
 .vscode/
 .idea/
 .claude/settings.local.json
+.vercel
+.env*
