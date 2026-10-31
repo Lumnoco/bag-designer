@@ -196,7 +196,8 @@ p.note { margin: 0; color: var(--ink-2); font-size: 12px; }
 .tab[hidden] { display: none; }
 #tab-pattern { overflow: hidden; }
 #tab-pattern > .toolbar, #tab-pattern > .editbar, #tab-fabric > .layoutbar { flex: none; }
-.stage { flex: 1; min-height: 0; position: relative; }
+.stage { flex: 1; min-height: 0; display: flex; gap: 10px; }
+.canvas-wrap { flex: 1; min-width: 0; position: relative; }
 .preview { position: absolute; bottom: 12px; right: 22px; width: 180px; height: 140px; display: flex; align-items: center; justify-content: center; padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 14px var(--shadow); pointer-events: none; }
 .preview[hidden] { display: none; }
 .preview svg { width: 100%; height: 100%; }
@@ -226,7 +227,10 @@ svg text.mark { fill: var(--ink-2); }
 .fold { stroke: var(--fold); stroke-width: .4; stroke-dasharray: 4 1 1 1; fill: none; }
 .place { stroke: var(--place); stroke-width: .45; stroke-dasharray: 1 1; fill: none; }
 .grain { stroke: var(--ink-2); stroke-width: .45; fill: none; }
+.piece { cursor: pointer; }
 .piece:hover .cut { stroke-width: 1.2; }
+.piece:focus { outline: none; }
+.piece:focus-visible .cut { stroke: var(--accent); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .scalebar polyline { stroke: var(--ink); stroke-width: .6; fill: none; }
 .scalebar text { fill: var(--ink-2); }
 svg.fabric { width: 100%; height: auto; display: block; }
@@ -283,7 +287,8 @@ h3 { margin: 6px 0 8px; font-size: 15px; }
   .main { display: block; padding: 16px; }
   .tab { display: block; }
   .tab[hidden] { display: none; }
-  .stage { height: 70vh; }
+  .stage { flex-direction: column; }
+  .canvas-wrap { flex: none; height: 70vh; }
 }
 
 /* Apparel */
@@ -318,8 +323,10 @@ h3 { margin: 6px 0 8px; font-size: 15px; }
 .calrep .bad { color: var(--bad); }
 
 /* Curve handles */
-.piece.editable { cursor: pointer; }
-.piece.sel .cut { stroke-width: 1.1; }
+.piece.sel .cut { stroke: var(--accent); stroke-width: 2.5px; vector-effect: non-scaling-stroke; }
+.pattern:has(.piece.sel) .piece:not(.sel) { opacity: .55; }
+.canvas-tip { position: absolute; left: 10px; bottom: 10px; margin: 0; padding: 3px 9px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); color: var(--ink-2); font-size: 12px; pointer-events: none; }
+.stage:has(.inspector:not([hidden])) .canvas-tip { display: none; }
 .h-stem { stroke: var(--accent); stroke-width: 1px; opacity: .75; }
 .h-pt { fill: var(--panel); stroke: var(--accent); stroke-width: 1.6px; vector-effect: non-scaling-stroke; cursor: grab; touch-action: none; }
 .h-pt.edited { fill: var(--accent); stroke: var(--accent); }
@@ -336,6 +343,46 @@ h3 { margin: 6px 0 8px; font-size: 15px; }
 .chip.ok b { color: var(--shell-stroke); }
 .chip.bad { border-color: var(--bad); color: var(--bad); }
 .btn:disabled { opacity: .45; cursor: default; }
+
+/* Piece inspector, beside the canvas */
+.inspector { flex: none; width: 272px; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.inspector[hidden] { display: none; }
+.in-head { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+.in-head span { font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.in-head h2 { margin: 2px 0 0; font-size: 16px; line-height: 1.25; }
+.in-head h2:focus { outline: none; }
+.in-head h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.in-head .btn { font-size: 16px; line-height: 1; padding: 4px 9px; }
+.in-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 12px; margin: 0; font-size: 13px; }
+.in-facts dt { color: var(--ink-2); }
+.in-facts dd { margin: 0; display: grid; gap: 1px; font-variant-numeric: tabular-nums; }
+.in-sub { margin: 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.in-by { display: grid; gap: 10px; margin-top: -4px; }
+.in-step { display: grid; gap: 2px; }
+.in-stepname { border: 0; background: none; padding: 2px 0; display: flex; align-items: center; gap: 7px; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left; }
+.in-stepname i { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--ink-2); display: grid; place-items: center; font: 600 10px/1 var(--font); font-style: normal; color: var(--ink-2); flex: none; }
+.in-stepname:hover { color: var(--accent); }
+.in-fields { margin: 0 0 0 25px; display: flex; flex-wrap: wrap; gap: 0 12px; }
+.in-fields .linkbtn { font-weight: 500; font-size: 13px; }
+.in-fields .linkbtn:hover { text-decoration: underline; text-underline-offset: 2px; }
+.fld.flash, .row.flash { animation: flash 1.6s ease-out; border-radius: 6px; }
+@keyframes flash { from { background: var(--accent-soft); box-shadow: 0 0 0 4px var(--accent-soft); } to { background: transparent; box-shadow: 0 0 0 4px transparent; } }
+@media (prefers-reduced-motion: reduce) { .fld.flash, .row.flash { animation: none; } }
+.in-facts .nw { white-space: nowrap; }
+/* Medium windows: a narrower panel with labels over values, and the 3D preview steps aside */
+@media (max-width: 1180px) {
+  .inspector { width: 236px; }
+  .in-facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .in-facts dt { font-size: 12px; margin-top: 6px; }
+  .in-facts dt:first-child { margin-top: 0; }
+  .stage:has(.inspector:not([hidden])) .preview { display: none; }
+}
+/* Narrow windows: the panel runs full width under the canvas */
+@media (max-width: 860px) {
+  .inspector { width: auto; overflow: visible; }
+  .in-facts { grid-template-columns: max-content minmax(0, 1fr); gap: 5px 12px; }
+  .in-facts dt, .in-facts dt:first-child { font-size: 13px; margin-top: 0; }
+}
 
 /* Projector mode */
 .projector { position: fixed; inset: 0; z-index: 100; background: #000; --pj-ink: #ffffff; --pj-dim: #9aa5ad; --pj-mark: #6cc8ff; --pj-grid: #2a2f33; }

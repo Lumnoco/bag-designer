@@ -165,7 +165,7 @@ BD.render = (function () {
       let { x, y } = layout.at[key.get(pc)];
       if (view.pin && view.pin.id === pc.id) { x = view.pin.x - pc.tx; y = view.pin.y - pc.ty; }
       const sel = view.selected === pc.id;
-      return `<g class="piece${sel ? ' sel' : ''}${pc.handles && pc.handles.length ? ' editable' : ''}" data-id="${esc(pc.id)}" data-ox="${(x + pc.tx).toFixed(3)}" data-oy="${(y + pc.ty).toFixed(3)}" transform="translate(${x},${y})"><title>${esc(pc.name)}${pc.note ? ' — ' + esc(pc.note) : ''}</title>${toSVG(prims(pc, unit, denom, labels))}${sel ? handlesSVG(pc) : ''}</g>`;
+      return `<g class="piece${sel ? ' sel' : ''}${pc.handles && pc.handles.length ? ' editable' : ''}" tabindex="0" role="button" aria-label="${esc(pc.name)}"${sel ? ' aria-pressed="true"' : ''} data-id="${esc(pc.id)}" data-ox="${(x + pc.tx).toFixed(3)}" data-oy="${(y + pc.ty).toFixed(3)}" transform="translate(${x},${y})"><title>${esc(pc.name)}${pc.note ? ' — ' + esc(pc.note) : ''}</title>${toSVG(prims(pc, unit, denom, labels))}${sel ? handlesSVG(pc) : ''}</g>`;
     }).join('');
     const size = zoom ? `width="${(W * zoom).toFixed(0)}" style="max-width:none;display:block"` : 'width="100%" style="display:block"';
     return `<svg class="pattern" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" ${size}>${scaleBar(20, 22, unit)}${body}</svg>`;

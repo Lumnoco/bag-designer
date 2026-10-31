@@ -2,7 +2,7 @@
 // Field keys are dotted paths into the state (e.g. "ap.profile.m.chest").
 // The step rail lists the family's schema groups; the sidebar shows the open
 // step's sections. Sections placed elsewhere render into a sheet, the Make
-// panel or the Fabric layout tab.
+// panel or the Fabric layout tab. The piece inspector renders beside the canvas.
 window.BD = window.BD || {};
 
 BD.ui = (function () {
@@ -281,7 +281,7 @@ BD.ui = (function () {
     const a = document.activeElement;
     const mine = a && el.contains(a) && a.dataset ? a : null;
     const sel = mine && mine.dataset.key ? `[data-key="${mine.dataset.key}"]${mine.type === 'radio' ? ':checked' : ''}`
-      : mine && mine.dataset.group ? `[data-group="${mine.dataset.group}"]` : null;
+      : mine && mine.dataset.group ? `[data-group="${mine.dataset.group}"]` : mine && mine.dataset.jump ? `[data-jump="${mine.dataset.jump}"]` : null;
     const scroll = el.scrollTop;
     el.innerHTML = html;
     el.scrollTop = scroll;
@@ -329,6 +329,50 @@ BD.ui = (function () {
       : '<button type="button" class="btn sm primary" data-make>Next: Make →</button>';
     paint(el, `<header class="stephead"><span>Step ${i + 1} of ${list.length}</span><h2 tabindex="-1">${esc(s.title)}</h2></header>` +
       `${secs}${links ? `<div class="sheetlinks">${links}</div>` : ''}<div class="stepnav">${nav}</div>`);
+  }
+
+  // Open a step without a click on the rail (the piece inspector's links).
+  function showStep(p, id) { activeGroup[stepKey(p)] = id; }
+
+  // Piece inspector: info from BD.inspect.facts; shapers = the fields that
+  // shape the piece (BD.inspect.fields entries), or null while they're worked out.
+  const short = (label) => label.replace(/ \([^)]*\)$/, '');
+  function inspector(el, info, shapers, p) {
+    const f = (mm) => U.fmt(mm, p.units, { denom: p.denom });
+    const nw = (t) => `<span class="nw">${esc(t)}</span>`;
+    const size = (w, h) => `${nw(f(w))} × ${nw(f(h))}`;
+    // Allowances that print the same at this precision read as one.
+    const sas = [];
+    info.sa.forEach((x) => {
+      const t = x.mm > 0 ? f(x.mm) : 'None', same = sas.find((y) => y.t === t);
+      if (!same) sas.push({ t, where: x.where });
+      else if (same.where) same.where += ', ' + x.where;
+    });
+    if (sas.length === 1) sas[0].where = 'all round';
+    else if (sas[0].t === 'None') sas[0].where = 'most edges';
+    const sa = sas.map((x) => `<span>${esc(x.t)}${x.where ? (x.t === 'None' ? (x.where === 'most edges' ? ' on ' : ' at ') : ' ') + esc(x.where) : ''}</span>`).join('');
+    const rows = [['Cut', esc(`${info.cut} · ${info.fabric}`)], ['Cut size', size(info.cutW, info.cutH)],
+      ['Finished', size(info.finW, info.finH) + (info.rect ? '' : ' · shaped')], ['Grain', esc(info.grain)]];
+    if (info.curves) rows.push(['Curves', esc(`${info.curves.count} handles, ${info.curves.edited ? info.curves.edited + ' edited' : 'none edited'}`)]);
+    const facts = rows.map(([k, v]) => `<dt>${k}</dt><dd><span>${v}</span></dd>`).join('') + `<dt>Seam allowance</dt><dd>${sa}</dd>`;
+    let by;
+    if (!shapers) by = '<p class="note in-wait">Checking which settings shape this piece…</p>';
+    else if (!shapers.length) by = '<p class="note">No design setting changes this piece.</p>';
+    else {
+      // Labels lose their hints in brackets unless that would make two read the same.
+      const n = {};
+      shapers.forEach((fd) => { n[short(fd.label)] = (n[short(fd.label)] || 0) + 1; });
+      const name = (fd) => (n[short(fd.label)] > 1 ? fd.label : short(fd.label));
+      by = steps(p).map((s, i) => {
+        const mine = shapers.filter((fd) => fd.step === s.id);
+        return mine.length ? `<div class="in-step"><button type="button" class="in-stepname" data-group="${s.id}" title="Open the ${esc(s.title)} step"><i aria-hidden="true">${i + 1}</i>${esc(s.label)}</button>` +
+          `<p class="in-fields">${mine.map((fd) => `<button type="button" class="linkbtn" data-jump="${esc(fd.key)}" title="${esc(fd.label)}">${esc(name(fd))}</button>`).join('')}</p></div>` : '';
+      }).join('');
+    }
+    paint(el, `<header class="in-head"><div><span>Piece</span><h2 tabindex="-1">${esc(info.name)}</h2></div>` +
+      '<button type="button" class="btn ghost sm" data-iclose aria-label="Close piece details" title="Close (Esc)">×</button></header>' +
+      `<dl class="in-facts">${facts}</dl>${info.note ? `<p class="note">${esc(info.note)}</p>` : ''}` +
+      `<h3 class="in-sub">Shaped by</h3><div class="in-by">${by}</div>`);
   }
 
   // Fields of every section placed at `place` ('make', 'layout'), without headers.
@@ -475,5 +519,5 @@ BD.ui = (function () {
   const withUnits = (fn) => (...args) => { unitNow = args[args.length - 1].units; return fn(...args); };
   const editors = { person: withUnits(personHTML), fabrics: withUnits(fabricCards), fit: withUnits(fitFields), fitView, fabricNote: FABRIC_NOTE };
 
-  return { render, renderRail, renderPlace, renderSheet, bind, bindFields, paint, editors, sharedNote, usedBy, getVal, setVal };
+  return { render, renderRail, renderPlace, renderSheet, inspector, showStep, bind, bindFields, paint, editors, sharedNote, usedBy, getVal, setVal };
 })();

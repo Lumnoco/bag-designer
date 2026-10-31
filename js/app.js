@@ -1,4 +1,4 @@
-// App glue: views (Home, Library pages, a design), autosave, output panels, the Make panel, header actions.
+// App glue: views (Home, Library pages, a design), autosave, output panels, the piece inspector, the Make panel, header actions.
 // Routes: #/ (Home), #/people, #/fabrics, #/fits, #/design/<id>.
 (function () {
   const S = BD.schema, U = BD.units, R = BD.render, ST = BD.store;
@@ -151,13 +151,82 @@
 
   function renderPattern() {
     if (!result || result.error) return;
+    const pieces = BD.output.pieces(result, st()), id = BD.handles.selectedId();
+    // A selected piece the design no longer has (after a type change, say) closes the inspector.
+    if (id && !pieces.some((pc) => pc.id === id)) BD.handles.select(null, true);
     const v = BD.handles.view();
-    const shown = Object.assign({}, result, { pieces: BD.output.pieces(result, st()) });
-    $('pattern').innerHTML = R.patternView(shown, st().units, st().denom, zoom, v);
+    $('pattern').innerHTML = R.patternView(Object.assign({}, result, { pieces }), st().units, st().denom, zoom, v);
     // Fit fills the canvas from the top-left, leaving the preview's corner free.
     if (!zoom) $('pattern').querySelector('svg').setAttribute('preserveAspectRatio', 'xMinYMin meet');
     BD.handles.after(v);
+    renderInspector(pieces);
   }
+
+  // ---- Piece inspector: click a piece on the canvas; the background, Escape or × closes it ----
+  // Which settings shape each piece comes from BD.inspect.probe, run in slices
+  // once the design has settled and kept until it changes again.
+  let probe = null, probeKey = null, probeTimer = 0, shaped = null, viaKeys = false;
+  function renderInspector(pieces) {
+    const el = $('inspector'), id = BD.handles.selectedId();
+    const pc = id ? pieces.find((x) => x.id === id) : null;
+    const opening = el.hidden && !!pc;
+    el.hidden = !pc;
+    if (!pc) return;
+    const key = BD.inspect.stateKey(st());
+    if (key !== probeKey) {
+      probeKey = key; probe = null;
+      clearTimeout(probeTimer);
+      probeTimer = setTimeout(runProbe, shaped ? 300 : 0);   // edits settle first; a first look starts now
+    } else if (!probeTimer && !(probe && probe.done)) probeTimer = setTimeout(runProbe, 0);
+    const info = BD.inspect.facts(pc, result);
+    BD.ui.inspector(el, info, shaped ? shaped[info.source] || null : null, st());
+    // Stacked (narrow) layout: the panel opens below the canvas, so bring it into view.
+    if (opening && matchMedia('(max-width: 860px)').matches) el.scrollIntoView({ block: 'nearest' });
+    if (opening && viaKeys) el.querySelector('h2').focus({ preventScroll: true });
+    viaKeys = false;
+  }
+  function runProbe() {
+    probeTimer = 0;
+    if ($('inspector').hidden || tab !== 'pattern') return;   // carries on when the inspector shows again
+    if (!probe) probe = BD.inspect.probe(st());
+    const t = performance.now();
+    while (performance.now() - t < 15 && probe.step()) { /* one engine build per step */ }
+    if (!probe.done) { probeTimer = setTimeout(runProbe, 0); return; }
+    shaped = Object.fromEntries(Object.keys(probe.byPiece).map((id) => [id, probe.of(id)]));
+    renderPattern();
+  }
+  function closeInspector() {
+    const id = BD.handles.selectedId();
+    BD.handles.select(null);
+    const g = id && [...$('pattern').querySelectorAll('.piece')].find((x) => x.dataset.id === id);
+    if (g) g.focus();
+  }
+  // A setting in the inspector: open its step (and its sheet), then focus and flash the field.
+  function jump(key) {
+    const fd = BD.inspect.fields(st()).find((x) => x.key === key);
+    if (!fd) return;
+    BD.ui.showStep(st(), fd.step);
+    renderPanels();
+    if (fd.sheet) openSheet(fd.sheet);
+    const box = fd.sheet ? $('sheetBody') : $('sidebar');
+    const t = box.querySelector(`[data-key="${key}"]:checked`) || box.querySelector(`[data-key="${key}"]`);
+    if (!t) { $('sidebar').querySelector('.stephead h2').focus(); return; }
+    const sec = t.closest('details');
+    if (sec && !sec.open) sec.open = true;
+    t.focus({ preventScroll: true });
+    t.scrollIntoView({ block: 'center' });
+    const row = t.closest('.fld') || t.closest('.row');
+    if (row) { row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); }
+  }
+  $('inspector').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-jump], [data-group], [data-iclose]');
+    if (!b) return;
+    if (b.dataset.jump) { jump(b.dataset.jump); return; }
+    if (b.dataset.group) { BD.ui.showStep(st(), b.dataset.group); renderPanels(); $('sidebar').scrollTop = 0; $('sidebar').querySelector('.stephead h2').focus(); return; }
+    closeInspector();
+  });
+  // Enter or Space on a piece selects it (BD.handles); the inspector then takes focus.
+  $('pattern').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') viaKeys = true; });
 
   function table(head, rows) {
     return `<div class="tbl-wrap"><table class="tbl"><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
@@ -226,10 +295,12 @@
     if (open) { const first = m.querySelector('.mi'); if (first) first.focus(); }
   }));
   document.addEventListener('click', (e) => { if (!e.target.closest('.menu-wrap')) closeMenus(); });
+  // Escape closes an open menu, else the piece inspector (dialogs and the projector handle their own).
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     const open = document.querySelector('[data-menu][aria-expanded="true"]');
-    if (open) { closeMenus(); open.focus(); }
+    if (open) { closeMenus(); open.focus(); return; }
+    if (ST.current && BD.handles.selectedId() && !document.querySelector('dialog[open], .projector')) closeInspector();
   });
   document.querySelectorAll('.menu .mi').forEach((b) => b.addEventListener('click', () => closeMenus()));
 
@@ -329,6 +400,8 @@
     BD.state = ST.attach(ST.load(id));
     Object.assign(st(), { units: ST.settings.units, denom: ST.settings.denom });
     zoom = null;
+    BD.handles.select(null, true);
+    shaped = null; probeKey = null;
     document.body.dataset.view = 'design';
     if ($('sheet').open) $('sheet').close();
     renderPanels();

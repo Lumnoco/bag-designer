@@ -1,5 +1,6 @@
-// Curve handles in the pattern view: click a piece to show the Bézier
-// control points of its curves, drag one to reshape the curve. Edits are
+// Curve handles in the pattern view: click a piece to select it (the piece
+// inspector shows it) and, on a front, back or sleeve, to show the Bézier
+// control points of its curves; drag one to reshape the curve. Edits are
 // stored as offsets from the parametric position (state.ap.handles[id] =
 // {dx, dy}, drafting mm) so they survive measurement changes. The design
 // recomputes on every animation frame while dragging, so the seam checks
@@ -21,6 +22,13 @@ BD.handles = (function () {
 
   // View options for BD.render.patternView.
   function view() { return { selected: sel, keep: hold ? layout : null, pin: hold }; }
+  // The selected piece's id, and selecting one (null clears; quiet skips the re-render).
+  const selectedId = () => sel;
+  function select(id, quiet) {
+    if (id === sel) return;
+    sel = id; active = null; hold = null;
+    if (!quiet) o.render();
+  }
   // Something other than a handle changed the design: let the view re-pack.
   function release() { hold = null; }
 
@@ -66,7 +74,7 @@ BD.handles = (function () {
     const total = Object.keys(edits()).length;
     const resetAll = `<button type="button" class="btn ghost sm" data-hact="resetAll"${total ? '' : ' disabled'}>Reset all curve edits${total ? ` (${total})` : ''}</button>`;
     const pc = selected();
-    if (!pc) {
+    if (!pc || !(pc.handles || []).length) {
       el.innerHTML = `<div class="eb-row"><span class="eb-hint">Click a front, back or sleeve piece to edit its curves.</span>${total ? resetAll : ''}</div>`;
       return;
     }
@@ -121,16 +129,20 @@ BD.handles = (function () {
       if (drag) return;
       if (e.target.closest('.h-pt')) return;
       const g = e.target.closest('.piece');
-      const next = g && g.classList.contains('editable') ? g.dataset.id : null;
-      if (next === sel) return;
-      sel = next; active = null; hold = null;
-      o.render();
+      select(g ? g.dataset.id : null);
+    });
+    // Pieces take focus: Enter or Space selects one.
+    o.el.addEventListener('keydown', (e) => {
+      const g = (e.key === 'Enter' || e.key === ' ') && e.target.closest('.piece');
+      if (!g) return;
+      e.preventDefault();
+      select(g.dataset.id);
     });
     o.bar.addEventListener('click', (e) => {
       const b = e.target.closest('[data-hact]');
       if (!b) return;
       const act = b.dataset.hact;
-      if (act === 'done') { sel = null; active = null; hold = null; o.render(); return; }
+      if (act === 'done') { select(null); return; }
       if (act === 'resetAll') { if (!confirm('Reset every curve edit in this design?')) return; st().ap.handles = {}; }
       if (act === 'resetPiece') { const pc = selected(); (pc.handles || []).forEach((h) => delete edits()[h.id]); }
       o.recompute();
@@ -138,7 +150,6 @@ BD.handles = (function () {
     document.addEventListener('keydown', (e) => {
       if (!sel || !active || o.el.closest('[hidden]') || document.querySelector('.projector')) return;
       if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement && document.activeElement.tagName)) return;
-      if (e.key === 'Escape') { sel = null; active = null; hold = null; o.render(); return; }
       const step = e.shiftKey ? 5 : 1;
       const D = { ArrowLeft: { x: -step, y: 0 }, ArrowRight: { x: step, y: 0 }, ArrowUp: { x: 0, y: -step }, ArrowDown: { x: 0, y: step } }[e.key];
       const h = handleOf(active);
@@ -150,5 +161,5 @@ BD.handles = (function () {
     });
   }
 
-  return { attach, view, after, release };
+  return { attach, view, after, release, select, selectedId };
 })();

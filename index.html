@@ -80,8 +80,13 @@
         </div>
         <div class="editbar" id="editbar" hidden></div>
         <div class="stage">
-          <div class="canvas" id="pattern"></div>
-          <div class="preview" id="mockup" aria-label="Rough 3D mockup"></div>
+          <div class="canvas-wrap">
+            <div class="canvas" id="pattern"></div>
+            <div class="preview" id="mockup" aria-label="Rough 3D mockup"></div>
+            <p class="canvas-tip" aria-hidden="true">Click a piece for its details</p>
+          </div>
+          <!-- Piece inspector: the clicked piece and the settings that shape it. -->
+          <aside class="inspector" id="inspector" aria-label="Selected piece" hidden></aside>
         </div>
       </section>
       <section class="tab" id="tab-cutlist" hidden></section>
@@ -151,6 +156,7 @@
   <script src="js/render.js"></script>
   <script src="js/flats.js"></script>
   <script src="js/output.js"></script>
+  <script src="js/inspect.js"></script>
   <script src="js/pdfwriter.js"></script>
   <script src="js/pdfexport.js"></script>
   <script src="js/store.js"></script>
