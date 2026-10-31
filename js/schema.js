@@ -34,13 +34,14 @@ BD.schema = (function () {
   const fabricOptions = (p) => BD.apparel.fabrics.list(p.ap).map((fb) => [fb.id, `${fb.name}, ${BD.units.fmt(fb.width, p.units, { denom: p.denom })} wide`]);
   const fabricName = (p, id) => BD.apparel.fabrics.get(p.ap, id).name;
 
-  // Sidebar tabs per family: [id, tab label, full name]. Each sidebar section
-  // names its tab with `group`. Sections with `place` render elsewhere:
-  // 'sheet' opens from a link in its group, 'make' sits in the Make menu and
-  // 'layout' on the Fabric layout tab. `summary(p, f)` is the collapsed
-  // header text (f formats a length); without it the select values are used.
+  // Steps on the design rail, per family and in working order: [id, rail
+  // label, panel heading]. Each sidebar section names its step with `group`.
+  // Sections with `place` render elsewhere: 'sheet' opens from a link in its
+  // step, 'make' sits in the Make panel and 'layout' on the Fabric layout tab.
+  // `summary(p, f)` is the collapsed text, in the section header and on the
+  // rail (f formats a length); without it the select values are used.
   const GROUPS = {
-    bags: [['type', 'Type & size'], ['closure', 'Closure', 'Closure: zipper and top edge'], ['hardware', 'Hardware', 'Hardware & pockets'], ['seams', 'Seams & fabric']]
+    bags: [['type', 'Type', 'Bag type'], ['size', 'Size', 'Finished size'], ['closure', 'Closure', 'Zipper & top edge'], ['hardware', 'Hardware & pockets'], ['seams', 'Seams', 'Seams & fabric']]
   };
 
   const SECTIONS = [
@@ -58,7 +59,7 @@ BD.schema = (function () {
       { key: 'bodyPanels', label: 'Body panels', type: 'select', show: (p) => p.category !== 'apparel' && isRoll(p) && p.baseShape !== 'boxedCorners',
         options: [[1, '1 (one vertical seam)'], [2, '2 (two side seams)']], num: true }
     ] },
-    { title: 'Finished dimensions', cat: 'bags', group: 'type',
+    { title: 'Finished dimensions', cat: 'bags', group: 'size',
       summary: (p, f) => (isRoll(p) ? `${p.baseShape === 'round' ? f(p.baseDiameter) + ' round' : f(p.baseL) + ' × ' + f(p.baseWd)}, ${f(p.H)} high` : `${f(p.W)} × ${f(p.H)} × ${f(p.D)}`), fields: [
       { key: 'W', label: (p) => isPouch(p) ? 'Length (along zipper)' : 'Base width', type: 'len', show: (p) => !isRoll(p) },
       { key: 'D', label: 'Depth', type: 'len', show: (p) => !isRoll(p) },
@@ -111,7 +112,7 @@ BD.schema = (function () {
       { key: 'strapLength', label: 'Strap max length', type: 'len', show: (p) => p.strap }
     ] },
     { title: 'Pockets', cat: 'bags', group: 'hardware', custom: 'pockets',
-      summary: (p) => { const n = (p.pockets || []).length; return n ? `${n} pocket${n > 1 ? 's' : ''}` : 'None'; } },
+      summary: (p) => { const n = (p.pockets || []).length; return n ? `${n} pocket${n > 1 ? 's' : ''}` : 'No pockets'; } },
     // Shell and lining point at Library fabrics; their widths follow (BD.store.derive).
     { title: 'Fabric', cat: 'bags', group: 'seams',
       summary: (p) => fabricName(p, p.shellFabric) + (p.seamFinish === 'lined' ? `, ${fabricName(p, p.liningFabric)} lining` : ''), fields: [
@@ -124,7 +125,8 @@ BD.schema = (function () {
       { key: 'allowRotate', label: 'Pieces may rotate 90°', type: 'bool', cat: 'bags' }
     ] },
     { title: 'PDF settings', place: 'make', fields: [
-      { key: 'paper', label: 'Paper', type: 'select', options: [['letter', 'US Letter (tiled)'], ['a4', 'A4 (tiled)'], ['a0', 'A0 (copy shop)'], ['roll36', '36" plotter roll'], ['roll24', '24" plotter roll']],
+      { key: 'paper', label: 'Paper', type: 'select', chips: true,
+        options: [['letter', 'US Letter (tiled)', 'US Letter'], ['a4', 'A4 (tiled)', 'A4'], ['a0', 'A0 (copy shop)', 'A0'], ['roll36', '36" plotter roll', '36" roll'], ['roll24', '24" plotter roll', '24" roll']],
         help: (p) => (/^(a0|roll)/.test(p.paper) ? 'Large format prints the pattern only — use Spec sheet for the cut list and notes.' : '') },
       { key: 'rollLength', label: 'Longest roll page (0 = one page)', type: 'len', show: (p) => /^roll/.test(p.paper), help: 'Pages are cut to the pattern length, up to 5 m' },
       { key: 'printRects', label: 'Include plain rectangles in PDF', type: 'bool' },

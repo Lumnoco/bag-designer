@@ -31,12 +31,12 @@ window.BD = window.BD || {};
     .concat((ap(p).customFits || []).map((c) => [c.id, c.name + ' (custom)']));
   const fabricOptions = (p) => A.fabrics.list(ap(p)).map((fb) => [fb.id, fb.name]);
 
-  S.GROUPS.apparel = [['garment', 'Garment', 'Garment & body'], ['fit', 'Fit & fabric'], ['details', 'Details', 'Neck & zip, length & hem, pockets, armholes, binding, sleeves'], ['style', 'Style lines'], ['seams', 'Seams']];
+  S.GROUPS.apparel = [['garment', 'Garment'], ['body', 'Body'], ['fit', 'Fit & fabric'], ['details', 'Details'], ['style', 'Style lines'], ['seams', 'Seams']];
   const hemName = (v) => HEMS.find(([k]) => k === v)[1];
 
   S.SECTIONS.push(
-    { title: 'Body measurements', cat: 'apparel', group: 'garment', custom: 'profile' },
-    { title: 'Measurements', link: 'Edit measurements', cat: 'apparel', group: 'garment', place: 'sheet', custom: 'person' },
+    { title: 'Body measurements', cat: 'apparel', group: 'body', custom: 'profile' },
+    { title: 'Measurements', link: 'Edit measurements', cat: 'apparel', group: 'body', place: 'sheet', custom: 'person' },
     { title: 'Fit & fabric', cat: 'apparel', group: 'fit', fields: [
       { key: 'ap.fit', label: 'Fit', type: 'select', options: fitOptions, help: (p) => A.fit.preset(ap(p)).note },
       { key: 'ap.mainFabric', label: 'Main fabric', type: 'select', options: fabricOptions,
@@ -74,7 +74,7 @@ window.BD = window.BD || {};
       { key: 'ap.bandHeight', label: 'Band height (finished)', type: 'len', show: (p) => ap(p).hemFinish === 'band' || ap(p).sleeveHemFinish === 'band' }
     ] },
     { title: 'Rear pockets', cat: 'apparel', group: 'details', collapsed: true,
-      summary: (p, f) => (ap(p).pockets > 0 ? `${ap(p).pockets} pockets, ${f(ap(p).pocketHeight)} deep` : 'None'), fields: [
+      summary: (p, f) => (ap(p).pockets > 0 ? `${ap(p).pockets} pockets, ${f(ap(p).pocketHeight)} deep` : 'No rear pockets'), fields: [
       { key: 'ap.pockets', label: 'Pockets', type: 'select', num: true, options: [[0, 'None'], [2, '2'], [3, '3'], [4, '4']] },
       { key: 'ap.pocketHeight', label: 'Pocket depth', type: 'len', show: (p) => ap(p).pockets > 0 },
       { key: 'ap.pocketTopAllow', label: 'Top edge allowance', type: 'len', show: (p) => ap(p).pockets > 0, help: 'Fold-over for elastic; 0 if bound' },
@@ -103,7 +103,7 @@ window.BD = window.BD || {};
       { key: 'ap.sleeveHemAllow', label: 'Sleeve hem allowance', type: 'len' }
     ] },
     { title: 'Style lines', cat: 'apparel', group: 'style',
-      summary: (p) => [ap(p).sidePanels && 'Side panels', ap(p).princessFront !== 'none' && 'front princess', ap(p).princessBack !== 'none' && 'back princess'].filter(Boolean).join(', ') || 'None', fields: [
+      summary: (p) => [ap(p).sidePanels && 'Side panels', ap(p).princessFront !== 'none' && 'front princess', ap(p).princessBack !== 'none' && 'back princess'].filter(Boolean).join(', ') || 'No style lines', fields: [
       { key: 'ap.sidePanels', label: 'Under-arm side panels', type: 'bool' },
       { key: 'ap.sidePanelFront', label: 'Side panel width (front)', type: 'len', show: (p) => ap(p).sidePanels },
       { key: 'ap.sidePanelBack', label: 'Side panel width (back)', type: 'len', show: (p) => ap(p).sidePanels },
@@ -111,7 +111,7 @@ window.BD = window.BD || {};
       { key: 'ap.princessBack', label: 'Back princess seam', type: 'select', options: [['none', 'None'], ['armhole', 'From armhole'], ['shoulder', 'From shoulder']] }
     ] },
     { title: 'Colour blocks', cat: 'apparel', group: 'style', custom: 'blocks',
-      summary: (p) => { const n = (ap(p).blocks || []).length; return n ? `${n} block${n > 1 ? 's' : ''}` : 'None'; } },
+      summary: (p) => { const n = (ap(p).blocks || []).length; return n ? `${n} colour block${n > 1 ? 's' : ''}` : 'No colour blocks'; } },
     { title: 'Seams', cat: 'apparel', group: 'seams', summary: (p, f) => `${f(ap(p).sa)} SA`, fields: [
       { key: 'ap.sa', label: 'Seam allowance', type: 'len', help: 'Overlock ~6 mm; flatlock 0–3 mm' }
     ] }
