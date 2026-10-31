@@ -68,7 +68,7 @@
   function persist() { try { localStorage.setItem(KEY, JSON.stringify(BD.state)); } catch (e) { /* ignore */ } }
 
   BD.state = load();
-  let result = null, zoom = null, tab = 'pattern', sidebarTimer = null;
+  let result = null, zoom = null, tab = 'pattern', sidebarTimer = null, sheet = null;
   const st = () => BD.state;
   const f = (mm) => U.fmt(mm, st().units, { denom: st().denom });
   const fl = (mm) => U.fmtLong(mm, st().units, st().denom);
@@ -87,7 +87,7 @@
     if (rerenderSidebar) {
       clearTimeout(sidebarTimer);
       // Defer so focus has moved to the next field before we rebuild the form.
-      sidebarTimer = setTimeout(() => BD.ui.render($('sidebar'), st()), 0);
+      sidebarTimer = setTimeout(renderPanels, 0);
     }
     try { result = BD.engine.compute(st()); } catch (e) { console.error(e); result = { error: 'Could not build this design: ' + e.message }; }
     renderOutputs();
@@ -101,10 +101,24 @@
     persist();
   }
 
+  // ---- Form panels: sidebar, open sheet, Make menu settings, layout settings, header ----
+  function renderPanels() {
+    const p = st();
+    BD.ui.render($('sidebar'), p);
+    BD.ui.renderPlace($('makeFields'), 'make', p);
+    BD.ui.renderPlace($('layoutFields'), 'layout', p);
+    if (sheet && !BD.ui.renderSheet($('sheetBody'), sheet, p)) $('sheet').close();
+    document.querySelectorAll('[data-units]').forEach((b) => b.classList.toggle('on', b.dataset.units === p.units));
+    document.querySelectorAll('[data-cat]').forEach((b) => b.classList.toggle('on', b.dataset.cat === (p.category || 'bags')));
+    $('denom').value = String(p.denom);
+    $('denom').hidden = p.units !== 'in';
+    const paper = $('makeFields').querySelector('[data-key="paper"]');
+    $('pdfNote').textContent = '1:1 pattern on ' + (paper ? paper.selectedOptions[0].text : 'paper');
+  }
+
   // ---- Output panels ----
   function renderOutputs() {
     const p = st();
-    document.querySelectorAll('[data-units]').forEach((b) => b.classList.toggle('on', b.dataset.units === p.units));
     if (document.activeElement !== $('designName')) $('designName').value = p.name;
     if (result.error) {
       $('warnings').innerHTML = `<div class="warn">${esc(result.error)}</div>`;
@@ -123,8 +137,8 @@
     const cards = [];
     const total = r.pieces.reduce((t, x) => t + x.qty, 0);
     const failing = (r.checks || []).filter((c) => !c.ok).length;
-    cards.push(['Pattern pieces', `${r.pieces.length}`, `${total} to cut`]);
-    if (r.checks && r.checks.length) cards.push(['Seam checks', failing ? `${failing} to fix` : 'All match', `${r.checks.length} seams checked`]);
+    cards.push(['Pieces', `${r.pieces.length}, ${total} to cut`, `${r.pieces.length} pattern pieces, ${total} to cut`]);
+    if (r.checks && r.checks.length) cards.push(['Seam checks', failing ? `${failing} to fix` : 'all match', `${r.checks.length} seams checked`, failing ? 'bad' : 'ok']);
     const zips = r.hardware.filter((h) => /zipper\b/.test(h.item) && h.length);
     if (zips.length) cards.push([zips.some((h) => /coil/.test(h.item)) ? 'Zipper coil' : 'Zipper', fl(zips.reduce((t, h) => t + h.length * h.qty, 0)), zips.length > 1 ? `${zips.length} zippers` : zips[0].item.split(' — ')[0]]);
     if (r.binding) cards.push(['Binding tape', fl(r.binding), f(p.bindTape) + ' tape']);
@@ -132,9 +146,9 @@
     if (web.length) cards.push(['Webbing', fl(web.reduce((t, h) => t + h.length * h.qty, 0)), f(p.webWidth) + ' wide']);
     for (const k of Object.keys(r.layouts)) {
       const L = r.layouts[k];
-      cards.push([`${L.label} fabric`, U.fmtYardage(L.buy, p.units), `of ${f(L.width)} wide`]);
+      cards.push([`${L.label} fabric`, U.fmtYardage(L.buy, p.units), `${L.label} fabric: buy ${U.fmtYardage(L.buy, p.units)} of ${f(L.width)} wide`]);
     }
-    return cards.map(([k, v, s]) => `<div class="stat"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div><div class="s">${esc(s)}</div></div>`).join('');
+    return cards.map(([k, v, s, cls]) => `<span class="stat${cls ? ' ' + cls : ''}" title="${esc(s)}"><span class="k">${esc(k)}</span> <b class="v">${esc(v)}</b></span>`).join('');
   }
 
   function renderPattern() {
@@ -142,6 +156,8 @@
     const v = BD.handles.view();
     const shown = Object.assign({}, result, { pieces: BD.output.pieces(result, st()) });
     $('pattern').innerHTML = R.patternView(shown, st().units, st().denom, zoom, v);
+    // Fit fills the canvas from the top-left, leaving the preview's corner free.
+    if (!zoom) $('pattern').querySelector('svg').setAttribute('preserveAspectRatio', 'xMinYMin meet');
     BD.handles.after(v);
   }
 
@@ -171,14 +187,61 @@
     const block = (k, L) => `<div class="fabric-block"><h3>${esc(L.label)}: buy ${esc(U.fmtYardage(L.buy, p.units))}</h3>` +
       `<p class="note">Layout uses ${esc(f(L.length))}, plus ${p.waste}% extra. ${p.allowRotate ? 'Pieces rotated to save fabric.' : 'Pieces kept on grain (lengthwise).'}</p>` +
       R.fabricView(L, p.units, L.label) + '</div>';
-    $('tab-fabric').innerHTML = Object.keys(r.layouts).map((k) => block(k, r.layouts[k])).join('');
+    $('fabricView').innerHTML = Object.keys(r.layouts).map((k) => block(k, r.layouts[k])).join('');
   }
 
+  // ---- Sheets (fabric library, fit editor, calibration) ----
+  function openSheet(title) {
+    sheet = title;
+    $('sheetTitle').textContent = title;
+    $('sheetBody').scrollTop = 0;
+    renderPanels();
+    $('sheet').showModal();
+  }
+  $('sheet').addEventListener('close', () => { sheet = null; renderPanels(); });
+  $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet') || e.target.closest('[data-close]')) $('sheet').close(); });
+
+  // ---- Header menus: open below their button, close on outside click, Escape or a choice ----
+  function closeMenus(except) {
+    document.querySelectorAll('[data-menu]').forEach((b) => {
+      if (b.dataset.menu === except) return;
+      b.setAttribute('aria-expanded', 'false');
+      $(b.dataset.menu).hidden = true;
+    });
+  }
+  document.querySelectorAll('[data-menu]').forEach((b) => b.addEventListener('click', () => {
+    const m = $(b.dataset.menu), open = m.hidden;
+    closeMenus(b.dataset.menu);
+    m.hidden = !open;
+    b.setAttribute('aria-expanded', String(open));
+    if (open) { const first = m.querySelector('.mi'); if (first) first.focus(); }
+  }));
+  document.addEventListener('click', (e) => { if (!e.target.closest('.menu-wrap')) closeMenus(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const open = document.querySelector('[data-menu][aria-expanded="true"]');
+    if (open) { closeMenus(); open.focus(); }
+  });
+  document.querySelectorAll('.menu .mi').forEach((b) => b.addEventListener('click', () => closeMenus()));
+
   // ---- Events ----
-  BD.ui.bind($('sidebar'), { get: st, changed: update, style: changeStyle, profiles, fabrics, fits });
+  const formHandlers = { get: st, changed: update, style: changeStyle, sheet: openSheet, profiles, fabrics, fits };
+  ['sidebar', 'sheetBody', 'makeFields', 'layoutFields'].forEach((id) => BD.ui.bind($(id), formHandlers));
   BD.handles.attach({ el: $('pattern'), bar: $('editbar'), get: st, result: () => result, recompute, render: renderPattern, fmt: f });
 
   document.querySelectorAll('[data-units]').forEach((b) => b.addEventListener('click', () => { st().units = b.dataset.units; update(true); }));
+  $('denom').addEventListener('change', (e) => { st().denom = Number(e.target.value); update(true); });
+  document.querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => {
+    if ((st().category || 'bags') === b.dataset.cat) return;
+    st().category = b.dataset.cat;
+    zoom = null;
+    update(true);
+  }));
+  $('btnPreview').addEventListener('click', (e) => {
+    const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+    e.currentTarget.setAttribute('aria-pressed', String(on));
+    $('mockup').hidden = !on;
+  });
   $('designName').addEventListener('input', (e) => { st().name = e.target.value; persist(); });
 
   document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
@@ -192,8 +255,9 @@
     const svg = $('pattern').querySelector('svg');
     if (b.dataset.zoom === 'fit' || !svg) zoom = null;
     else {
-      const vbW = svg.viewBox.baseVal.width;
-      const cur = zoom || svg.getBoundingClientRect().width / vbW;
+      // Fit scales the whole pattern into the canvas, so read the scale it actually got.
+      const vb = svg.viewBox.baseVal, box = svg.getBoundingClientRect();
+      const cur = zoom || Math.min(box.width / vb.width, box.height / vb.height);
       zoom = Math.max(0.2, Math.min(8, cur * (b.dataset.zoom === '+' ? 1.4 : 1 / 1.4)));
     }
     renderPattern();
@@ -246,6 +310,6 @@
   });
   $('btnProjector').addEventListener('click', () => BD.projector.open({ get: st, result: () => result }));
 
-  BD.ui.render($('sidebar'), st());
+  renderPanels();
   update(false);
 })();

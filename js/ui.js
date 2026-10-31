@@ -1,15 +1,21 @@
 // Sidebar form: rendered from BD.schema, edits written back to BD.state.
 // Field keys are dotted paths into the state (e.g. "ap.profile.m.chest").
+// The sidebar shows one schema group (tab) at a time; sections placed
+// elsewhere render into the sheet, the Make menu or the Fabric layout tab.
 window.BD = window.BD || {};
 
 BD.ui = (function () {
   const U = BD.units;
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-  const closed = {};
+  const closed = {}, activeGroup = {};
   let handlers = null;
+  let unitNow = 'in';   // unit suffix for length fields; set at the start of each render
 
   const val = (fn, p) => typeof fn === 'function' ? fn(p) : fn;
-  const shown = (x, p) => (!x.cat || x.cat === (p.category || 'bags')) && (!x.show || x.show(p));
+  const cat = (p) => p.category || 'bags';
+  const shown = (x, p) => (!x.cat || x.cat === cat(p)) && (!x.show || x.show(p));
+  const placed = (place, p) => BD.schema.SECTIONS.filter((s) => (s.place || '') === place && shown(s, p));
+  const LEN = new Set(['len', 'lenSigned', 'lenOpt']);
   const lenVal = (mm, p) => U.fmt(mm, p.units, { suffix: false, denom: p.denom });
 
   function getVal(p, key) { return key.split('.').reduce((o, k) => (o == null ? undefined : o[k]), p); }
@@ -24,9 +30,15 @@ BD.ui = (function () {
   }
   const idOf = (key) => 'f-' + key.replace(/\./g, '-');
 
-  function input(key, type, value, label, extra, placeholder) {
+  // Length fields carry the unit as a suffix inside the box; `unit` adds one to other fields.
+  function box(key, type, value, attrs, unit) {
+    const u = unit || (LEN.has(type) ? unitNow : '');
+    const el = `<input type="text"${attrs} data-key="${key}" data-type="${type}" value="${esc(value)}" inputmode="decimal" autocomplete="off" spellcheck="false">`;
+    return u ? `<span class="inp">${el}<span class="unit" aria-hidden="true">${esc(u)}</span></span>` : el;
+  }
+  function input(key, type, value, label, extra, placeholder, unit) {
     return `<div class="row"><label for="${idOf(key)}">${esc(label)}</label>` +
-      `<input type="text" id="${idOf(key)}" data-key="${key}" data-type="${type}" value="${esc(value)}"${placeholder ? ` placeholder="${esc(placeholder)}"` : ''} inputmode="decimal" autocomplete="off" spellcheck="false"></div>${extra || ''}`;
+      box(key, type, value, ` id="${idOf(key)}"${placeholder ? ` placeholder="${esc(placeholder)}"` : ''}`, unit) + `</div>${extra || ''}`;
   }
 
   function select(key, value, label, options, num) {
@@ -34,21 +46,22 @@ BD.ui = (function () {
     return `<div class="row"><label for="${idOf(key)}">${esc(label)}</label><select id="${idOf(key)}" data-key="${key}" data-type="${num ? 'selnum' : 'sel'}">${opts}</select></div>`;
   }
 
-  const unitTag = (p) => (p.units === 'mm' ? ' (mm)' : ' (in)');
-
+  // A field and its help text; the help shows while the field has focus.
   function field(fd, p) {
     const label = val(fd.label, p);
     const helpText = val(fd.help, p);
-    const help = helpText ? `<div class="row"><span class="help">${esc(helpText)}</span></div>` : '';
+    const help = helpText ? `<span class="help">${esc(helpText)}</span>` : '';
     const v = getVal(p, fd.key);
+    let html = '';
     switch (fd.type) {
-      case 'len': case 'lenSigned': return input(fd.key, fd.type, lenVal(v, p), label + unitTag(p), help);
-      case 'num': case 'int': return input(fd.key, fd.type, v, label, help);
-      case 'select': return select(fd.key, v, label, val(fd.options, p), fd.num) + help;
+      case 'len': case 'lenSigned': html = input(fd.key, fd.type, lenVal(v, p), label, '', '', fd.unit); break;
+      case 'num': case 'int': html = input(fd.key, fd.type, v, label, '', '', fd.unit); break;
+      case 'select': html = select(fd.key, v, label, val(fd.options, p), fd.num); break;
       case 'bool':
-        return `<div class="row check"><label for="${idOf(fd.key)}">${esc(label)}</label><input type="checkbox" id="${idOf(fd.key)}" data-key="${fd.key}" data-type="bool"${v ? ' checked' : ''}></div>${help}`;
+        html = `<div class="row check"><label for="${idOf(fd.key)}">${esc(label)}</label><input type="checkbox" id="${idOf(fd.key)}" data-key="${fd.key}" data-type="bool"${v ? ' checked' : ''}></div>`;
     }
-    return '';
+    if (help) html = html.replace('<label ', `<label title="${esc(helpText)}" `);
+    return html ? `<div class="fld${help ? ' has-help' : ''}">${html}${help}</div>` : '';
   }
 
   function pocketsHTML(p) {
@@ -82,7 +95,7 @@ BD.ui = (function () {
         `<span class="help">${custom ? '' : 'Main fabric. '}Ease from ${esc(gov.name)}${stack.length > 1 ? `; ${stack.length} layers` : ''}</span></div>`;
     }).join('');
     return blocks + (Object.values(a.panels || {}).some((s) => s && s.some((l) => l.attach === 'bagged'))
-      ? input('ap.turnOfCloth', 'len', lenVal(a.turnOfCloth, p), 'Turn of cloth (bagged layers)' + unitTag(p)) : '');
+      ? input('ap.turnOfCloth', 'len', lenVal(a.turnOfCloth, p), 'Turn of cloth (bagged layers)') : '');
   }
 
   // Colour-block splits (apparel).
@@ -93,12 +106,12 @@ BD.ui = (function () {
     const items = (a.blocks || []).map((bk, i) => `<div class="pocket">
       <div class="head"><span>Block ${i + 1}</span><button type="button" class="linkbtn del" data-act="delBlock" data-i="${i}">Remove</button></div>
       ${select(`ap.blocks.${i}.piece`, bk.piece, 'Split', pieces)}
-      ${input(`ap.blocks.${i}.depth`, 'len', lenVal(bk.depth, p), 'Line below top' + unitTag(p))}
-      ${input(`ap.blocks.${i}.curve`, 'lenSigned', lenVal(bk.curve || 0, p), 'Curve (dip at centre)' + unitTag(p))}
+      ${input(`ap.blocks.${i}.depth`, 'len', lenVal(bk.depth, p), 'Line below top')}
+      ${input(`ap.blocks.${i}.curve`, 'lenSigned', lenVal(bk.curve || 0, p), 'Curve (dip at centre)')}
       ${select(`ap.blocks.${i}.fabric`, bk.fabric, 'Upper section fabric', fabOpts)}
     </div>`).join('');
     return items + '<button type="button" class="linkbtn" data-act="addBlock">+ Add colour block</button>' +
-      '<div class="row"><span class="help">Splits the piece with a horizontal style line; the upper section is cut from its own fabric.</span></div>';
+      '<p class="note">Splits the piece with a horizontal style line; the upper section is cut from its own fabric.</p>';
   }
 
   // Editable fabric library (apparel), embedded in the design.
@@ -109,15 +122,15 @@ BD.ui = (function () {
       <div class="head"><span>${esc(fb.name)}</span>${list.length > 1 ? `<button type="button" class="linkbtn del" data-act="delFabric" data-i="${i}">Remove</button>` : ''}</div>
       ${input(`ap.fabricLibrary.${i}.name`, 'text', fb.name, 'Name')}
       ${select(`ap.fabricLibrary.${i}.kind`, fb.kind, 'Kind', F.KINDS)}
-      ${input(`ap.fabricLibrary.${i}.stretchH`, 'num', fb.stretchH, 'Stretch across (%)')}
-      ${input(`ap.fabricLibrary.${i}.stretchV`, 'num', fb.stretchV, 'Stretch lengthwise (%)')}
-      ${input(`ap.fabricLibrary.${i}.thickness`, 'num', fb.thickness, 'Thickness / loft (mm)')}
-      ${input(`ap.fabricLibrary.${i}.width`, 'len', lenVal(fb.width, p), 'Width' + unitTag(p))}
+      ${input(`ap.fabricLibrary.${i}.stretchH`, 'num', fb.stretchH, 'Stretch across', '', '', '%')}
+      ${input(`ap.fabricLibrary.${i}.stretchV`, 'num', fb.stretchV, 'Stretch lengthwise', '', '', '%')}
+      ${input(`ap.fabricLibrary.${i}.thickness`, 'num', fb.thickness, 'Thickness / loft', '', '', 'mm')}
+      ${input(`ap.fabricLibrary.${i}.width`, 'len', lenVal(fb.width, p), 'Width')}
       ${select(`ap.fabricLibrary.${i}.permeability`, fb.permeability || 'med', 'Air permeability', [['low', 'Low (windproof)'], ['med', 'Medium'], ['high', 'High (venting)']])}
     </div>`).join('');
     return items + `<div class="btnrow"><button type="button" class="linkbtn" data-act="addFabric">+ Add fabric</button>` +
       `<button type="button" class="linkbtn" data-act="saveFabrics">Save as this browser's default</button></div>` +
-      `<div class="row"><span class="help">Stretch = % elongation under a comfortable pull. Wovens and non-stretch fabrics always get positive ease.</span></div>`;
+      `<p class="note">Stretch = % elongation under a comfortable pull. Wovens and non-stretch fabrics always get positive ease. The library is saved with each design; save it as this browser's default to start new designs with it.</p>`;
   }
 
   // Body-measurement profile editor (apparel).
@@ -131,14 +144,14 @@ BD.ui = (function () {
       const raw = prof.m[key];
       const auto = !req && !(raw > 0);
       if (kind === 'deg') return input(`ap.profile.m.${key}`, 'numOpt', auto ? '' : raw, label, '', auto ? `auto ${resolved[key].toFixed(0)}` : '');
-      return input(`ap.profile.m.${key}`, req ? 'len' : 'lenOpt', auto ? '' : lenVal(raw, p), label + unitTag(p), '', auto ? 'auto ' + lenVal(resolved[key], p) : '');
+      return input(`ap.profile.m.${key}`, req ? 'len' : 'lenOpt', auto ? '' : lenVal(raw, p), label, '', auto ? 'auto ' + lenVal(resolved[key], p) : '');
     }).join('');
     return select('ap.profileId', p.ap.profileId || '', 'Profile', [['', 'This design only'], ...saved.map((s) => [s.id, s.name])]) +
       select('ap.profile.block', prof.block, 'Body block', [['mens', "Men's"], ['womens', "Women's"]]) +
       rows +
       `<div class="btnrow"><button type="button" class="linkbtn" data-act="saveProfile">Save as new profile…</button>` +
       (linked ? `<button type="button" class="linkbtn" data-act="updateProfile">Update “${esc(linked.name)}”</button><button type="button" class="linkbtn del" data-act="deleteProfile">Delete</button>` : '') +
-      `</div><div class="row"><span class="help">Leave optional fields blank to derive them. Saved profiles stay in this browser and travel inside saved designs.</span></div>`;
+      `</div><p class="note">Leave optional fields blank to derive them. Saved profiles stay in this browser and travel inside saved designs.</p>`;
   }
 
   // Fit preset editor (apparel): built-in presets are copied before editing.
@@ -148,20 +161,20 @@ BD.ui = (function () {
     const i = list.findIndex((c) => c.id === a.fit);
     const share = list.length ? `<button type="button" class="linkbtn" data-act="saveFits">Save custom fits as this browser's default</button>` : '';
     if (i < 0) {
-      return `<div class="row"><span class="help">${esc(BD.apparel.fit.preset(a).name)} is a built-in preset. Make a copy to change its ease, armhole, shoulders, cap ease or posture.</span></div>` +
+      return `<p class="note">${esc(BD.apparel.fit.preset(a).name)} is a built-in preset. Make a copy to change its ease, armhole, shoulders, cap ease or posture.</p>` +
         `<div class="btnrow"><button type="button" class="linkbtn" data-act="customiseFit">Make an editable copy</button>${share}</div>`;
     }
     const c = list[i], k = `ap.customFits.${i}`;
-    const cell = (key, type, v, ph) => `<input type="text" data-key="${key}" data-type="${type}" value="${esc(v)}" inputmode="decimal" autocomplete="off" spellcheck="false"${ph ? ` aria-label="${esc(ph)}"` : ''}>`;
-    const grid = `<div class="grid3"><span></span><span class="gh">Knit ease %</span><span class="gh">Woven ease${unitTag(p)}</span>` +
-      FIT_ZONES.map(([z, label]) => `<label>${label}</label>${cell(`${k}.ease.${z}`, 'numSigned', +(+c.ease[z]).toFixed(2), label + ' knit ease')}${cell(`${k}.woven.${z}`, 'lenSigned', lenVal(c.woven[z], p), label + ' woven ease')}`).join('') + '</div>';
-    return input(`${k}.name`, 'text', c.name, 'Name') + grid +
-      `<div class="row"><span class="help">Knit ease is % of body girth at ${BD.apparel.fit.REF_STRETCH}% fabric stretch (negative = smaller than the body); wovens and non-stretch panels use the woven column.</span></div>` +
-      input(`${k}.layering`, 'len', lenVal(c.layering || 0, p), 'Layering allowance' + unitTag(p)) +
-      input(`${k}.length`, 'numSigned', c.length, 'Knit length change %') +
-      input(`${k}.armhole`, 'lenSigned', lenVal(c.armhole, p), 'Armhole depth adjust' + unitTag(p)) +
-      input(`${k}.shoulder`, 'lenSigned', lenVal(c.shoulder, p), 'Shoulder width adjust' + unitTag(p)) +
-      input(`${k}.capEase`, 'lenSigned', lenVal(c.capEase, p), 'Sleeve cap ease' + unitTag(p)) +
+    const cell = (key, type, v, ph, unit) => box(key, type, v, ph ? ` aria-label="${esc(ph)}"` : '', unit);
+    const grid = `<div class="grid3"><span></span><span class="gh">Knit ease</span><span class="gh">Woven ease</span>` +
+      FIT_ZONES.map(([z, label]) => `<label>${label}</label>${cell(`${k}.ease.${z}`, 'numSigned', +(+c.ease[z]).toFixed(2), label + ' knit ease', '%')}${cell(`${k}.woven.${z}`, 'lenSigned', lenVal(c.woven[z], p), label + ' woven ease')}`).join('') + '</div>';
+    return `<p class="note">Editing <b>${esc(c.name)}</b>, the fit this design uses.</p>` + input(`${k}.name`, 'text', c.name, 'Name') + grid +
+      `<p class="note">Knit ease is % of body girth at ${BD.apparel.fit.REF_STRETCH}% fabric stretch (negative = smaller than the body); wovens and non-stretch panels use the woven column.</p>` +
+      input(`${k}.layering`, 'len', lenVal(c.layering || 0, p), 'Layering allowance') +
+      input(`${k}.length`, 'numSigned', c.length, 'Knit length change', '', '', '%') +
+      input(`${k}.armhole`, 'lenSigned', lenVal(c.armhole, p), 'Armhole depth adjust') +
+      input(`${k}.shoulder`, 'lenSigned', lenVal(c.shoulder, p), 'Shoulder width adjust') +
+      input(`${k}.capEase`, 'lenSigned', lenVal(c.capEase, p), 'Sleeve cap ease') +
       input(`${k}.posture`, 'pct01', Math.round(c.posture * 100), 'Default posture (0–100)') +
       `<div class="btnrow"><button type="button" class="linkbtn" data-act="customiseFit">Duplicate</button><button type="button" class="linkbtn del" data-act="deleteFit" data-i="${i}">Delete this fit</button>${share}</div>`;
   }
@@ -178,12 +191,12 @@ BD.ui = (function () {
     const a = p.ap, c = a.calib || {};
     const flat = c.mode !== 'full';
     const sleeves = a.garment !== 'vest' && a.sleeve !== 'none';
-    const opt = (key, label, ph) => input(`ap.calib.${key}`, 'lenOpt', c[key] > 0 ? lenVal(c[key], p) : '', label + unitTag(p), '', ph || 'not measured');
+    const opt = (key, label, ph) => input(`ap.calib.${key}`, 'lenOpt', c[key] > 0 ? lenVal(c[key], p) : '', label, '', ph || 'not measured');
     const fits = Object.entries(BD.apparel.fit.PRESETS).map(([id, v]) => [id, v.name]).concat((a.customFits || []).map((f) => [f.id, f.name]));
     const rep = a.calibReport;
     const f = (mm) => U.fmt(mm, p.units, { denom: p.denom });
     const report = rep && rep.rows ? `<div class="calrep">${rep.rows.map(([l, t, g]) => `<div><span>${esc(l)}</span><span>${f(g)}</span><span class="${Math.abs(g - t) < 2 ? 'ok' : 'bad'}">target ${f(t)}</span></div>`).join('')}</div>` : '';
-    return `<div class="row"><span class="help">Measure a garment that fits the way you want, in the same fabrics. Lay it flat with no tension. Blank fields keep the starting fit.</span></div>` +
+    return `<p class="note">Measure a garment that fits the way you want, in the same fabrics. Lay it flat with no tension. Blank fields keep the starting fit.</p>` +
       select('ap.calib.mode', c.mode || 'flat', 'Measured', [['flat', 'Laid flat (half width)'], ['full', 'All the way round']]) +
       select('ap.calib.base', calBase(a), 'Start from', fits) +
       opt('chest', flat ? 'Chest, flat at the underarm' : 'Chest girth') +
@@ -195,28 +208,77 @@ BD.ui = (function () {
       `<div class="btnrow"><button type="button" class="linkbtn" data-act="calibrate">Create calibrated fit</button></div>${report}`;
   }
 
-  function render(el, p) {
-    const focusKey = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.key : null;
+  const CUSTOM = { pockets: pocketsHTML, profile: profileHTML, layers: layersHTML, fabrics: fabricsHTML, blocks: blocksHTML, fitEditor: fitEditorHTML, calibrate: calibrateHTML };
+  const inner = (sec, p) => (sec.custom ? CUSTOM[sec.custom](p) : sec.fields.filter((fd) => shown(fd, p)).map((fd) => field(fd, p)).join(''));
+
+  // Collapsed-header summaries: the section's own, else its select values and ticked boxes.
+  const CUSTOM_SUMMARY = {
+    profile: (p, f) => {
+      const prof = p.ap.profile, saved = handlers ? handlers.profiles.list().find((s) => s.id === p.ap.profileId) : null;
+      return `${saved ? saved.name : prof.block === 'womens' ? "Women's block" : "Men's block"}, ${f(BD.apparel.measure.resolve(prof).chest)} chest`;
+    },
+    layers: (p) => {
+      const a = p.ap, n = Object.values(a.panels || {}).filter((s) => s && s.length).length;
+      return n ? `${n} panel${n > 1 ? 's' : ''} customised` : 'All ' + BD.apparel.fabrics.get(a, a.mainFabric).name;
+    }
+  };
+  function summaryOf(sec, p) {
+    const f = (mm) => U.fmt(mm, p.units, { denom: p.denom });
+    if (sec.summary) return sec.summary(p, f);
+    if (sec.custom) return CUSTOM_SUMMARY[sec.custom] ? CUSTOM_SUMMARY[sec.custom](p, f) : '';
+    return sec.fields.filter((fd) => shown(fd, p)).map((fd) => {
+      const v = getVal(p, fd.key);
+      if (fd.type === 'bool') return v ? val(fd.label, p) : '';
+      if (fd.type !== 'select' || v === '') return '';
+      const o = val(fd.options, p).find(([k]) => String(k) === String(v));
+      return o ? o[1].replace(/ \(.*\)$/, '') : '';
+    }).filter(Boolean).slice(0, 3).join(', ');
+  }
+
+  // Re-render a container, keeping its scroll position and the focused field.
+  function paint(el, html) {
+    const a = document.activeElement;
+    const focusKey = a && el.contains(a) && a.dataset ? a.dataset.key : null;
     const scroll = el.scrollTop;
-    const secs = BD.schema.SECTIONS.filter((s) => shown(s, p));
-    const ordered = secs.filter((s) => !s.last).concat(secs.filter((s) => s.last));
-    el.innerHTML = ordered.map((sec) => {
-      const inner = sec.custom === 'pockets' ? pocketsHTML(p)
-        : sec.custom === 'profile' ? profileHTML(p)
-          : sec.custom === 'layers' ? layersHTML(p)
-            : sec.custom === 'fabrics' ? fabricsHTML(p)
-              : sec.custom === 'blocks' ? blocksHTML(p)
-              : sec.custom === 'fitEditor' ? fitEditorHTML(p)
-                : sec.custom === 'calibrate' ? calibrateHTML(p)
-          : sec.fields.filter((fd) => shown(fd, p)).map((fd) => field(fd, p)).join('');
-      const isClosed = sec.title in closed ? closed[sec.title] : !!sec.collapsed;
-      return `<details class="sec" data-sec="${esc(sec.title)}"${isClosed ? '' : ' open'}><summary>${esc(sec.title)}</summary><div class="fields">${inner}</div></details>`;
-    }).join('');
+    el.innerHTML = html;
     el.scrollTop = scroll;
     if (focusKey) {
       const again = el.querySelector(`[data-key="${focusKey}"]`);
       if (again) again.focus();
     }
+  }
+
+  // Sidebar: the family's group tabs, then the active group's sections and sheet links.
+  function render(el, p) {
+    unitNow = p.units;
+    const groups = BD.schema.GROUPS[cat(p)];
+    const secs = placed('', p).concat(placed('sheet', p));
+    const live = groups.filter(([g]) => secs.some((s) => val(s.group, p) === g));
+    let g = activeGroup[cat(p)];
+    if (!live.some(([id]) => id === g)) g = live[0][0];
+    const tabs = live.map(([id, label, title]) => `<button type="button" role="tab" data-group="${id}" aria-selected="${id === g}"${title ? ` title="${esc(title)}"` : ''}${id === g ? ' class="on"' : ''}>${esc(label)}</button>`).join('');
+    const mine = secs.filter((s) => val(s.group, p) === g);
+    const body = mine.filter((s) => !s.place).map((sec) => {
+      const key = cat(p) + ':' + sec.title;
+      const isClosed = key in closed ? closed[key] : !!sec.collapsed;
+      return `<details class="sec" data-sec="${esc(key)}"${isClosed ? '' : ' open'}><summary><span class="st">${esc(sec.title)}</span><span class="sum">${esc(summaryOf(sec, p))}</span></summary><div class="fields">${inner(sec, p)}</div></details>`;
+    }).join('');
+    const links = mine.filter((s) => s.place === 'sheet').map((s) => `<button type="button" class="linkbtn" data-sheet="${esc(s.title)}">${esc(s.link || s.title)}…</button>`).join('');
+    paint(el, `<nav class="gtabs" role="tablist" aria-label="Design sections">${tabs}</nav>${body}${links ? `<div class="sheetlinks">${links}</div>` : ''}`);
+  }
+
+  // Fields of every section placed at `place` ('make', 'layout'), without headers.
+  function renderPlace(el, place, p) {
+    unitNow = p.units;
+    paint(el, placed(place, p).map((sec) => inner(sec, p)).join(''));
+  }
+
+  // A sheet section into el; false when that section no longer applies.
+  function renderSheet(el, title, p) {
+    unitNow = p.units;
+    const sec = placed('sheet', p).find((s) => s.title === title);
+    if (sec) paint(el, inner(sec, p));
+    return !!sec;
   }
 
   function parseVal(t, raw, p) {
@@ -230,14 +292,35 @@ BD.ui = (function () {
     return raw;
   }
 
-  // h = { get, changed(rerender), style(newStyle), profiles: {list, save, update, remove, load} }
+  // Message under a field that can't be read; cleared once it parses.
+  function flag(t, bad, p) {
+    t.classList.toggle('bad', bad);
+    if (bad) t.setAttribute('aria-invalid', 'true'); else t.removeAttribute('aria-invalid');
+    const row = t.closest('.row');
+    if (!row) return;
+    let msg = row.nextElementSibling && row.nextElementSibling.classList.contains('err') ? row.nextElementSibling : null;
+    if (!bad) { if (msg) msg.remove(); return; }
+    if (!msg) {
+      msg = document.createElement('div');
+      msg.className = 'err';
+      msg.id = t.id + '-err';
+      row.after(msg);
+      t.setAttribute('aria-describedby', msg.id);
+    }
+    const ty = t.dataset.type;
+    msg.textContent = LEN.has(ty) ? `Enter a length like ${p.units === 'mm' ? '12 or 1/2in' : '1/2 or 12mm'}${ty === 'lenSigned' ? ' (negative is fine)' : ''}${ty === 'lenOpt' ? ', or leave it blank' : ''}.`
+      : ty === 'int' ? 'Enter a whole number from 0 to 20.' : ty === 'pct01' ? 'Enter a number from 0 to 100.'
+        : ty === 'numSigned' ? 'Enter a number.' : 'Enter a number, 0 or more' + (ty === 'numOpt' ? ', or leave it blank.' : '.');
+  }
+
+  // h = { get, changed(rerender), style(newStyle), sheet(title), profiles: {list, save, update, remove, load}, fabrics, fits }
   function bind(el, h) {
     handlers = h;
     el.addEventListener('input', (e) => {
       const t = e.target;
       if (t.type !== 'text') return;
       const v = parseVal(t.dataset.type, t.value, h.get());
-      t.classList.toggle('bad', v == null);
+      flag(t, v == null, h.get());
       if (v != null) { setVal(h.get(), t.dataset.key, v); h.changed(false); }
     });
     el.addEventListener('change', (e) => {
@@ -264,6 +347,10 @@ BD.ui = (function () {
       h.changed(true);
     });
     el.addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-group]');
+      if (tab) { activeGroup[cat(h.get())] = tab.dataset.group; render(el, h.get()); el.scrollTop = 0; return; }
+      const sh = e.target.closest('[data-sheet]');
+      if (sh) { h.sheet(sh.dataset.sheet); return; }
       const b = e.target.closest('[data-act]');
       if (!b) return;
       const p = h.get();
@@ -319,5 +406,5 @@ BD.ui = (function () {
     }, true);
   }
 
-  return { render, bind, getVal, setVal };
+  return { render, renderPlace, renderSheet, bind, getVal, setVal };
 })();
