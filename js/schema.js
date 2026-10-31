@@ -5,7 +5,7 @@ BD.schema = (function () {
   const IN = 25.4;
 
   const DEFAULTS = {
-    name: 'Untitled bag', category: 'bags', style: 'pouch', units: 'in', denom: 16,
+    name: 'Untitled pouch', category: 'bags', style: 'pouch', units: 'in', denom: 16,
     W: 10 * IN, H: 5 * IN, D: 4 * IN,
     construction: 'endPanels', bottomFold: false, cornerRadius: 0.75 * IN,
     sa: 0.375 * IN, seamFinish: 'bound', bindTape: 0.875 * IN, bindOverlap: 0.5 * IN, liningEase: 3,
@@ -113,5 +113,11 @@ BD.schema = (function () {
     ] }
   ];
 
-  return { DEFAULTS, PRESETS, SECTIONS };
+  // Default design names follow the type ("Untitled pouch"); apparel adds its garments.
+  const TYPE_NAMES = { pouch: 'pouch', tote: 'tote', rolltop: 'roll-top' };
+  const typeOf = (p) => (p.category === 'apparel' ? (p.ap || {}).garment : p.style);
+  const defaultName = (p) => 'Untitled ' + (TYPE_NAMES[typeOf(p)] || 'design');
+  const isDefaultName = (n) => !n || n === 'Untitled bag' || n === 'Untitled design' || Object.values(TYPE_NAMES).some((t) => n === 'Untitled ' + t);
+
+  return { DEFAULTS, PRESETS, SECTIONS, TYPE_NAMES, defaultName, isDefaultName };
 })();

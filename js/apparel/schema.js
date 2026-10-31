@@ -23,6 +23,8 @@ window.BD = window.BD || {};
     handles: {}
   };
 
+  Object.assign(S.TYPE_NAMES, { jersey: 'jersey', vest: 'vest', thermal: 'thermal jersey' });
+
   const ap = (p) => p.ap || {};
   const HEMS = [['folded', 'Folded hem'], ['raw', 'Raw / laser-cut'], ['elastic', 'Gripper elastic'], ['band', 'Fabric band'], ['bound', 'Bound']];
   const fitOptions = (p) => Object.entries(A.fit.PRESETS).map(([k, v]) => [k, v.name])

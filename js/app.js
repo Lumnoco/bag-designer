@@ -83,6 +83,7 @@
 
   function update(rerenderSidebar) {
     BD.handles.release();
+    if (S.isDefaultName(st().name)) st().name = S.defaultName(st());
     if (rerenderSidebar) {
       clearTimeout(sidebarTimer);
       // Defer so focus has moved to the next field before we rebuild the form.
@@ -206,7 +207,7 @@
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
-  const slug = () => (st().name || 'bag').trim().replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'bag';
+  const slug = () => (st().name || 'design').trim().replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'design';
 
   $('btnSave').addEventListener('click', () => {
     const data = Object.assign({}, st());
@@ -222,7 +223,7 @@
       BD.state = hydrate(data.design || data);
       zoom = null;
       update(true);
-    }).catch(() => alert('That file is not a Bag Designer design.'));
+    }).catch(() => alert('That file is not a Seam Allowance design.'));
     e.target.value = '';
   });
   $('btnNew').addEventListener('click', () => {

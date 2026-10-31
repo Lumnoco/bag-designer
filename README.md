@@ -1,6 +1,7 @@
-# Bag Designer
+# Seam Allowance
 
-A parametric pattern drafter for bags and cycling tops made from technical fabrics.
+A parametric pattern drafter for bags and cycling tops made from technical fabrics
+(formerly "Bag Designer"; the repository keeps its old name).
 For bags, enter finished dimensions, seam allowance and zipper/webbing specs; for tops,
 body measurements, a fit and fabrics. It generates pattern pieces, a cut list, notions
 totals, a fabric layout, 1:1 PDFs (Letter/A4 tiles, A0, plotter rolls), a spec sheet and
