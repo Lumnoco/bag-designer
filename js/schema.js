@@ -32,9 +32,17 @@ BD.schema = (function () {
   const boxed = (p) => (p.style !== 'rolltop' && p.construction === 'boxedCorners') || (isRoll(p) && p.baseShape === 'boxedCorners');
   const hasZip = (p) => isPouch(p) || (p.pockets || []).some((k) => k.type === 'zip');
 
+  // Sidebar tabs per family: [id, tab label, full name]. Each sidebar section
+  // names its tab with `group`. Sections with `place` render elsewhere:
+  // 'sheet' opens from a link in its group, 'make' sits in the Make menu and
+  // 'layout' on the Fabric layout tab. `summary(p, f)` is the collapsed
+  // header text (f formats a length); without it the select values are used.
+  const GROUPS = {
+    bags: [['type', 'Type & size'], ['closure', 'Closure', 'Closure: zipper and top edge'], ['hardware', 'Hardware', 'Hardware & pockets'], ['seams', 'Seams & fabric']]
+  };
+
   const SECTIONS = [
-    { title: 'Design', fields: [
-      { key: 'category', label: 'Category', type: 'select', options: [['bags', 'Bags'], ['apparel', 'Apparel (tops)']] },
+    { title: 'Design', group: (p) => (p.category === 'apparel' ? 'garment' : 'type'), fields: [
       { key: 'ap.template', label: 'Start from template', type: 'select', show: (p) => p.category === 'apparel',
         options: () => [['', 'Choose…']].concat(Object.entries(BD.apparel.templates).map(([k, v]) => [k, v.name])) },
       { key: 'ap.garment', label: 'Garment', type: 'select', show: (p) => p.category === 'apparel', options: [['jersey', 'Cycling jersey'], ['vest', 'Vest / gilet'], ['thermal', 'Thermal jersey / jacket']] },
@@ -48,7 +56,8 @@ BD.schema = (function () {
       { key: 'bodyPanels', label: 'Body panels', type: 'select', show: (p) => p.category !== 'apparel' && isRoll(p) && p.baseShape !== 'boxedCorners',
         options: [[1, '1 (one vertical seam)'], [2, '2 (two side seams)']], num: true }
     ] },
-    { title: 'Finished dimensions', cat: 'bags', fields: [
+    { title: 'Finished dimensions', cat: 'bags', group: 'type',
+      summary: (p, f) => (isRoll(p) ? `${p.baseShape === 'round' ? f(p.baseDiameter) + ' round' : f(p.baseL) + ' × ' + f(p.baseWd)}, ${f(p.H)} high` : `${f(p.W)} × ${f(p.H)} × ${f(p.D)}`), fields: [
       { key: 'W', label: (p) => isPouch(p) ? 'Length (along zipper)' : 'Base width', type: 'len', show: (p) => !isRoll(p) },
       { key: 'D', label: 'Depth', type: 'len', show: (p) => !isRoll(p) },
       { key: 'H', label: (p) => isRoll(p) ? 'Usable height (below roll)' : 'Height', type: 'len' },
@@ -58,14 +67,16 @@ BD.schema = (function () {
       { key: 'cornerRadius', label: 'Corner radius', type: 'len',
         show: (p) => (!isRoll(p) && p.construction === 'wrapGusset') || (isRoll(p) && p.baseShape === 'rect') }
     ] },
-    { title: 'Seams', cat: 'bags', fields: [
+    { title: 'Seams', cat: 'bags', group: 'seams',
+      summary: (p, f) => `${{ bound: 'Bound', raw: 'Raw edge', lined: 'Lined' }[p.seamFinish]}, ${f(p.sa)} SA`, fields: [
       { key: 'sa', label: 'Seam allowance', type: 'len' },
       { key: 'seamFinish', label: 'Seam finish', type: 'select', options: [['bound', 'Bound (binding tape)'], ['raw', 'Unlined raw edge'], ['lined', 'Fully lined']] },
       { key: 'bindTape', label: 'Binding tape width (flat)', type: 'len', show: is('seamFinish', 'bound') },
       { key: 'bindOverlap', label: 'Binding overrun per seam end', type: 'len', show: is('seamFinish', 'bound') },
       { key: 'liningEase', label: 'Lining reduction', type: 'len', show: is('seamFinish', 'lined'), help: 'Lining dims are this much smaller than shell' }
     ] },
-    { title: 'Zipper', cat: 'bags', show: hasZip, fields: [
+    { title: 'Zipper', cat: 'bags', group: 'closure', show: hasZip,
+      summary: (p) => `${p.zipSize} coil` + (isPouch(p) ? `, ${p.zipEnds === 'tabs' ? 'end tabs' : 'ends in seams'}` : ''), fields: [
       { key: 'zipSize', label: 'Coil size', type: 'select', options: [['#3', '#3'], ['#5', '#5'], ['#8', '#8'], ['#10', '#10']] },
       { key: 'zipTape', label: 'Tape width (0 = typical)', type: 'len' },
       { key: 'zipReveal', label: 'Tape showing beside coil', type: 'len', help: 'Sets the seam allowance at the zipper' },
@@ -74,7 +85,9 @@ BD.schema = (function () {
       { key: 'zipPulls', label: 'Pulls', type: 'select', show: isPouch, options: [[1, '1'], [2, '2 (double)']], num: true },
       { key: 'zipDrop', label: 'Extend zipper down sides', type: 'len', show: (p) => isPouch(p) && p.construction === 'wrapGusset' }
     ] },
-    { title: 'Top edge', cat: 'bags', show: (p) => !isPouch(p), fields: [
+    { title: 'Top edge', cat: 'bags', group: 'closure', show: (p) => !isPouch(p),
+      summary: (p, f) => (isRoll(p) ? (p.closure === 'rolltop' ? `${f(p.rollAllowance)} roll zone` : `${f(p.channelWidth)} drawcord channel`)
+        : p.seamFinish === 'lined' ? 'Finished by the lining' : p.topFinish === 'bound' ? 'Bound' : `${f(p.hemDepth)} hem`), fields: [
       { key: 'topFinish', label: 'Top finish', type: 'select', show: (p) => isTote(p) && p.seamFinish !== 'lined', options: [['hem', 'Folded hem'], ['bound', 'Bound']] },
       { key: 'hemDepth', label: 'Hem depth', type: 'len', show: (p) => isTote(p) && p.seamFinish !== 'lined' && p.topFinish === 'hem' },
       { key: 'channelWidth', label: (p) => p.closure === 'rolltop' ? 'Stiffener channel' : 'Drawcord channel', type: 'len', show: isRoll },
@@ -82,7 +95,8 @@ BD.schema = (function () {
       { key: 'rollAllowance', label: 'Roll zone', type: 'len', show: (p) => isRoll(p) && p.closure === 'rolltop' },
       { key: 'rollStrapLength', label: 'Buckle tab length', type: 'len', show: (p) => isRoll(p) && p.closure === 'rolltop' }
     ] },
-    { title: 'Webbing & hardware', cat: 'bags', fields: [
+    { title: 'Webbing & hardware', cat: 'bags', group: 'hardware',
+      summary: (p, f) => [f(p.webWidth) + ' webbing', isTote(p) && p.handleCount ? p.handleCount + ' handles' : '', p.loopCount ? p.loopCount + ' loops' : '', p.strap ? 'strap' : ''].filter(Boolean).join(', '), fields: [
       { key: 'webWidth', label: 'Webbing width', type: 'len' },
       { key: 'handleCount', label: 'Handles', type: 'int', show: isTote },
       { key: 'handleLength', label: 'Handle length (finished)', type: 'len', show: (p) => isTote(p) && p.handleCount > 0 },
@@ -94,22 +108,25 @@ BD.schema = (function () {
       { key: 'strap', label: 'Adjustable shoulder strap', type: 'bool' },
       { key: 'strapLength', label: 'Strap max length', type: 'len', show: (p) => p.strap }
     ] },
-    { title: 'Pockets', cat: 'bags', custom: 'pockets' },
-    { title: 'Fabric', cat: 'bags', fields: [
+    { title: 'Pockets', cat: 'bags', group: 'hardware', custom: 'pockets',
+      summary: (p) => { const n = (p.pockets || []).length; return n ? `${n} pocket${n > 1 ? 's' : ''}` : 'None'; } },
+    { title: 'Fabric', cat: 'bags', group: 'seams',
+      summary: (p, f) => `${f(p.fabricWidth)} shell` + (p.seamFinish === 'lined' ? `, ${f(p.liningWidth)} lining` : ''), fields: [
       { key: 'fabricWidth', label: 'Shell fabric width', type: 'len' },
-      { key: 'liningWidth', label: 'Lining fabric width', type: 'len', show: is('seamFinish', 'lined') },
-      { key: 'allowRotate', label: 'Pieces may rotate 90° on fabric', type: 'bool' }
+      { key: 'liningWidth', label: 'Lining fabric width', type: 'len', show: is('seamFinish', 'lined') }
     ] },
-    { title: 'Layout & printing', last: true, fields: [
+    { title: 'Fabric layout', place: 'layout', fields: [
       { key: 'cutGap', label: 'Gap between pieces', type: 'len' },
-      { key: 'waste', label: 'Extra fabric %', type: 'num' },
+      { key: 'waste', label: 'Extra fabric', type: 'num', unit: '%' },
+      { key: 'allowRotate', label: 'Pieces may rotate 90°', type: 'bool', cat: 'bags' }
+    ] },
+    { title: 'PDF settings', place: 'make', fields: [
       { key: 'paper', label: 'Paper', type: 'select', options: [['letter', 'US Letter (tiled)'], ['a4', 'A4 (tiled)'], ['a0', 'A0 (copy shop)'], ['roll36', '36" plotter roll'], ['roll24', '24" plotter roll']],
         help: (p) => (/^(a0|roll)/.test(p.paper) ? 'Large format prints the pattern only — use Spec sheet for the cut list and notes.' : '') },
       { key: 'rollLength', label: 'Longest roll page (0 = one page)', type: 'len', show: (p) => /^roll/.test(p.paper), help: 'Pages are cut to the pattern length, up to 5 m' },
       { key: 'printRects', label: 'Include plain rectangles in PDF', type: 'bool' },
       { key: 'unfold', label: 'Print fold pieces opened out', type: 'bool', cat: 'apparel', help: 'Full-width pieces for single-layer cutting (centre line marked)' },
-      { key: 'pairs', label: 'Pairs', type: 'select', cat: 'apparel', options: [['mirror', 'Print once, cut a mirrored pair'], ['both', 'Print both halves']] },
-      { key: 'denom', label: 'Inch precision', type: 'select', options: [[8, '1/8"'], [16, '1/16"']], num: true, show: is('units', 'in') }
+      { key: 'pairs', label: 'Pairs', type: 'select', cat: 'apparel', options: [['mirror', 'Print once, cut a mirrored pair'], ['both', 'Print both halves']] }
     ] }
   ];
 
@@ -119,5 +136,5 @@ BD.schema = (function () {
   const defaultName = (p) => 'Untitled ' + (TYPE_NAMES[typeOf(p)] || 'design');
   const isDefaultName = (n) => !n || n === 'Untitled bag' || n === 'Untitled design' || Object.values(TYPE_NAMES).some((t) => n === 'Untitled ' + t);
 
-  return { DEFAULTS, PRESETS, SECTIONS, TYPE_NAMES, defaultName, isDefaultName };
+  return { DEFAULTS, PRESETS, GROUPS, SECTIONS, TYPE_NAMES, defaultName, isDefaultName };
 })();
