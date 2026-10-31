@@ -36,6 +36,7 @@ window.BD = window.BD || {};
 
   S.SECTIONS.push(
     { title: 'Body measurements', cat: 'apparel', group: 'garment', custom: 'profile' },
+    { title: 'Measurements', link: 'Edit measurements', cat: 'apparel', group: 'garment', place: 'sheet', custom: 'person' },
     { title: 'Fit & fabric', cat: 'apparel', group: 'fit', fields: [
       { key: 'ap.fit', label: 'Fit', type: 'select', options: fitOptions, help: (p) => A.fit.preset(ap(p)).note },
       { key: 'ap.mainFabric', label: 'Main fabric', type: 'select', options: fabricOptions,
@@ -44,7 +45,7 @@ window.BD = window.BD || {};
       { key: 'ap.posture', label: 'Posture (0 upright – 100 aggressive)', type: 'num', show: (p) => ap(p).postureMode === 'custom' }
     ] },
     { title: 'Panels & layers', cat: 'apparel', group: 'fit', custom: 'layers', collapsed: true },
-    { title: 'Fabric library', cat: 'apparel', group: 'fit', place: 'sheet', custom: 'fabrics' },
+    { title: 'Fabric library', group: (p) => (p.category === 'apparel' ? 'fit' : 'seams'), place: 'sheet', custom: 'fabrics' },
     { title: 'Fit preset editor', link: 'Edit this fit', cat: 'apparel', group: 'fit', place: 'sheet', custom: 'fitEditor' },
     { title: 'Calibrate from a garment', cat: 'apparel', group: 'fit', place: 'sheet', custom: 'calibrate' },
     { title: 'Neck & zip', cat: 'apparel', group: 'details',

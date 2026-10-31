@@ -31,6 +31,8 @@ BD.schema = (function () {
   const isPouch = is('style', 'pouch'), isTote = is('style', 'tote'), isRoll = is('style', 'rolltop');
   const boxed = (p) => (p.style !== 'rolltop' && p.construction === 'boxedCorners') || (isRoll(p) && p.baseShape === 'boxedCorners');
   const hasZip = (p) => isPouch(p) || (p.pockets || []).some((k) => k.type === 'zip');
+  const fabricOptions = (p) => BD.apparel.fabrics.list(p.ap).map((fb) => [fb.id, `${fb.name}, ${BD.units.fmt(fb.width, p.units, { denom: p.denom })} wide`]);
+  const fabricName = (p, id) => BD.apparel.fabrics.get(p.ap, id).name;
 
   // Sidebar tabs per family: [id, tab label, full name]. Each sidebar section
   // names its tab with `group`. Sections with `place` render elsewhere:
@@ -110,10 +112,11 @@ BD.schema = (function () {
     ] },
     { title: 'Pockets', cat: 'bags', group: 'hardware', custom: 'pockets',
       summary: (p) => { const n = (p.pockets || []).length; return n ? `${n} pocket${n > 1 ? 's' : ''}` : 'None'; } },
+    // Shell and lining point at Library fabrics; their widths follow (BD.store.derive).
     { title: 'Fabric', cat: 'bags', group: 'seams',
-      summary: (p, f) => `${f(p.fabricWidth)} shell` + (p.seamFinish === 'lined' ? `, ${f(p.liningWidth)} lining` : ''), fields: [
-      { key: 'fabricWidth', label: 'Shell fabric width', type: 'len' },
-      { key: 'liningWidth', label: 'Lining fabric width', type: 'len', show: is('seamFinish', 'lined') }
+      summary: (p) => fabricName(p, p.shellFabric) + (p.seamFinish === 'lined' ? `, ${fabricName(p, p.liningFabric)} lining` : ''), fields: [
+      { key: 'shellFabric', label: 'Shell fabric', type: 'select', options: fabricOptions },
+      { key: 'liningFabric', label: 'Lining fabric', type: 'select', show: is('seamFinish', 'lined'), options: fabricOptions }
     ] },
     { title: 'Fabric layout', place: 'layout', fields: [
       { key: 'cutGap', label: 'Gap between pieces', type: 'len' },

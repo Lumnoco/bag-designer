@@ -8,7 +8,6 @@ BD.ui = (function () {
   const U = BD.units;
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const closed = {}, activeGroup = {};
-  let handlers = null;
   let unitNow = 'in';   // unit suffix for length fields; set at the start of each render
 
   const val = (fn, p) => typeof fn === 'function' ? fn(p) : fn;
@@ -114,69 +113,107 @@ BD.ui = (function () {
       '<p class="note">Splits the piece with a horizontal style line; the upper section is cut from its own fabric.</p>';
   }
 
-  // Editable fabric library (apparel), embedded in the design.
-  function fabricsHTML(p) {
-    const F = BD.apparel.fabrics, a = p.ap;
-    const list = F.list(a);
-    const items = list.map((fb, i) => `<div class="pocket">
-      <div class="head"><span>${esc(fb.name)}</span>${list.length > 1 ? `<button type="button" class="linkbtn del" data-act="delFabric" data-i="${i}">Remove</button>` : ''}</div>
-      ${input(`ap.fabricLibrary.${i}.name`, 'text', fb.name, 'Name')}
-      ${select(`ap.fabricLibrary.${i}.kind`, fb.kind, 'Kind', F.KINDS)}
-      ${input(`ap.fabricLibrary.${i}.stretchH`, 'num', fb.stretchH, 'Stretch across', '', '', '%')}
-      ${input(`ap.fabricLibrary.${i}.stretchV`, 'num', fb.stretchV, 'Stretch lengthwise', '', '', '%')}
-      ${input(`ap.fabricLibrary.${i}.thickness`, 'num', fb.thickness, 'Thickness / loft', '', '', 'mm')}
-      ${input(`ap.fabricLibrary.${i}.width`, 'len', lenVal(fb.width, p), 'Width')}
-      ${select(`ap.fabricLibrary.${i}.permeability`, fb.permeability || 'med', 'Air permeability', [['low', 'Low (windproof)'], ['med', 'Medium'], ['high', 'High (venting)']])}
-    </div>`).join('');
-    return items + `<div class="btnrow"><button type="button" class="linkbtn" data-act="addFabric">+ Add fabric</button>` +
-      `<button type="button" class="linkbtn" data-act="saveFabrics">Save as this browser's default</button></div>` +
-      `<p class="note">Stretch = % elongation under a comfortable pull. Wovens and non-stretch fabrics always get positive ease. The library is saved with each design; save it as this browser's default to start new designs with it.</p>`;
+  // Library items are shared, so their editors say which designs a change reaches.
+  // kind is 'person', 'fabrics' or 'fits' (as in BD.store.usage).
+  function usedBy(kind, id) {
+    const users = BD.store.usage(kind, id), n = users.length;
+    if (!n) return 'Not used by any design yet.';
+    return `Used by ${n === 1 ? '1 design' : n + ' designs'}: ${users.map((e) => e.name).join(', ')}.`;
+  }
+  function sharedNote(kind, id) {
+    const n = BD.store.usage(kind, id).length;
+    return `<p class="note shared">${esc(usedBy(kind, id))}${n ? ` Changes here apply to ${n === 1 ? 'it' : 'all of them'}.` : ''}</p>`;
   }
 
-  // Body-measurement profile editor (apparel).
-  function profileHTML(p) {
+  // Fabric cards for the Library: `k` is the list's key path ('ap.fabricLibrary' in a design).
+  function fabricCards(list, k, p) {
+    const F = BD.apparel.fabrics;
+    return list.map((fb, i) => {
+      const used = BD.store.usage('fabrics', fb.id).length;
+      return `<div class="pocket">
+      <div class="head"><span>${esc(fb.name)}</span>${list.length > 1 && !used ? `<button type="button" class="linkbtn del" data-act="delFabric" data-id="${esc(fb.id)}">Remove</button>` : ''}</div>
+      ${input(`${k}.${i}.name`, 'text', fb.name, 'Name')}
+      ${select(`${k}.${i}.kind`, fb.kind, 'Kind', F.KINDS)}
+      ${input(`${k}.${i}.width`, 'len', lenVal(fb.width, p), 'Width')}
+      ${input(`${k}.${i}.stretchH`, 'num', fb.stretchH, 'Stretch across', '', '', '%')}
+      ${input(`${k}.${i}.stretchV`, 'num', fb.stretchV, 'Stretch lengthwise', '', '', '%')}
+      ${input(`${k}.${i}.thickness`, 'num', fb.thickness, 'Thickness / loft', '', '', 'mm')}
+      ${select(`${k}.${i}.permeability`, fb.permeability || 'med', 'Air permeability', [['low', 'Low (windproof)'], ['med', 'Medium'], ['high', 'High (venting)']])}
+      <span class="help">${esc(usedBy('fabrics', fb.id))}</span>
+    </div>`;
+    }).join('');
+  }
+  const FABRIC_NOTE = '<p class="note">Stretch = % elongation under a comfortable pull; it and loft shape cycling tops (wovens and non-stretch fabrics always get positive ease). Bags use the name and width.</p>';
+
+  // The Library's fabrics, from a design's sheet. Edits change every design using the fabric.
+  function fabricsHTML(p) {
+    return '<p class="note shared">These are the Library fabrics, shared by every design. Editing one changes every design that uses it.</p>' +
+      fabricCards(BD.apparel.fabrics.list(p.ap), 'ap.fabricLibrary', p) +
+      `<div class="btnrow"><button type="button" class="linkbtn" data-act="addFabric">+ Add fabric</button></div>` + FABRIC_NOTE;
+  }
+
+  // A person's measurements: `k` is the person's key path ('ap.profile' in a design).
+  function personHTML(prof, k, p) {
     const M = BD.apparel.measure;
-    const prof = p.ap.profile;
-    const saved = handlers ? handlers.profiles.list() : [];
-    const linked = saved.find((s) => s.id === p.ap.profileId);
     const resolved = M.resolve(prof);
     const rows = M.fields(prof.block).map(([key, label, req, help, , kind]) => {
       const raw = prof.m[key];
       const auto = !req && !(raw > 0);
-      if (kind === 'deg') return input(`ap.profile.m.${key}`, 'numOpt', auto ? '' : raw, label, '', auto ? `auto ${resolved[key].toFixed(0)}` : '');
-      return input(`ap.profile.m.${key}`, req ? 'len' : 'lenOpt', auto ? '' : lenVal(raw, p), label, '', auto ? 'auto ' + lenVal(resolved[key], p) : '');
+      if (kind === 'deg') return input(`${k}.m.${key}`, 'numOpt', auto ? '' : raw, label, '', auto ? `auto ${resolved[key].toFixed(0)}` : '');
+      return input(`${k}.m.${key}`, req ? 'len' : 'lenOpt', auto ? '' : lenVal(raw, p), label, '', auto ? 'auto ' + lenVal(resolved[key], p) : '');
     }).join('');
-    return select('ap.profileId', p.ap.profileId || '', 'Profile', [['', 'This design only'], ...saved.map((s) => [s.id, s.name])]) +
-      select('ap.profile.block', prof.block, 'Body block', [['mens', "Men's"], ['womens', "Women's"]]) +
-      rows +
-      `<div class="btnrow"><button type="button" class="linkbtn" data-act="saveProfile">Save as new profile…</button>` +
-      (linked ? `<button type="button" class="linkbtn" data-act="updateProfile">Update “${esc(linked.name)}”</button><button type="button" class="linkbtn del" data-act="deleteProfile">Delete</button>` : '') +
-      `</div><p class="note">Leave optional fields blank to derive them. Saved profiles stay in this browser and travel inside saved designs.</p>`;
+    return input(`${k}.name`, 'text', prof.name || '', 'Name') +
+      select(`${k}.block`, prof.block, 'Body block', [['mens', "Men's"], ['womens', "Women's"]]) +
+      rows + '<p class="note">Body measurements, no ease. Leave optional fields blank to derive them.</p>';
   }
+
+  // Body (apparel): the design points at a person in the Library.
+  const KEY_MEASURES = [['chest', 'Chest'], ['waist', 'Waist'], ['hip', 'Hem girth'], ['backLength', 'Back length'], ['shoulder', 'Shoulder']];
+  function profileHTML(p) {
+    const prof = p.ap.profile, r = BD.apparel.measure.resolve(prof);
+    const f = (mm) => U.fmt(mm, p.units, { denom: p.denom });
+    const people = BD.store.lib.people.map((x) => [x.id, x.name]).concat([['__new', 'New person…']]);
+    const keys = KEY_MEASURES.map(([key, label]) => (key === 'chest' && prof.block === 'womens' ? ['bust', 'Bust'] : [key, label]));
+    return select('ap.profileId', p.ap.profileId, 'Person', people) +
+      `<dl class="specs mini">${keys.map(([key, label]) => `<dt>${label}</dt><dd>${esc(f(r[key]))}</dd>`).join('')}</dl>` +
+      `<p class="note">${prof.block === 'womens' ? "Women's" : "Men's"} block. Measurements live in the Library under People.</p>`;
+  }
+  // The open design's person, from the Measurements sheet.
+  function personSheetHTML(p) { return sharedNote('person', p.ap.profileId) + personHTML(p.ap.profile, 'ap.profile', p); }
 
   // Fit preset editor (apparel): built-in presets are copied before editing.
   const FIT_ZONES = [['chest', 'Chest'], ['waist', 'Waist'], ['hip', 'Hem / hip'], ['biceps', 'Biceps'], ['wrist', 'Wrist']];
-  function fitEditorHTML(p) {
-    const a = p.ap, list = a.customFits || [];
-    const i = list.findIndex((c) => c.id === a.fit);
-    const share = list.length ? `<button type="button" class="linkbtn" data-act="saveFits">Save custom fits as this browser's default</button>` : '';
-    if (i < 0) {
-      return `<p class="note">${esc(BD.apparel.fit.preset(a).name)} is a built-in preset. Make a copy to change its ease, armhole, shoulders, cap ease or posture.</p>` +
-        `<div class="btnrow"><button type="button" class="linkbtn" data-act="customiseFit">Make an editable copy</button>${share}</div>`;
-    }
-    const c = list[i], k = `ap.customFits.${i}`;
+  // A custom fit's fields: `k` is the fit's key path ('ap.customFits.2' in a design).
+  function fitFields(c, k, p) {
     const cell = (key, type, v, ph, unit) => box(key, type, v, ph ? ` aria-label="${esc(ph)}"` : '', unit);
     const grid = `<div class="grid3"><span></span><span class="gh">Knit ease</span><span class="gh">Woven ease</span>` +
       FIT_ZONES.map(([z, label]) => `<label>${label}</label>${cell(`${k}.ease.${z}`, 'numSigned', +(+c.ease[z]).toFixed(2), label + ' knit ease', '%')}${cell(`${k}.woven.${z}`, 'lenSigned', lenVal(c.woven[z], p), label + ' woven ease')}`).join('') + '</div>';
-    return `<p class="note">Editing <b>${esc(c.name)}</b>, the fit this design uses.</p>` + input(`${k}.name`, 'text', c.name, 'Name') + grid +
+    return input(`${k}.name`, 'text', c.name, 'Name') + grid +
       `<p class="note">Knit ease is % of body girth at ${BD.apparel.fit.REF_STRETCH}% fabric stretch (negative = smaller than the body); wovens and non-stretch panels use the woven column.</p>` +
       input(`${k}.layering`, 'len', lenVal(c.layering || 0, p), 'Layering allowance') +
       input(`${k}.length`, 'numSigned', c.length, 'Knit length change', '', '', '%') +
       input(`${k}.armhole`, 'lenSigned', lenVal(c.armhole, p), 'Armhole depth adjust') +
       input(`${k}.shoulder`, 'lenSigned', lenVal(c.shoulder, p), 'Shoulder width adjust') +
       input(`${k}.capEase`, 'lenSigned', lenVal(c.capEase, p), 'Sleeve cap ease') +
-      input(`${k}.posture`, 'pct01', Math.round(c.posture * 100), 'Default posture (0–100)') +
-      `<div class="btnrow"><button type="button" class="linkbtn" data-act="customiseFit">Duplicate</button><button type="button" class="linkbtn del" data-act="deleteFit" data-i="${i}">Delete this fit</button>${share}</div>`;
+      input(`${k}.posture`, 'pct01', Math.round(c.posture * 100), 'Default posture (0–100)');
+  }
+  // A built-in fit, read-only.
+  function fitView(c, p) {
+    const f = (mm) => U.fmt(mm, p.units, { denom: p.denom });
+    return `<div class="grid3 ro"><span></span><span class="gh">Knit ease</span><span class="gh">Woven ease</span>` +
+      FIT_ZONES.map(([z, label]) => `<span>${label}</span><span>${+(+c.ease[z]).toFixed(1)}%</span><span>${esc(f(c.woven[z]))}</span>`).join('') + '</div>' +
+      `<dl class="specs mini"><dt>Layering</dt><dd>${esc(f(c.layering || 0))}</dd><dt>Knit length</dt><dd>${c.length}%</dd><dt>Armhole</dt><dd>${esc(f(c.armhole))}</dd>` +
+      `<dt>Shoulder</dt><dd>${esc(f(c.shoulder))}</dd><dt>Cap ease</dt><dd>${esc(f(c.capEase))}</dd><dt>Posture</dt><dd>${Math.round(c.posture * 100)}</dd></dl>`;
+  }
+  function fitEditorHTML(p) {
+    const a = p.ap, list = a.customFits || [];
+    const i = list.findIndex((c) => c.id === a.fit);
+    if (i < 0) {
+      return `<p class="note">${esc(BD.apparel.fit.preset(a).name)} is a built-in preset. Make a copy to change its ease, armhole, shoulders, cap ease or posture.</p>` +
+        `<div class="btnrow"><button type="button" class="linkbtn" data-act="customiseFit">Make an editable copy</button></div>`;
+    }
+    return sharedNote('fits', list[i].id) + fitFields(list[i], `ap.customFits.${i}`, p) +
+      `<div class="btnrow"><button type="button" class="linkbtn" data-act="customiseFit">Duplicate</button><button type="button" class="linkbtn del" data-act="deleteFit" data-i="${i}">Delete this fit</button></div>`;
   }
 
   // Calibration from a garment that fits (apparel).
@@ -208,15 +245,12 @@ BD.ui = (function () {
       `<div class="btnrow"><button type="button" class="linkbtn" data-act="calibrate">Create calibrated fit</button></div>${report}`;
   }
 
-  const CUSTOM = { pockets: pocketsHTML, profile: profileHTML, layers: layersHTML, fabrics: fabricsHTML, blocks: blocksHTML, fitEditor: fitEditorHTML, calibrate: calibrateHTML };
+  const CUSTOM = { pockets: pocketsHTML, profile: profileHTML, person: personSheetHTML, layers: layersHTML, fabrics: fabricsHTML, blocks: blocksHTML, fitEditor: fitEditorHTML, calibrate: calibrateHTML };
   const inner = (sec, p) => (sec.custom ? CUSTOM[sec.custom](p) : sec.fields.filter((fd) => shown(fd, p)).map((fd) => field(fd, p)).join(''));
 
   // Collapsed-header summaries: the section's own, else its select values and ticked boxes.
   const CUSTOM_SUMMARY = {
-    profile: (p, f) => {
-      const prof = p.ap.profile, saved = handlers ? handlers.profiles.list().find((s) => s.id === p.ap.profileId) : null;
-      return `${saved ? saved.name : prof.block === 'womens' ? "Women's block" : "Men's block"}, ${f(BD.apparel.measure.resolve(prof).chest)} chest`;
-    },
+    profile: (p, f) => `${p.ap.profile.name}, ${f(BD.apparel.measure.resolve(p.ap.profile).chest)} chest`,
     layers: (p) => {
       const a = p.ap, n = Object.values(a.panels || {}).filter((s) => s && s.length).length;
       return n ? `${n} panel${n > 1 ? 's' : ''} customised` : 'All ' + BD.apparel.fabrics.get(a, a.mainFabric).name;
@@ -313,9 +347,9 @@ BD.ui = (function () {
         : ty === 'numSigned' ? 'Enter a number.' : 'Enter a number, 0 or more' + (ty === 'numOpt' ? ', or leave it blank.' : '.');
   }
 
-  // h = { get, changed(rerender), style(newStyle), sheet(title), profiles: {list, save, update, remove, load}, fabrics, fits }
-  function bind(el, h) {
-    handlers = h;
+  // Typing and choosing in fields with data-key: h = { get, changed(rerender), style, person }.
+  // style and person are only needed for a design's form.
+  function bindFields(el, h) {
     el.addEventListener('input', (e) => {
       const t = e.target;
       if (t.type !== 'text') return;
@@ -331,12 +365,13 @@ BD.ui = (function () {
       else if (ty === 'sel' || ty === 'selnum') {
         const v = ty === 'selnum' ? Number(t.value) : t.value;
         if (key === 'style') { h.style(v); return; }
-        if (key === 'ap.profileId') { h.profiles.load(v); return; }
+        if (key === 'ap.profileId') { h.person(v); return; }
         if (key === 'ap.template') { if (v) { BD.apparel.applyTemplate(p.ap, v); } h.changed(true); return; }
-        if (key === 'ap.profile.block') {
-          // Keep numbers the user entered; values still at the old block's
-          // defaults switch to the new block's defaults.
-          const prof = p.ap.profile, D = BD.apparel.measure.DEFAULTS;
+        const prof = /\.block$/.test(key) ? getVal(p, key.slice(0, -6)) : null;
+        if (prof && prof.m) {
+          // A person's body block: keep numbers the user entered; values still
+          // at the old block's defaults switch to the new block's defaults.
+          const D = BD.apparel.measure.DEFAULTS;
           const old = D[prof.block] || {}, next = D[v];
           const m = Object.assign({}, next);
           for (const k of Object.keys(prof.m)) if (prof.m[k] !== old[k]) m[k] = prof.m[k];
@@ -346,6 +381,12 @@ BD.ui = (function () {
       }
       h.changed(true);
     });
+  }
+
+  // A design's form: fields plus its buttons, group tabs, sheet links and folding sections.
+  // h adds sheet(title) to bindFields' handlers.
+  function bind(el, h) {
+    bindFields(el, h);
     el.addEventListener('click', (e) => {
       const tab = e.target.closest('[data-group]');
       if (tab) { activeGroup[cat(h.get())] = tab.dataset.group; render(el, h.get()); el.scrollTop = 0; return; }
@@ -359,10 +400,6 @@ BD.ui = (function () {
         p.pockets = p.pockets || [];
         if (act === 'addPocket') p.pockets.push({ type: 'slip', panel: 'front', w: Math.round(p.style === 'pouch' ? 120 : 180), h: Math.round(p.style === 'pouch' ? 70 : 150), offset: 25 });
         else p.pockets.splice(+b.dataset.i, 1);
-      } else if (act === 'saveProfile') {
-        const name = prompt('Name this profile', p.ap.profile.name || 'My measurements');
-        if (!name) return;
-        h.profiles.save(name);
       } else if (act === 'addLayer' || act === 'delLayer') {
         const F = BD.apparel.fabrics, g = b.dataset.g;
         p.ap.panels = p.ap.panels || {};
@@ -370,34 +407,32 @@ BD.ui = (function () {
         if (act === 'addLayer') stack.push({ fabric: p.ap.mainFabric, attach: 'flat' });
         else stack.splice(+b.dataset.i, 1);
         p.ap.panels[g] = stack;
-      } else if (act === 'addFabric' || act === 'delFabric') {
-        const F = BD.apparel.fabrics;
-        p.ap.fabricLibrary = JSON.parse(JSON.stringify(F.list(p.ap)));
-        if (act === 'addFabric') p.ap.fabricLibrary.push({ id: 'f' + Date.now().toString(36), name: 'New fabric', kind: 'knit', stretchH: 40, stretchV: 30, thickness: 0.5, permeability: 'med', width: 1500 });
-        else p.ap.fabricLibrary.splice(+b.dataset.i, 1);
-      } else if (act === 'saveFabrics') { h.fabrics.saveDefault(p.ap.fabricLibrary); return; }
+      } else if (act === 'addFabric') BD.store.addFabric();
+      else if (act === 'delFabric') {
+        const fb = BD.apparel.fabrics.list(p.ap).find((x) => x.id === b.dataset.id);
+        if (!fb || !confirm(`Delete “${fb.name}” from the Library?`) || BD.store.removeItem('fabrics', fb.id).length) return;
+      }
       else if (act === 'addBlock') { p.ap.blocks = (p.ap.blocks || []).concat([{ piece: 'front', depth: 160, curve: 0, fabric: p.ap.mainFabric }]); }
       else if (act === 'delBlock') { p.ap.blocks.splice(+b.dataset.i, 1); }
       else if (act === 'customiseFit') {
         const src = JSON.parse(JSON.stringify(BD.apparel.fit.preset(p.ap)));
         const copy = Object.assign(src, { id: 'fit' + Date.now().toString(36), name: src.name.replace(/ \(edited\)$/, '') + ' (edited)', baseId: src.baseId || p.ap.fit });
         delete copy.calibrated;
-        p.ap.customFits = (p.ap.customFits || []).concat([copy]);
+        p.ap.customFits.push(copy);
         p.ap.fit = copy.id;
       } else if (act === 'deleteFit') {
         const c = p.ap.customFits[+b.dataset.i];
+        const others = BD.store.usage('fits', c.id).filter((x) => x.id !== BD.store.current);
+        if (others.length) { alert(`“${c.name}” is also used by ${others.map((x) => x.name).join(', ')}. Switch those designs to another fit first.`); return; }
         if (!confirm(`Delete the fit “${c.name}”?`)) return;
         p.ap.customFits.splice(+b.dataset.i, 1);
         p.ap.fit = BD.apparel.fit.PRESETS[c.baseId] ? c.baseId : 'race';
-      } else if (act === 'saveFits') { h.fits.saveDefault(p.ap.customFits || []); return; }
-      else if (act === 'calibrate') {
+      } else if (act === 'calibrate') {
         const prev = lastCalibrated(p.ap);
         const res = BD.apparel.calibrate.run(p, Object.assign({}, p.ap.calib, { base: calBase(p.ap), replaceId: prev ? prev.id : '' }));
         if (res.error) { alert(res.error); return; }
         p.ap.calibReport = { fit: res.fit.id, rows: res.report };
       }
-      else if (act === 'updateProfile') h.profiles.update();
-      else if (act === 'deleteProfile') { if (!confirm('Delete this saved profile? Designs that embed it keep their copy.')) return; h.profiles.remove(); }
       h.changed(true);
     });
     el.addEventListener('toggle', (e) => {
@@ -406,5 +441,9 @@ BD.ui = (function () {
     }, true);
   }
 
-  return { render, renderPlace, renderSheet, bind, getVal, setVal };
+  // Library editors, for the Library pages (p supplies units).
+  const withUnits = (fn) => (...args) => { unitNow = args[args.length - 1].units; return fn(...args); };
+  const editors = { person: withUnits(personHTML), fabrics: withUnits(fabricCards), fit: withUnits(fitFields), fitView, fabricNote: FABRIC_NOTE };
+
+  return { render, renderPlace, renderSheet, bind, bindFields, paint, editors, sharedNote, usedBy, getVal, setVal };
 })();
