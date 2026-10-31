@@ -35,6 +35,15 @@ several sections, the folded ones show their values too. *Next* walks the steps 
 at Make. The fabric library, measurements, fit editor and garment calibration open as sheets from
 links in their step. On narrow windows the steps run across the top and the page scrolls.
 
+Click a piece in *Pattern pieces* (or Tab to it and press Enter) to open the **piece inspector**
+beside the canvas: the piece's cut count and fabric, cut and finished size, grain, seam allowance
+(by edge where it varies) and, for tops, its curve edits. Under *Shaped by* it lists the settings
+that change the piece, grouped by step; click one to open its step (or the Measurements sheet) with
+that field focused. The list is worked out by nudging each setting on a copy of the design and
+seeing which pieces change, so it always matches the engine; it takes a moment on tops and
+refreshes after edits. Clicking the background, pressing Escape or × closes the panel. On narrow
+windows it opens under the canvas.
+
 Browser storage keys all start with `bagDesigner.`: `designs` (the list) and `design.<id>`,
 `profiles` (people), `fabrics`, `fits`, `settings` and `projector`. Before multi-design storage the
 app kept one autosave in `bagDesigner.v1`; the first start moves it into the list (plus the other
@@ -110,8 +119,9 @@ and specs. `js/parts.js` has shared zipper, pocket and webbing logic, and
 (measurements, fit, fabrics, block, sleeve, style lines, `designs/top.js`, calibration).
 `js/engine.js` runs the category, the seam checks and yardage. `js/render.js` renders SVG,
 `js/output.js` prepares printed pieces (unfold / both halves), and `js/pdfwriter.js` +
-`js/pdfexport.js` build the PDFs with no dependencies. `js/handles.js` (curve handles) and
-`js/projector.js` are browser-only. `js/store.js` keeps designs and the Library in browser
+`js/pdfexport.js` build the PDFs with no dependencies. `js/inspect.js` gives the piece
+inspector its facts and probes which settings shape each piece. `js/handles.js` (piece selection
+and curve handles) and `js/projector.js` are browser-only. `js/store.js` keeps designs and the Library in browser
 storage and migrates old data; `js/home.js` draws Home and the Library pages, and `js/app.js` routes
 between them and the design workspace.
 
@@ -153,7 +163,8 @@ Start a jersey, vest or thermal jacket from Home to draft tops from body measure
 - **Style lines**: under-arm side panels, princess seams (the women's woven bust dart moves into
   them) and colour-block splits.
 - **Tests**: `node tests/run.js` covers the bag regression snapshot, geometry, hundreds of apparel
-  combinations, calibration, curve handles, unfolding, every paper size, the spec sheet, and
-  storage: migrating the old autosave and opening old `.json` files must draft identically.
+  combinations, calibration, curve handles, unfolding, every paper size, the spec sheet, the piece
+  inspector, and storage: migrating the old autosave and opening old `.json` files must draft
+  identically.
 - **Example**: `examples/ornot-alpha-vest/` rebuilds an Ornot Alpha-style vest (men's XL, women's
   XS) calibrated to the published garment measurements: `node examples/ornot-alpha-vest/build.js`.
