@@ -10,7 +10,12 @@ a projector view.
 ## Running it
 
 Open `index.html` in a browser. No install or build step is needed, and it works offline.
-Designs autosave in the browser. **Save** / **Open…** read and write `.json` design files.
+Designs autosave in the browser. **File → Save / Open…** read and write `.json` design files.
+
+The header switches between **Bags** and **Cycling tops**, and between inches and millimetres
+(with the inch precision beside it). The sidebar shows one group of settings at a time; collapsed
+sections show their current values. The fabric library, fit editor and garment calibration open
+as sheets from links in the *Fit & fabric* tab.
 
 ## Styles and constructions
 
@@ -40,10 +45,14 @@ overrides the current unit, so you can type `10mm` while working in inches.
 - **Coil zipper, ends caught in seams**: span + 2 × SA + 50 mm to trim.
   **With end tabs**: span − 2 × tab + 20 mm (10 mm tucked into each tab).
 - **Binding tape**: Σ bound seam lengths + overrun at each end, +5%.
-- **Fabric**: first-fit shelf packing on the fabric width, plus the extra % you set.
+- **Fabric**: first-fit shelf packing on the fabric width, plus the extra % you set (gap, extra %
+  and rotation sit on the *Fabric layout* tab).
   If rotation is off, pieces follow the lengthwise grain.
 
 ## PDF, spec sheet and projector
+
+All three are in the **Make** menu, along with the PDF settings (paper, roll length, plain
+rectangles, unfolding and pairs).
 
 - **Export PDF** with *Paper* set to US Letter or A4: page 1 has test squares (1" and 5 cm),
   specs, the cut list, notions and a sheet plan. Pieces that fit on one sheet are packed whole
@@ -80,7 +89,7 @@ and specs. `js/parts.js` has shared zipper, pocket and webbing logic, and
 
 ## Apparel (cycling tops)
 
-Switch **Category → Apparel** to draft tops from body measurements. The roadmap is in
+Switch the header to **Cycling tops** to draft tops from body measurements. The roadmap is in
 [docs/apparel-plan.md](docs/apparel-plan.md).
 
 - **Body measurements**: men's and women's blocks. Optional fields (across back/front,
