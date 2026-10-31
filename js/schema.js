@@ -16,7 +16,7 @@ BD.schema = (function () {
     baseShape: 'round', baseDiameter: 7 * IN, baseL: 10 * IN, baseWd: 6 * IN,
     closure: 'rolltop', rollAllowance: 4 * IN, channelWidth: 1 * IN, rollStrapLength: 3 * IN, bodyPanels: 1,
     pockets: [],
-    fabricWidth: 56 * IN, liningWidth: 56 * IN, allowRotate: true, cutGap: 0.25 * IN, waste: 10,
+    shellFabric: 'bagShell', liningFabric: 'bagLining', fabricWidth: 56 * IN, liningWidth: 56 * IN, allowRotate: true, cutGap: 0.25 * IN, waste: 10,
     paper: 'letter', printRects: true, rollLength: 0, unfold: false, pairs: 'mirror'
   };
 

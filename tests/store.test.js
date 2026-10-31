@@ -1,0 +1,162 @@
+// Step 2 storage: many designs, a shared library, and the move from the
+// single bagDesigner.v1 autosave. A migrated or imported design must draft
+// exactly as it did before.
+const fs = require('fs');
+const path = require('path');
+
+module.exports = ({ load, test, assert }) => {
+  const BD = load();
+  const ST = BD.store, S = BD.schema, A = BD.apparel;
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const example = (f) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'examples', 'ornot-alpha-vest', f), 'utf8')).design;
+
+  // The old app's autosave: a full state with its own library copies.
+  function oldState(o) {
+    const p = Object.assign(clone(S.DEFAULTS), { _cache: {} }, o.top || {});
+    Object.assign(p.ap, o.ap || {});
+    return p;
+  }
+  function storage(seed) {
+    const db = ST.memory();
+    for (const [k, v] of Object.entries(seed)) db.setItem('bagDesigner.' + k, JSON.stringify(v));
+    return db;
+  }
+  // What the engine makes of a state: pieces, sizes, materials and yardage.
+  // Apparel materials are fabric ids, which an import may remap, so compare the fabric itself.
+  function draft(p) {
+    BD.state = p;
+    const r = BD.engine.compute(p);
+    assert.ok(!r.error, r.error);
+    const n = (v) => Math.round(v * 100) / 100;
+    const mat = (id) => { if (p.category !== 'apparel') return id; const f = Object.assign({}, A.fabrics.get(p.ap, id)); delete f.id; f.name = f.name.replace(/ \(\d+\)$/, ''); return JSON.stringify(f); };
+    return JSON.stringify({
+      pieces: r.pieces.map((x) => [x.name, x.qty, mat(x.material), n(x.w), n(x.h)]),
+      buy: Object.keys(r.layouts).map((k) => [mat(k), n(r.layouts[k].buy), n(r.layouts[k].width)])
+    });
+  }
+  const only = (db) => { const e = ST.designs(); assert.equal(e.length, 1, 'designs'); return ST.attach(ST.load(e[0].id)); };
+
+  test('store: v1 apparel autosave migrates to one design that drafts the same', () => {
+    const vest = example('ornot-alpha-vest-mens-custom.json');
+    const before = draft(BD.store.hydrate(clone(vest)));
+    const db = storage({ v1: vest });
+    assert.ok(ST.init(db), 'first start migrates');
+    const s = only(db);
+    assert.equal(s.name, vest.name);
+    assert.equal(draft(s), before, 'migrated design drafts the same');
+    // The design now points at library items instead of holding copies.
+    const stored = ST.load(ST.designs()[0].id);
+    assert.ok(!stored.ap.fabricLibrary && !stored.ap.customFits && !stored.ap.profile, 'no library copies stored');
+    assert.ok(ST.lib.people.some((x) => x.id === stored.ap.profileId && x.m.chest === vest.ap.profile.m.chest), 'person in library');
+    assert.ok(ST.lib.fits.some((x) => x.id === stored.ap.fit), 'custom fit in library');
+    assert.ok(ST.lib.fabrics.some((x) => x.id === 'bagShell') && ST.lib.fabrics.some((x) => x.id === 'alpha'), 'shared fabric library has bag and apparel fabrics');
+    // Old keys keep their old shapes; v1 is left as it was.
+    assert.ok(Array.isArray(JSON.parse(db.getItem('bagDesigner.profiles'))), 'profiles still an array');
+    assert.ok(Array.isArray(JSON.parse(db.getItem('bagDesigner.fabrics'))), 'fabrics still an array');
+    assert.ok(Array.isArray(JSON.parse(db.getItem('bagDesigner.fits'))), 'fits still an array');
+    assert.equal(db.getItem('bagDesigner.v1'), JSON.stringify(vest), 'v1 untouched');
+    // A second start reads the new keys and doesn't migrate again.
+    assert.ok(!ST.init(db), 'second start does not migrate');
+    assert.equal(ST.designs().length, 1);
+    assert.equal(draft(ST.attach(ST.load(ST.designs()[0].id))), before);
+  });
+
+  test('store: a clashing saved library keeps the design exact (renamed copies, remapped ids)', () => {
+    // The browser's saved fabric "lycra" and fit "ornotAlpha" differ from the design's copies.
+    const vest = example('ornot-alpha-vest-mens-custom.json');
+    vest.ap.mainFabric = 'lycra';
+    vest.ap.panels = { back: [{ fabric: 'lycra', attach: 'flat' }] };
+    const savedFabs = clone(A.fabrics.LIBRARY).map((f) => (f.id === 'lycra' ? Object.assign(f, { width: 1300 }) : f));
+    const savedFits = [Object.assign(clone(vest.ap.customFits[0]), { layering: 25 })];
+    const savedPeople = [{ id: 'pAlex', name: 'Alex', block: 'mens', m: clone(A.measure.DEFAULTS.mens) }];
+    vest.ap.profileId = 'pAlex'; // linked, but with unsaved edits
+    const before = draft(ST.hydrate(clone(vest)));
+    const db = storage({ v1: vest, fabrics: savedFabs, fits: savedFits, profiles: savedPeople });
+    ST.init(db);
+    const s = only(db);
+    assert.equal(draft(s), before, 'drafts the same');
+    assert.ok(s.ap.mainFabric !== 'lycra' && ST.lib.fabrics.find((f) => f.id === 'lycra').width === 1300, 'saved lycra kept, design got its own copy');
+    assert.equal(ST.lib.fabrics.find((f) => f.id === s.ap.mainFabric).name, 'Lycra jersey (2)');
+    assert.ok(s.ap.fit !== 'ornotAlpha' && ST.lib.fits.length === 2, 'clashing fit added under a new id');
+    assert.equal(s.ap.profile.name, vest.ap.profile.name);
+    assert.ok(s.ap.profileId !== 'pAlex' && ST.lib.people.length === 2, 'edited measurements became their own person');
+  });
+
+  test('store: v1 bag autosave keeps its fabric widths and the edited top beside it', () => {
+    const IN = 25.4;
+    const bag = oldState({ top: { name: 'Tool roll pouch', category: 'bags', style: 'tote', W: 12 * IN, fabricWidth: 60 * IN, seamFinish: 'lined', liningWidth: 56 * IN }, ap: { garment: 'vest' } });
+    delete bag.shellFabric; delete bag.liningFabric; // not in the old shape
+    const before = draft(ST.hydrate(clone(bag)));
+    const db = storage({ v1: bag });
+    ST.init(db);
+    const list = ST.designs();
+    assert.equal(list.length, 2, 'bag plus the edited top');
+    const s = ST.attach(ST.load(list.find((e) => e.category === 'bags').id));
+    assert.equal(s.name, 'Tool roll pouch');
+    assert.equal(draft(s), before, 'bag drafts the same');
+    assert.equal(s.liningFabric, 'bagLining', '56" lining is the default lining fabric');
+    const shell = ST.lib.fabrics.find((f) => f.id === s.shellFabric);
+    assert.ok(shell.width === 60 * IN && shell.id !== 'bagShell', '60" shell got its own fabric: ' + shell.name);
+    const top = list.find((e) => e.category === 'apparel');
+    assert.equal(top.name, 'Untitled vest');
+    assert.equal(ST.attach(ST.load(top.id)).ap.garment, 'vest');
+  });
+
+  test('store: an untouched family is not copied, and no autosave means an empty start', () => {
+    const db = storage({ v1: oldState({ top: { category: 'bags' } }) });
+    ST.init(db);
+    assert.equal(ST.designs().length, 1);
+    ST.init(storage({}));
+    assert.equal(ST.designs().length, 0);
+    assert.ok(ST.lib.fabrics.length === A.fabrics.LIBRARY.length + 2, 'default fabrics plus the two bag fabrics');
+  });
+
+  test('store: opening an old .json twice reuses library items; export reopens identically', () => {
+    ST.init(storage({}));
+    const xl = example('ornot-alpha-vest-mens-XL.json');
+    const before = draft(ST.hydrate(clone(xl)));
+    const a = ST.importFile(clone(xl)), b = ST.importFile(clone(xl));
+    const counts = () => [ST.lib.fabrics.length, ST.lib.fits.length, ST.lib.people.length].join();
+    const after2 = counts();
+    assert.equal(ST.designs().length, 2);
+    assert.equal(draft(ST.attach(ST.load(b))), before, 'imported design drafts the same');
+    // Save as file, then open it in a fresh browser.
+    const file = JSON.parse(JSON.stringify(ST.exportDesign(ST.attach(ST.load(a)))));
+    assert.ok(file.ap.profile && file.ap.fabricLibrary.length && file.ap.fabricLibrary.length < 8, 'file carries the fabrics it uses');
+    ST.importFile(file);
+    assert.equal(counts(), after2, 'no duplicate fabrics, fits or people');
+    ST.init(storage({}));
+    const c = ST.importFile(clone(file));
+    assert.equal(draft(ST.attach(ST.load(c))), before, 'exported file reopens identically elsewhere');
+  });
+
+  test('store: library edits reach every design that uses the item; used items cannot be removed', () => {
+    ST.init(storage({}));
+    const a = ST.create('bags', 'pouch'), b = ST.create('bags', 'tote');
+    const sa = ST.attach(ST.load(a));
+    assert.equal(sa.shellFabric, 'bagShell');
+    sa.ap.fabricLibrary.find((f) => f.id === 'bagShell').width = 1000; // edited in the design's Fabric library sheet
+    ST.put(a, sa);
+    const sb = ST.attach(ST.load(b));
+    assert.equal(sb.fabricWidth, 1000, 'other design follows the fabric');
+    assert.equal(ST.usage('fabrics', 'bagShell').length, 2);
+    assert.equal(ST.removeItem('fabrics', 'bagShell').length, 2, 'refused while used');
+    assert.ok(ST.lib.fabrics.some((f) => f.id === 'bagShell'));
+    const f = ST.addFabric();
+    assert.equal(ST.removeItem('fabrics', f.id).length, 0, 'unused fabric removed');
+    // A new top uses the latest top's person; types switch within the family.
+    const tid = ST.create('apparel', 'jersey'), t = ST.attach(ST.load(tid));
+    const alex = ST.addPerson('womens', 'Alex');
+    t.ap.profileId = alex.id; t.ap.profile = alex;
+    ST.put(tid, t);
+    const v = ST.attach(ST.load(ST.create('apparel', 'vest')));
+    assert.equal(v.ap.profile.name, 'Alex');
+    assert.equal(v.ap.garment, 'vest');
+    assert.equal(ST.usage('person', alex.id).length, 2);
+    // Duplicate and delete.
+    const d = ST.duplicate(a);
+    assert.equal(ST.entry(d).name, 'Untitled pouch copy');
+    ST.remove(d);
+    assert.ok(!ST.entry(d) && !ST.load(d));
+  });
+};
