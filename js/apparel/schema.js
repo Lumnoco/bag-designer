@@ -37,7 +37,8 @@ window.BD = window.BD || {};
   S.SECTIONS.push(
     { title: 'Body measurements', cat: 'apparel', group: 'body', custom: 'profile' },
     { title: 'Measurements', link: 'Edit measurements', cat: 'apparel', group: 'body', place: 'sheet', custom: 'person' },
-    { title: 'Fit & fabric', cat: 'apparel', group: 'fit', fields: [
+    { title: 'Fit & fabric', cat: 'apparel', group: 'fit',
+      summary: (p) => `${A.fit.preset(ap(p)).name}, ${A.fabrics.get(ap(p), ap(p).mainFabric).name}` + (ap(p).postureMode === 'custom' ? `, posture ${ap(p).posture}` : ''), fields: [
       { key: 'ap.fit', label: 'Fit', type: 'select', options: fitOptions, help: (p) => A.fit.preset(ap(p)).note },
       { key: 'ap.mainFabric', label: 'Main fabric', type: 'select', options: fabricOptions,
         help: (p) => { const fb = A.fabrics.get(ap(p), ap(p).mainFabric); return `${fb.stretchH}% / ${fb.stretchV}% stretch (across / length)`; } },

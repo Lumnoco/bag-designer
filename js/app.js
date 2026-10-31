@@ -1,4 +1,4 @@
-// App glue: views (Home, Library pages, a design), autosave, output panels, header actions.
+// App glue: views (Home, Library pages, a design), autosave, output panels, the Make panel, header actions.
 // Routes: #/ (Home), #/people, #/fabrics, #/fits, #/design/<id>.
 (function () {
   const S = BD.schema, U = BD.units, R = BD.render, ST = BD.store;
@@ -78,16 +78,32 @@
     if (isNew) openSheet('Measurements');
   }
 
-  // ---- Form panels: sidebar, open sheet, Make menu settings, layout settings, header ----
+  // ---- Form panels: step rail, sidebar, open sheet, Make panel settings, layout settings, header ----
   function renderPanels() {
     const p = st();
+    BD.ui.renderRail($('rail'), p);
     BD.ui.render($('sidebar'), p);
     BD.ui.renderPlace($('makeFields'), 'make', p);
     BD.ui.renderPlace($('layoutFields'), 'layout', p);
     if (sheet && !BD.ui.renderSheet($('sheetBody'), sheet, p)) $('sheet').close();
     renderUnits();
-    const paper = $('makeFields').querySelector('[data-key="paper"]');
-    $('pdfNote').textContent = '1:1 pattern on ' + (paper ? paper.selectedOptions[0].text : 'paper');
+    makeNotes();
+  }
+
+  // What each Make card will produce, for the current paper, family and units.
+  function makeNotes() {
+    const p = st(), paper = BD.pdfPapers[p.paper] || BD.pdfPapers.letter;
+    $('makeTitle').textContent = 'Make · ' + (p.name || 'Untitled');
+    $('pdfNote').textContent = paper.large ? `1:1 pattern pages on ${paper.name}, each with a title band and scale bars.`
+      : `1:1 pieces tiled on ${paper.name}. Page 1 has test squares, specs, the cut list and a sheet plan.`;
+    // Same rule as the spec sheet itself: Letter, or A4 for A4 paper and for large formats in mm.
+    const small = p.paper === 'a4' || (paper.large && p.units === 'mm') ? 'A4' : 'Letter';
+    $('specNote').textContent = (p.category === 'apparel' ? 'Flats, measurements, ease table, seam checks, cut list, notions and yardage'
+      : 'Specs, cut list, notions, seams, yardage and an overview of every piece') + ` on ${small}.`;
+    let cfg = {};
+    try { cfg = JSON.parse(localStorage.getItem('bagDesigner.projector')) || {}; } catch (e) { /* storage blocked */ }
+    $('projNote').textContent = cfg.calibrated ? 'Calibrated in this browser.' : 'Not calibrated yet: it opens on the calibration square.';
+    $('projNote').classList.toggle('ok', !!cfg.calibrated);
   }
 
   function renderUnits() {
@@ -183,6 +199,17 @@
   $('sheet').addEventListener('close', () => { sheet = null; renderPanels(); });
   $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet') || e.target.closest('[data-close]')) $('sheet').close(); });
 
+  // ---- Make panel: from the header, the rail or the last step's Next ----
+  function openMake() {
+    if (!ST.current || $('make').open) return;
+    closeMenus();
+    if ($('sheet').open) $('sheet').close();
+    makeNotes();
+    $('make').showModal();
+  }
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-make]')) openMake(); });
+  $('make').addEventListener('click', (e) => { if (e.target === $('make') || e.target.closest('[data-close]')) $('make').close(); });
+
   // ---- Header menus: open below their button, close on outside click, Escape or a choice ----
   function closeMenus(except) {
     document.querySelectorAll('[data-menu]').forEach((b) => {
@@ -207,8 +234,15 @@
   document.querySelectorAll('.menu .mi').forEach((b) => b.addEventListener('click', () => closeMenus()));
 
   // ---- Events ----
-  const formHandlers = { get: st, changed: update, style: changeStyle, sheet: openSheet, person: pickPerson };
-  ['sidebar', 'sheetBody', 'makeFields', 'layoutFields'].forEach((id) => BD.ui.bind($(id), formHandlers));
+  // A new step: repaint the rail and sidebar, and start the sidebar at the top.
+  // Next is repainted away, so focus moves to the new step's heading.
+  const step = () => {
+    renderPanels();
+    $('sidebar').scrollTop = 0;
+    if (document.activeElement === document.body) $('sidebar').querySelector('.stephead h2').focus();
+  };
+  const formHandlers = { get: st, changed: update, style: changeStyle, sheet: openSheet, person: pickPerson, step };
+  ['rail', 'sidebar', 'sheetBody', 'makeFields', 'layoutFields'].forEach((id) => BD.ui.bind($(id), formHandlers));
   BD.handles.attach({ el: $('pattern'), bar: $('editbar'), get: st, result: () => result, recompute, render: renderPattern, fmt: f });
 
   // Units are an app setting; the open design follows them.
@@ -285,7 +319,8 @@
     try { download(BD.pdfSpec(result, st()), slug() + '-spec-sheet.pdf'); }
     catch (e) { console.error(e); alert('Spec sheet export failed: ' + e.message); }
   });
-  $('btnProjector').addEventListener('click', () => BD.projector.open({ get: st, result: () => result }));
+  // The projector covers the page, so the Make panel (a modal on top of everything) closes first.
+  $('btnProjector').addEventListener('click', () => { $('make').close(); BD.projector.open({ get: st, result: () => result }); });
 
   // ---- Views ----
   const go = (route) => { location.hash = '#/' + route; };
@@ -302,6 +337,7 @@
   function route() {
     const [, page, arg] = location.hash.match(/^#\/?([^/]*)\/?(.*)$/) || [];
     closeMenus();
+    if ($('make').open) $('make').close();
     if (page === 'design' && ST.load(arg)) { openDesign(arg); return; }
     if (ST.current) persist();
     ST.current = null;

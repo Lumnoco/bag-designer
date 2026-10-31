@@ -1,13 +1,14 @@
-// Sidebar form: rendered from BD.schema, edits written back to BD.state.
+// Design form: rendered from BD.schema, edits written back to BD.state.
 // Field keys are dotted paths into the state (e.g. "ap.profile.m.chest").
-// The sidebar shows one schema group (tab) at a time; sections placed
-// elsewhere render into the sheet, the Make menu or the Fabric layout tab.
+// The step rail lists the family's schema groups; the sidebar shows the open
+// step's sections. Sections placed elsewhere render into a sheet, the Make
+// panel or the Fabric layout tab.
 window.BD = window.BD || {};
 
 BD.ui = (function () {
   const U = BD.units;
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-  const closed = {}, activeGroup = {};
+  const closed = {}, activeGroup = {};   // activeGroup: open step per design (or family)
   let unitNow = 'in';   // unit suffix for length fields; set at the start of each render
 
   const val = (fn, p) => typeof fn === 'function' ? fn(p) : fn;
@@ -40,6 +41,12 @@ BD.ui = (function () {
       box(key, type, value, ` id="${idOf(key)}"${placeholder ? ` placeholder="${esc(placeholder)}"` : ''}`, unit) + `</div>${extra || ''}`;
   }
 
+  // A choice shown as chips (radio buttons); options are [value, label, chip label].
+  function chips(key, value, label, options, num) {
+    const opts = options.map(([v, l, short]) => `<label class="chip-opt" title="${esc(l)}"><input type="radio" name="${idOf(key)}" data-key="${key}" data-type="${num ? 'selnum' : 'sel'}" value="${esc(v)}"${String(v) === String(value) ? ' checked' : ''}><span>${esc(short || l)}</span></label>`).join('');
+    return `<div class="row choice" role="radiogroup" aria-label="${esc(label)}"><span class="lab">${esc(label)}</span><div class="opts">${opts}</div></div>`;
+  }
+
   function select(key, value, label, options, num) {
     const opts = options.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(value) ? ' selected' : ''}>${esc(l)}</option>`).join('');
     return `<div class="row"><label for="${idOf(key)}">${esc(label)}</label><select id="${idOf(key)}" data-key="${key}" data-type="${num ? 'selnum' : 'sel'}">${opts}</select></div>`;
@@ -55,11 +62,11 @@ BD.ui = (function () {
     switch (fd.type) {
       case 'len': case 'lenSigned': html = input(fd.key, fd.type, lenVal(v, p), label, '', '', fd.unit); break;
       case 'num': case 'int': html = input(fd.key, fd.type, v, label, '', '', fd.unit); break;
-      case 'select': html = select(fd.key, v, label, val(fd.options, p), fd.num); break;
+      case 'select': html = fd.chips ? chips(fd.key, v, label, val(fd.options, p), fd.num) : select(fd.key, v, label, val(fd.options, p), fd.num); break;
       case 'bool':
         html = `<div class="row check"><label for="${idOf(fd.key)}">${esc(label)}</label><input type="checkbox" id="${idOf(fd.key)}" data-key="${fd.key}" data-type="bool"${v ? ' checked' : ''}></div>`;
     }
-    if (help) html = html.replace('<label ', `<label title="${esc(helpText)}" `);
+    if (help && !fd.chips) html = html.replace('<label ', `<label title="${esc(helpText)}" `);
     return html ? `<div class="fld${help ? ' has-help' : ''}">${html}${help}</div>` : '';
   }
 
@@ -269,36 +276,59 @@ BD.ui = (function () {
     }).filter(Boolean).slice(0, 3).join(', ');
   }
 
-  // Re-render a container, keeping its scroll position and the focused field.
+  // Re-render a container, keeping its scroll position and the focused field or step.
   function paint(el, html) {
     const a = document.activeElement;
-    const focusKey = a && el.contains(a) && a.dataset ? a.dataset.key : null;
+    const mine = a && el.contains(a) && a.dataset ? a : null;
+    const sel = mine && mine.dataset.key ? `[data-key="${mine.dataset.key}"]${mine.type === 'radio' ? ':checked' : ''}`
+      : mine && mine.dataset.group ? `[data-group="${mine.dataset.group}"]` : null;
     const scroll = el.scrollTop;
     el.innerHTML = html;
     el.scrollTop = scroll;
-    if (focusKey) {
-      const again = el.querySelector(`[data-key="${focusKey}"]`);
+    if (sel) {
+      const again = el.querySelector(sel);
       if (again) again.focus();
     }
   }
 
-  // Sidebar: the family's group tabs, then the active group's sections and sheet links.
+  // The family's steps that have something to show, in order, and the open one.
+  function steps(p) {
+    const secs = placed('', p).concat(placed('sheet', p));
+    return BD.schema.GROUPS[cat(p)].map(([id, label, title]) => ({ id, label, title: title || label, secs: secs.filter((s) => val(s.group, p) === id) }))
+      .filter((s) => s.secs.some((x) => !x.place));
+  }
+  const stepKey = (p) => BD.store.current || cat(p);
+  const openStep = (list, p) => list.find((s) => s.id === activeGroup[stepKey(p)]) || list[0];
+  // A step's values: its sections' summaries.
+  const stepSummary = (s, p) => s.secs.filter((x) => !x.place).map((x) => summaryOf(x, p)).filter(Boolean).join(' · ');
+
+  // Step rail: every step with its values (the open one shows them in the sidebar), then Make.
+  function renderRail(el, p) {
+    const list = steps(p), on = openStep(list, p);
+    const items = list.map((s, i) => {
+      const sum = stepSummary(s, p), here = s === on;
+      return `<button type="button" class="step${here ? ' on' : ''}" data-group="${s.id}"${here ? ' aria-current="step"' : ''} title="${esc(s.title + (sum ? ': ' + sum : ''))}">` +
+        `<i aria-hidden="true">${i + 1}</i><b>${esc(s.label)}</b>${here || !sum ? '' : `<span class="sv">${esc(sum)}</span>`}</button>`;
+    }).join('');
+    paint(el, items + '<span class="sep" aria-hidden="true"></span><button type="button" class="step mk" data-make title="Pattern PDF, spec sheet and projector"><i aria-hidden="true">↗</i><b>Make</b><span class="sv">PDF, spec sheet, projector</span></button>');
+  }
+
+  // Sidebar: the open step's sections (folding when there are several), sheet links, then Next.
   function render(el, p) {
     unitNow = p.units;
-    const groups = BD.schema.GROUPS[cat(p)];
-    const secs = placed('', p).concat(placed('sheet', p));
-    const live = groups.filter(([g]) => secs.some((s) => val(s.group, p) === g));
-    let g = activeGroup[cat(p)];
-    if (!live.some(([id]) => id === g)) g = live[0][0];
-    const tabs = live.map(([id, label, title]) => `<button type="button" role="tab" data-group="${id}" aria-selected="${id === g}"${title ? ` title="${esc(title)}"` : ''}${id === g ? ' class="on"' : ''}>${esc(label)}</button>`).join('');
-    const mine = secs.filter((s) => val(s.group, p) === g);
-    const body = mine.filter((s) => !s.place).map((sec) => {
+    const list = steps(p), s = openStep(list, p), i = list.indexOf(s);
+    const body = s.secs.filter((x) => !x.place);
+    const secs = body.length === 1 ? `<div class="fields solo">${inner(body[0], p)}</div>` : body.map((sec) => {
       const key = cat(p) + ':' + sec.title;
       const isClosed = key in closed ? closed[key] : !!sec.collapsed;
       return `<details class="sec" data-sec="${esc(key)}"${isClosed ? '' : ' open'}><summary><span class="st">${esc(sec.title)}</span><span class="sum">${esc(summaryOf(sec, p))}</span></summary><div class="fields">${inner(sec, p)}</div></details>`;
     }).join('');
-    const links = mine.filter((s) => s.place === 'sheet').map((s) => `<button type="button" class="linkbtn" data-sheet="${esc(s.title)}">${esc(s.link || s.title)}…</button>`).join('');
-    paint(el, `<nav class="gtabs" role="tablist" aria-label="Design sections">${tabs}</nav>${body}${links ? `<div class="sheetlinks">${links}</div>` : ''}`);
+    const links = s.secs.filter((x) => x.place === 'sheet').map((x) => `<button type="button" class="linkbtn" data-sheet="${esc(x.title)}">${esc(x.link || x.title)}…</button>`).join('');
+    const next = list[i + 1];
+    const nav = next ? `<button type="button" class="btn sm" data-group="${next.id}">Next: ${esc(next.label)} →</button>`
+      : '<button type="button" class="btn sm primary" data-make>Next: Make →</button>';
+    paint(el, `<header class="stephead"><span>Step ${i + 1} of ${list.length}</span><h2 tabindex="-1">${esc(s.title)}</h2></header>` +
+      `${secs}${links ? `<div class="sheetlinks">${links}</div>` : ''}<div class="stepnav">${nav}</div>`);
   }
 
   // Fields of every section placed at `place` ('make', 'layout'), without headers.
@@ -383,13 +413,13 @@ BD.ui = (function () {
     });
   }
 
-  // A design's form: fields plus its buttons, group tabs, sheet links and folding sections.
-  // h adds sheet(title) to bindFields' handlers.
+  // A design's form: fields plus its buttons, steps, sheet links and folding sections.
+  // h adds sheet(title) and step() (repaint after a step change) to bindFields' handlers.
   function bind(el, h) {
     bindFields(el, h);
     el.addEventListener('click', (e) => {
-      const tab = e.target.closest('[data-group]');
-      if (tab) { activeGroup[cat(h.get())] = tab.dataset.group; render(el, h.get()); el.scrollTop = 0; return; }
+      const step = e.target.closest('[data-group]');
+      if (step) { activeGroup[stepKey(h.get())] = step.dataset.group; h.step(); return; }
       const sh = e.target.closest('[data-sheet]');
       if (sh) { h.sheet(sh.dataset.sheet); return; }
       const b = e.target.closest('[data-act]');
@@ -445,5 +475,5 @@ BD.ui = (function () {
   const withUnits = (fn) => (...args) => { unitNow = args[args.length - 1].units; return fn(...args); };
   const editors = { person: withUnits(personHTML), fabrics: withUnits(fabricCards), fit: withUnits(fitFields), fitView, fabricNote: FABRIC_NOTE };
 
-  return { render, renderPlace, renderSheet, bind, bindFields, paint, editors, sharedNote, usedBy, getVal, setVal };
+  return { render, renderRail, renderPlace, renderSheet, bind, bindFields, paint, editors, sharedNote, usedBy, getVal, setVal };
 })();

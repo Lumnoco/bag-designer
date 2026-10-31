@@ -37,16 +37,7 @@
           <option value="16">1/16"</option>
         </select>
       </div>
-      <div class="menu-wrap only-design">
-        <button type="button" class="btn primary" data-menu="menuMake" aria-haspopup="true" aria-expanded="false">Make <span class="caret" aria-hidden="true">▾</span></button>
-        <div class="menu make" id="menuMake" hidden>
-          <button type="button" class="mi" id="btnPdf"><b>Export PDF</b><span id="pdfNote">1:1 pattern</span></button>
-          <button type="button" class="mi" id="btnSpec"><b>Spec sheet</b><span>Letter / A4: flats, measurements, cut list, notions</span></button>
-          <button type="button" class="mi" id="btnProjector"><b>Projector</b><span>Full-screen 1:1 pattern for the cutting mat</span></button>
-          <div class="menu-sec">PDF settings</div>
-          <div class="menu-fields" id="makeFields"></div>
-        </div>
-      </div>
+      <button type="button" class="btn primary only-design" data-make aria-haspopup="dialog">Make</button>
       <input id="fileOpen" type="file" accept=".json,application/json" hidden>
     </div>
   </header>
@@ -65,7 +56,8 @@
   </div>
 
   <div class="layout only-design">
-    <aside id="sidebar" class="sidebar" aria-label="Parameters"></aside>
+    <nav id="rail" class="rail" aria-label="Design steps"></nav>
+    <aside id="sidebar" class="sidebar" aria-label="Step settings"></aside>
 
     <main class="main">
       <div id="warnings" class="warnings" role="status"></div>
@@ -101,6 +93,30 @@
       <footer class="status" id="stats" aria-label="Design summary"></footer>
     </main>
   </div>
+
+  <!-- Make: every output and its settings, opened from the header, the rail or the last step. -->
+  <dialog id="make" class="makepanel" aria-labelledby="makeTitle">
+    <header class="sheet-head"><h2 id="makeTitle">Make</h2><button type="button" class="btn ghost sm" data-close>Close</button></header>
+    <div class="mk-cards">
+      <section class="mkc" aria-labelledby="mkPdf">
+        <h3 id="mkPdf">Pattern PDF</h3>
+        <p class="note" id="pdfNote"></p>
+        <div class="mk-fields" id="makeFields"></div>
+        <button type="button" class="btn primary" id="btnPdf">Export PDF</button>
+      </section>
+      <section class="mkc" aria-labelledby="mkSpec">
+        <h3 id="mkSpec">Spec sheet</h3>
+        <p class="note" id="specNote"></p>
+        <button type="button" class="btn" id="btnSpec">Export spec sheet</button>
+      </section>
+      <section class="mkc" aria-labelledby="mkProj">
+        <h3 id="mkProj">Projector</h3>
+        <p class="note">Full-screen 1:1 view for the cutting mat. Show one fabric's layout or a single piece.</p>
+        <p class="mk-state" id="projNote"></p>
+        <button type="button" class="btn" id="btnProjector">Open projector</button>
+      </section>
+    </div>
+  </dialog>
 
   <dialog id="sheet" class="sheet" aria-labelledby="sheetTitle">
     <div class="sheet-in">
