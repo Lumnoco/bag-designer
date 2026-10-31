@@ -24,9 +24,16 @@ be deleted.
 In a design, **File → Open file…** adds a saved `.json` design (its fabrics, fit and person join
 the Library, reusing equal ones), and **Save as file** writes a `.json` that carries copies of what
 the design uses, so it opens in any browser. The header switches between inches and millimetres
-(with the inch precision beside it) for the whole app. The sidebar shows one group of settings at
-a time; collapsed sections show their current values. The fabric library, measurements, fit editor
-and garment calibration open as sheets from links in the sidebar.
+(with the inch precision beside it) for the whole app.
+
+A design is worked through in **steps**, listed on the rail at the left in the usual working order
+(bags: Type, Size, Closure, Hardware & pockets, Seams; tops: Garment, Body, Fit & fabric, Details,
+Style lines, Seams). Any step opens with one click, and the steps that aren't open show their
+current values, so you can check one without opening it (on windows narrower than about 1180 px
+the values show on hover). The open step's settings fill the panel beside the rail; when a step has
+several sections, the folded ones show their values too. *Next* walks the steps in order and ends
+at Make. The fabric library, measurements, fit editor and garment calibration open as sheets from
+links in their step. On narrow windows the steps run across the top and the page scrolls.
 
 Browser storage keys all start with `bagDesigner.`: `designs` (the list) and `design.<id>`,
 `profiles` (people), `fabrics`, `fits`, `settings` and `projector`. Before multi-design storage the
@@ -69,8 +76,9 @@ overrides the current unit, so you can type `10mm` while working in inches.
 
 ## PDF, spec sheet and projector
 
-All three are in the **Make** menu, along with the PDF settings (paper, roll length, plain
-rectangles, unfolding and pairs).
+All three are in the **Make** panel (the Make button in the header, the rail's last item, or
+*Next* on the last step), each with its own settings: paper, roll length, plain rectangles,
+unfolding and pairs sit with the pattern PDF.
 
 - **Export PDF** with *Paper* set to US Letter or A4: page 1 has test squares (1" and 5 cm),
   specs, the cut list, notions and a sheet plan. Pieces that fit on one sheet are packed whole
