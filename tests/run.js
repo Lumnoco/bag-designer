@@ -12,7 +12,7 @@ const ROOT = path.join(__dirname, '..');
 const args = process.argv.slice(2);
 const UPDATE = args.includes('--update');
 const FILTER = args.find((a) => !a.startsWith('--')) || '';
-const DOM_ONLY = new Set(['js/ui.js', 'js/app.js', 'js/handles.js', 'js/projector.js']);
+const DOM_ONLY = new Set(['js/ui.js', 'js/home.js', 'js/app.js', 'js/handles.js', 'js/projector.js']);
 
 function scriptList() {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');

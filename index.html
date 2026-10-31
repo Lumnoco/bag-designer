@@ -7,23 +7,24 @@
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+  <!-- body[data-view] is home, library or design; .only-hub / .only-design show in one or the other. -->
   <header class="top">
-    <div class="brand">
+    <a class="brand" href="#/" title="Home">
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 7h18M12 7v5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 15h18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.2"/></svg>
       <span>Seam Allowance</span>
-    </div>
-    <input id="designName" class="name" type="text" aria-label="Design name" spellcheck="false">
+    </a>
+    <a class="btn ghost sm only-design" href="#/">← Designs</a>
+    <input id="designName" class="name only-design" type="text" aria-label="Design name" spellcheck="false">
+    <span class="spacer only-hub"></span>
     <div class="actions">
-      <div class="seg" role="group" aria-label="Product family">
-        <button type="button" data-cat="bags">Bags</button>
-        <button type="button" data-cat="apparel">Cycling tops</button>
-      </div>
-      <div class="menu-wrap">
+      <button type="button" class="btn ghost only-hub" data-open-file>Open file…</button>
+      <div class="menu-wrap only-design">
         <button type="button" class="btn ghost" data-menu="menuFile" aria-haspopup="true" aria-expanded="false">File <span class="caret" aria-hidden="true">▾</span></button>
         <div class="menu" id="menuFile" hidden>
-          <button type="button" class="mi" id="btnNew">New</button>
-          <button type="button" class="mi" id="btnOpen">Open…</button>
-          <button type="button" class="mi" id="btnSave">Save</button>
+          <a class="mi" href="#/">New design…</a>
+          <button type="button" class="mi" data-open-file>Open file…</button>
+          <button type="button" class="mi" id="btnSave">Save as file</button>
+          <button type="button" class="mi" id="btnDuplicate">Duplicate</button>
         </div>
       </div>
       <div class="units">
@@ -36,7 +37,7 @@
           <option value="16">1/16"</option>
         </select>
       </div>
-      <div class="menu-wrap">
+      <div class="menu-wrap only-design">
         <button type="button" class="btn primary" data-menu="menuMake" aria-haspopup="true" aria-expanded="false">Make <span class="caret" aria-hidden="true">▾</span></button>
         <div class="menu make" id="menuMake" hidden>
           <button type="button" class="mi" id="btnPdf"><b>Export PDF</b><span id="pdfNote">1:1 pattern</span></button>
@@ -50,7 +51,20 @@
     </div>
   </header>
 
-  <div class="layout">
+  <div class="savewarn" id="saveWarn" role="alert" hidden></div>
+
+  <div class="hub only-hub">
+    <nav class="hubnav" aria-label="Seam Allowance">
+      <a href="#/" data-nav="home">Designs</a>
+      <div class="nh">Library</div>
+      <a href="#/people" data-nav="people">People</a>
+      <a href="#/fabrics" data-nav="fabrics">Fabrics</a>
+      <a href="#/fits" data-nav="fits">Fits</a>
+    </nav>
+    <main class="hubmain" id="hub"></main>
+  </div>
+
+  <div class="layout only-design">
     <aside id="sidebar" class="sidebar" aria-label="Parameters"></aside>
 
     <main class="main">
@@ -125,6 +139,7 @@
   <script src="js/pdfexport.js"></script>
   <script src="js/store.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/home.js"></script>
   <script src="js/handles.js"></script>
   <script src="js/projector.js"></script>
   <script src="js/app.js"></script>

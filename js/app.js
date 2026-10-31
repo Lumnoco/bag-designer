@@ -1,73 +1,33 @@
-// App glue: state, persistence, output panels, header actions.
+// App glue: views (Home, Library pages, a design), autosave, output panels, header actions.
+// Routes: #/ (Home), #/people, #/fabrics, #/fits, #/design/<id>.
 (function () {
-  const S = BD.schema, U = BD.units, R = BD.render;
-  const KEY = 'bagDesigner.v1';
+  const S = BD.schema, U = BD.units, R = BD.render, ST = BD.store;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const clone = (o) => JSON.parse(JSON.stringify(o));
 
-  const FKEY = 'bagDesigner.fabrics', FITKEY = 'bagDesigner.fits';
-  function fresh() {
-    const s = Object.assign(clone(S.DEFAULTS), { _cache: {} });
-    try { const lib = JSON.parse(localStorage.getItem(FKEY)); if (Array.isArray(lib) && lib.length) s.ap.fabricLibrary = lib; } catch (e) { /* ignore */ }
-    try { const fits = JSON.parse(localStorage.getItem(FITKEY)); if (Array.isArray(fits)) s.ap.customFits = fits; } catch (e) { /* ignore */ }
-    return s;
+  // localStorage, or memory when the browser blocks it (designs then last until the tab closes).
+  let blocked = false;
+  function browserStorage() {
+    try { const ls = window.localStorage; ls.setItem('bagDesigner.probe', '1'); ls.removeItem('bagDesigner.probe'); return ls; }
+    catch (e) { blocked = true; return ST.memory(); }
   }
-  const saver = (key, what) => ({
-    saveDefault(list) {
-      try { localStorage.setItem(key, JSON.stringify(list)); alert(`Saved. New designs in this browser start with ${what}.`); }
-      catch (e) { alert('Could not save in this browser.'); }
-    }
-  });
-  const fabrics = saver(FKEY, 'this fabric library'), fits = saver(FITKEY, 'these custom fits');
-  // Merge saved data over defaults; nested apparel settings merge one level deeper.
-  function hydrate(saved) {
-    const s = Object.assign(fresh(), saved);
-    s.ap = Object.assign(clone(S.DEFAULTS.ap), (saved && saved.ap) || {});
-    s.ap.profile = Object.assign(clone(S.DEFAULTS.ap.profile), s.ap.profile || {});
-    s.ap.handles = s.ap.handles || {};
-    if (!Array.isArray(s.ap.fabricLibrary) || !s.ap.fabricLibrary.length) s.ap.fabricLibrary = clone(S.DEFAULTS.ap.fabricLibrary);
-    s.ap.template = '';
-    return s;
+  ST.init(browserStorage());
+
+  // Saving problems show under the header until a save works again.
+  function saveWarning(failed) {
+    const w = $('saveWarn');
+    w.hidden = !(blocked || failed);
+    w.textContent = blocked ? 'This browser is blocking storage, so designs last only until this tab closes. Use File → Save as file to keep one.'
+      : "Couldn't save in this browser (storage may be full). Use File → Save as file to keep your changes, or delete old designs.";
   }
-  function load() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(KEY));
-      if (saved && typeof saved === 'object') return hydrate(saved);
-    } catch (e) { /* storage unavailable */ }
-    return fresh();
+  function persist() {
+    if (!ST.current) return;
+    const ok = ST.put(ST.current, st());
+    ST.legacy(st());
+    saveWarning(!ok);
   }
 
-  // Saved body-measurement profiles (per browser).
-  const PKEY = 'bagDesigner.profiles';
-  const profiles = {
-    list() { try { return JSON.parse(localStorage.getItem(PKEY)) || []; } catch (e) { return []; } },
-    write(list) { try { localStorage.setItem(PKEY, JSON.stringify(list)); } catch (e) { alert('Could not save profiles in this browser.'); } },
-    save(name) {
-      const list = profiles.list();
-      const id = 'p' + Date.now().toString(36);
-      const prof = Object.assign(clone(st().ap.profile), { name });
-      list.push({ id, name, block: prof.block, m: prof.m });
-      profiles.write(list);
-      st().ap.profile = prof; st().ap.profileId = id;
-    },
-    update() {
-      const list = profiles.list(), i = list.findIndex((x) => x.id === st().ap.profileId);
-      if (i < 0) return;
-      list[i] = Object.assign(list[i], { block: st().ap.profile.block, m: clone(st().ap.profile.m) });
-      profiles.write(list);
-    },
-    remove() { profiles.write(profiles.list().filter((x) => x.id !== st().ap.profileId)); st().ap.profileId = ''; },
-    load(id) {
-      st().ap.profileId = id;
-      const pr = profiles.list().find((x) => x.id === id);
-      if (pr) st().ap.profile = { name: pr.name, block: pr.block, m: clone(pr.m) };
-      update(true);
-    }
-  };
-  function persist() { try { localStorage.setItem(KEY, JSON.stringify(BD.state)); } catch (e) { /* ignore */ } }
-
-  BD.state = load();
+  BD.state = ST.attach(ST.hydrate({ units: ST.settings.units, denom: ST.settings.denom }));
   let result = null, zoom = null, tab = 'pattern', sidebarTimer = null, sheet = null;
   const st = () => BD.state;
   const f = (mm) => U.fmt(mm, st().units, { denom: st().denom });
@@ -81,6 +41,12 @@
     update(true);
   }
 
+  function compute() {
+    ST.derive(st());
+    try { result = BD.engine.compute(st()); } catch (e) { console.error(e); result = { error: 'Could not build this design: ' + e.message }; }
+    renderOutputs();
+  }
+
   function update(rerenderSidebar) {
     BD.handles.release();
     if (S.isDefaultName(st().name)) st().name = S.defaultName(st());
@@ -89,16 +55,27 @@
       // Defer so focus has moved to the next field before we rebuild the form.
       sidebarTimer = setTimeout(renderPanels, 0);
     }
-    try { result = BD.engine.compute(st()); } catch (e) { console.error(e); result = { error: 'Could not build this design: ' + e.message }; }
-    renderOutputs();
+    compute();
     persist();
   }
 
   // Recompute after a curve-handle drag (keeps the pattern layout steady).
-  function recompute() {
-    try { result = BD.engine.compute(st()); } catch (e) { console.error(e); result = { error: 'Could not build this design: ' + e.message }; }
-    renderOutputs();
-    persist();
+  function recompute() { compute(); persist(); }
+
+  // The design's person (apparel): one from the Library, or a new one.
+  function pickPerson(id) {
+    const a = st().ap, isNew = id === '__new';
+    if (isNew) {
+      const name = prompt('Name the new person', 'New person');
+      if (!name) { renderPanels(); return; }
+      id = ST.addPerson(a.profile.block, name).id;
+    }
+    const person = ST.lib.people.find((x) => x.id === id);
+    if (!person) return;
+    a.profileId = id;
+    a.profile = person;
+    update(true);
+    if (isNew) openSheet('Measurements');
   }
 
   // ---- Form panels: sidebar, open sheet, Make menu settings, layout settings, header ----
@@ -108,18 +85,23 @@
     BD.ui.renderPlace($('makeFields'), 'make', p);
     BD.ui.renderPlace($('layoutFields'), 'layout', p);
     if (sheet && !BD.ui.renderSheet($('sheetBody'), sheet, p)) $('sheet').close();
-    document.querySelectorAll('[data-units]').forEach((b) => b.classList.toggle('on', b.dataset.units === p.units));
-    document.querySelectorAll('[data-cat]').forEach((b) => b.classList.toggle('on', b.dataset.cat === (p.category || 'bags')));
-    $('denom').value = String(p.denom);
-    $('denom').hidden = p.units !== 'in';
+    renderUnits();
     const paper = $('makeFields').querySelector('[data-key="paper"]');
     $('pdfNote').textContent = '1:1 pattern on ' + (paper ? paper.selectedOptions[0].text : 'paper');
+  }
+
+  function renderUnits() {
+    const u = ST.settings.units;
+    document.querySelectorAll('[data-units]').forEach((b) => b.classList.toggle('on', b.dataset.units === u));
+    $('denom').value = String(ST.settings.denom);
+    $('denom').hidden = u !== 'in';
   }
 
   // ---- Output panels ----
   function renderOutputs() {
     const p = st();
     if (document.activeElement !== $('designName')) $('designName').value = p.name;
+    document.title = (p.name || 'Untitled') + ' · Seam Allowance';
     if (result.error) {
       $('warnings').innerHTML = `<div class="warn">${esc(result.error)}</div>`;
       return;
@@ -225,18 +207,20 @@
   document.querySelectorAll('.menu .mi').forEach((b) => b.addEventListener('click', () => closeMenus()));
 
   // ---- Events ----
-  const formHandlers = { get: st, changed: update, style: changeStyle, sheet: openSheet, profiles, fabrics, fits };
+  const formHandlers = { get: st, changed: update, style: changeStyle, sheet: openSheet, person: pickPerson };
   ['sidebar', 'sheetBody', 'makeFields', 'layoutFields'].forEach((id) => BD.ui.bind($(id), formHandlers));
   BD.handles.attach({ el: $('pattern'), bar: $('editbar'), get: st, result: () => result, recompute, render: renderPattern, fmt: f });
 
-  document.querySelectorAll('[data-units]').forEach((b) => b.addEventListener('click', () => { st().units = b.dataset.units; update(true); }));
-  $('denom').addEventListener('change', (e) => { st().denom = Number(e.target.value); update(true); });
-  document.querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => {
-    if ((st().category || 'bags') === b.dataset.cat) return;
-    st().category = b.dataset.cat;
-    zoom = null;
+  // Units are an app setting; the open design follows them.
+  function setUnits(o) {
+    ST.setSettings(o);
+    renderUnits();
+    if (!ST.current) { BD.home.render(); return; }
+    Object.assign(st(), o);
     update(true);
-  }));
+  }
+  document.querySelectorAll('[data-units]').forEach((b) => b.addEventListener('click', () => setUnits({ units: b.dataset.units })));
+  $('denom').addEventListener('change', (e) => setUnits({ denom: Number(e.target.value) }));
   $('btnPreview').addEventListener('click', (e) => {
     const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
     e.currentTarget.setAttribute('aria-pressed', String(on));
@@ -273,30 +257,23 @@
   }
   const slug = () => (st().name || 'design').trim().replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'design';
 
+  // Save as file: the old file shape, carrying copies of the library items the design uses.
   $('btnSave').addEventListener('click', () => {
-    const data = Object.assign({}, st());
-    delete data._cache;
-    download(new Blob([JSON.stringify({ app: 'bag-designer', version: 1, design: data }, null, 2)], { type: 'application/json' }), slug() + '.json');
+    download(new Blob([JSON.stringify({ app: 'bag-designer', version: 1, design: ST.exportDesign(st()) }, null, 2)], { type: 'application/json' }), slug() + '.json');
   });
-  $('btnOpen').addEventListener('click', () => $('fileOpen').click());
+  // Opening a file adds it as a new design; its fabrics, fit and person join the Library.
+  document.querySelectorAll('[data-open-file]').forEach((b) => b.addEventListener('click', () => $('fileOpen').click()));
   $('fileOpen').addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
     file.text().then((txt) => {
-      const data = JSON.parse(txt);
-      BD.state = hydrate(data.design || data);
-      zoom = null;
-      update(true);
+      const data = JSON.parse(txt), d = data && (data.design || data);
+      if (!d || typeof d !== 'object' || !('category' in d || 'ap' in d || 'style' in d)) throw new Error('not a design');
+      go('design/' + ST.importFile(d));
     }).catch(() => alert('That file is not a Seam Allowance design.'));
     e.target.value = '';
   });
-  $('btnNew').addEventListener('click', () => {
-    if (!confirm('Start a new design? Unsaved changes to the current one will be lost.')) return;
-    const units = st().units, category = st().category;
-    BD.state = Object.assign(fresh(), { units, category });
-    zoom = null;
-    update(true);
-  });
+  $('btnDuplicate').addEventListener('click', () => { persist(); go('design/' + ST.duplicate(ST.current)); });
   $('btnPdf').addEventListener('click', () => {
     if (!result || result.error) return;
     const paper = { a0: '-A0', roll36: '-36in-roll', roll24: '-24in-roll' }[st().paper] || '';
@@ -310,6 +287,33 @@
   });
   $('btnProjector').addEventListener('click', () => BD.projector.open({ get: st, result: () => result }));
 
-  renderPanels();
-  update(false);
+  // ---- Views ----
+  const go = (route) => { location.hash = '#/' + route; };
+  function openDesign(id) {
+    ST.current = id;
+    BD.state = ST.attach(ST.load(id));
+    Object.assign(st(), { units: ST.settings.units, denom: ST.settings.denom });
+    zoom = null;
+    document.body.dataset.view = 'design';
+    if ($('sheet').open) $('sheet').close();
+    renderPanels();
+    compute();
+  }
+  function route() {
+    const [, page, arg] = location.hash.match(/^#\/?([^/]*)\/?(.*)$/) || [];
+    closeMenus();
+    if (page === 'design' && ST.load(arg)) { openDesign(arg); return; }
+    if (ST.current) persist();
+    ST.current = null;
+    const view = ['people', 'fabrics', 'fits'].includes(page) ? page : 'home';
+    document.body.dataset.view = view === 'home' ? 'home' : 'library';
+    document.title = 'Seam Allowance';
+    document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === view));
+    renderUnits();
+    BD.home.render(view, decodeURIComponent(arg || ''));
+  }
+  BD.home.attach($('hub'), { go });
+  window.addEventListener('hashchange', route);
+  saveWarning(false);
+  route();
 })();
