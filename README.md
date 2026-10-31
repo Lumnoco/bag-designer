@@ -10,12 +10,29 @@ a projector view.
 ## Running it
 
 Open `index.html` in a browser. No install or build step is needed, and it works offline.
-Designs autosave in the browser. **File → Save / Open…** read and write `.json` design files.
 
-The header switches between **Bags** and **Cycling tops**, and between inches and millimetres
-(with the inch precision beside it). The sidebar shows one group of settings at a time; collapsed
-sections show their current values. The fabric library, fit editor and garment calibration open
-as sheets from links in the *Fit & fabric* tab.
+**Home** has a shelf for each family (Bags: box pouch, tote, roll-top; Cycling tops: jersey,
+vest, thermal jacket) and your recent designs, which you can open, duplicate or delete. Every
+design autosaves in the browser on its own. A design's type can switch within its family (a pouch
+can become a tote); to go from a bag to a top, start a new design.
+
+The **Library** holds what designs share: **People** (body measurements), **Fabrics** (used by
+bags and tops alike) and **Fits**. A design points at library items instead of keeping copies, so
+editing one changes every design that uses it; each editor lists those designs. Items in use can't
+be deleted.
+
+In a design, **File → Open file…** adds a saved `.json` design (its fabrics, fit and person join
+the Library, reusing equal ones), and **Save as file** writes a `.json` that carries copies of what
+the design uses, so it opens in any browser. The header switches between inches and millimetres
+(with the inch precision beside it) for the whole app. The sidebar shows one group of settings at
+a time; collapsed sections show their current values. The fabric library, measurements, fit editor
+and garment calibration open as sheets from links in the sidebar.
+
+Browser storage keys all start with `bagDesigner.`: `designs` (the list) and `design.<id>`,
+`profiles` (people), `fabrics`, `fits`, `settings` and `projector`. Before multi-design storage the
+app kept one autosave in `bagDesigner.v1`; the first start moves it into the list (plus the other
+family's settings if those were edited) and leaves it in place. It keeps holding the open design in
+the old shape, so an older copy of the app still opens your latest work.
 
 ## Styles and constructions
 
@@ -27,6 +44,7 @@ as sheets from links in the *Fit & fabric* tab.
 
 Seam finishes are **bound**, **unlined raw edge** and **fully lined**. Lined designs get
 lining pieces generated from the same rules, reduced by the "lining reduction" value.
+Shell and lining are Library fabrics; their widths drive the yardage.
 
 ## Key formulas
 
@@ -85,16 +103,18 @@ and specs. `js/parts.js` has shared zipper, pocket and webbing logic, and
 `js/engine.js` runs the category, the seam checks and yardage. `js/render.js` renders SVG,
 `js/output.js` prepares printed pieces (unfold / both halves), and `js/pdfwriter.js` +
 `js/pdfexport.js` build the PDFs with no dependencies. `js/handles.js` (curve handles) and
-`js/projector.js` are browser-only.
+`js/projector.js` are browser-only. `js/store.js` keeps designs and the Library in browser
+storage and migrates old data; `js/home.js` draws Home and the Library pages, and `js/app.js` routes
+between them and the design workspace.
 
 ## Apparel (cycling tops)
 
-Switch the header to **Cycling tops** to draft tops from body measurements. The roadmap is in
+Start a jersey, vest or thermal jacket from Home to draft tops from body measurements. The roadmap is in
 [docs/apparel-plan.md](docs/apparel-plan.md).
 
-- **Body measurements**: men's and women's blocks. Optional fields (across back/front,
-  shoulder slope, bust point) are derived when blank. Profiles can be saved in the browser and
-  are embedded in saved designs.
+- **Body measurements**: men's and women's blocks, kept per person in the Library. A design picks
+  a person; *Edit measurements* opens them in a sheet. Optional fields (across back/front,
+  shoulder slope, bust point) are derived when blank.
 - **Fit presets** modelled on Voler's range: Aero, Race, Club, Casual, Tri, Wind and Thermal.
   Ease is a % of body girth at 40% fabric stretch. Negative ease scales with the fabric's actual
   stretch, and woven or non-stretch fabrics get the preset's positive woven ease instead.
@@ -104,8 +124,8 @@ Switch the header to **Cycling tops** to draft tops from body measurements. The 
 - **Seam checks**: side, shoulder, cap vs armhole, underarm, and collar vs neckline are compared
   on every change.
 - **Custom fits**: *Fit preset editor* makes an editable copy of any preset (ease per zone for
-  knits and wovens, layering, length, armhole, shoulder, cap ease, posture). Custom fits are
-  saved in the design; *Save custom fits as this browser's default* starts new designs with them.
+  knits and wovens, layering, length, armhole, shoulder, cap ease, posture). Custom fits live in
+  the Library under Fits.
 - **Calibrate from a garment**: measure a top that fits (laid flat or all the way round), enter
   chest, waist, hem, biceps and centre-front length, and *Create calibrated fit* builds a custom
   fit that reproduces those numbers in this design's fabrics, plus the length adjustment.
@@ -119,12 +139,13 @@ Switch the header to **Cycling tops** to draft tops from body measurements. The 
 - **Garments and construction**: jersey (short or long sleeve), vest / gilet and thermal jacket;
   set-in or raglan sleeves; full zip (1- or 2-way), half zip or pullover; collar, storm flap, zip
   garage; rear pockets; folded, raw, gripper, band or bound hems and cuffs; bound vest armholes.
-- **Fabrics and layers**: an editable fabric library (knit, woven, non-stretch, mesh, high-loft)
+- **Fabrics and layers**: the Library's fabrics (knit, woven, non-stretch, mesh, high-loft)
   and a layer stack per panel (flat-lined or bagged). Ease comes from the least stretchy flat-lined
   layer, loft adds 2π × thickness, and every layer gets its own cut-list entry and yardage.
 - **Style lines**: under-arm side panels, princess seams (the women's woven bust dart moves into
   them) and colour-block splits.
 - **Tests**: `node tests/run.js` covers the bag regression snapshot, geometry, hundreds of apparel
-  combinations, calibration, curve handles, unfolding, every paper size and the spec sheet.
+  combinations, calibration, curve handles, unfolding, every paper size, the spec sheet, and
+  storage: migrating the old autosave and opening old `.json` files must draft identically.
 - **Example**: `examples/ornot-alpha-vest/` rebuilds an Ornot Alpha-style vest (men's XL, women's
   XS) calibrated to the published garment measurements: `node examples/ornot-alpha-vest/build.js`.

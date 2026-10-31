@@ -117,11 +117,11 @@ BD.home = (function () {
     else if (a === 'del') { const e = ST.entry(id); if (!e || !confirm(`Delete the design “${e.name}”? This can't be undone.`)) return; ST.remove(id); }
     else if (a === 'newPerson') { nav.go('people/' + ST.addPerson('mens', 'New person').id); return; }
     else if (a === 'copyPerson') { nav.go('people/' + ST.copy('person', find('person', id)).id); return; }
-    else if (a === 'delPerson') { if (!removeItem('person', id)) return; sel.people = ''; }
+    else if (a === 'delPerson') { if (removeItem('person', id)) nav.go('people'); return; }
     else if (a === 'addFabric') ST.addFabric();
     else if (a === 'delFabric') { if (!removeItem('fabrics', id)) return; }
     else if (a === 'copyFit') { nav.go('fits/' + ST.copy('fits', find('fits', id) || Object.assign({ id }, A.fit.PRESETS[id])).id); return; }
-    else if (a === 'delFit') { if (!removeItem('fits', id)) return; sel.fits = ''; }
+    else if (a === 'delFit') { if (removeItem('fits', id)) nav.go('fits'); return; }
     paint();
   }
 
