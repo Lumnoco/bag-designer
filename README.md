@@ -128,7 +128,8 @@ between them and the design workspace.
 ## Apparel (cycling tops)
 
 Start a jersey, vest or thermal jacket from Home to draft tops from body measurements. The roadmap is in
-[docs/apparel-plan.md](docs/apparel-plan.md).
+[docs/apparel-plan.md](docs/apparel-plan.md). [docs/freesewing-crosscheck.md](docs/freesewing-crosscheck.md) compares the
+torso block and sleeve with FreeSewing's Brian and Bibi, and lists two armhole items to settle against a jersey that fits.
 
 - **Body measurements**: men's and women's blocks, kept per person in the Library. A design picks
   a person; *Edit measurements* opens them in a sheet. Optional fields (across back/front,
