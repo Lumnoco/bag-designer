@@ -111,7 +111,8 @@ window.BD = window.BD || {};
     w.head('Fabric');
     for (const k in res.layouts) {
       const L = res.layouts[k];
-      w.line(`${L.label || k}: ${BD.units.fmtYardage(L.buy, c.unit)} of ${f(L.width)} wide (layout uses ${f(L.length)} + ${st.waste}%)`, 3);
+      const fab = (res.fabrics || {})[k];
+      w.line(`${L.label || k}${fab && fab.name ? ` (${fab.name})` : ''}: ${BD.units.fmtYardage(L.buy, c.unit)} of ${f(L.width)} wide (layout uses ${f(L.length)} + ${st.waste}%)`, 3);
     }
   }
 

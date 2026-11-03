@@ -16,7 +16,8 @@ BD.schema = (function () {
     baseShape: 'round', baseDiameter: 7 * IN, baseL: 10 * IN, baseWd: 6 * IN,
     closure: 'rolltop', rollAllowance: 4 * IN, channelWidth: 1 * IN, rollStrapLength: 3 * IN, bodyPanels: 1,
     pockets: [],
-    shellFabric: 'bagShell', liningFabric: 'bagLining', fabricWidth: 56 * IN, liningWidth: 56 * IN, allowRotate: true, cutGap: 0.25 * IN, waste: 10,
+    shellFabric: 'bagShell', liningFabric: 'bagLining', fabricWidth: 56 * IN, liningWidth: 56 * IN,
+    contrastFabric: '', meshFabric: '', paddingFabric: '', pieceFabrics: {}, allowRotate: true, cutGap: 0.25 * IN, waste: 10,
     paper: 'letter', printRects: true, rollLength: 0, unfold: false, pairs: 'mirror'
   };
 
@@ -31,8 +32,10 @@ BD.schema = (function () {
   const isPouch = is('style', 'pouch'), isTote = is('style', 'tote'), isRoll = is('style', 'rolltop');
   const boxed = (p) => (p.style !== 'rolltop' && p.construction === 'boxedCorners') || (isRoll(p) && p.baseShape === 'boxedCorners');
   const hasZip = (p) => isPouch(p) || (p.pockets || []).some((k) => k.type === 'zip');
-  const fabricOptions = (p) => BD.apparel.fabrics.list(p.ap).map((fb) => [fb.id, `${fb.name}, ${BD.units.fmt(fb.width, p.units, { denom: p.denom })} wide`]);
   const fabricName = (p, id) => BD.apparel.fabrics.get(p.ap, id).name;
+  // Bag fabric roles (BD.bagFabrics): a menu per role, shown while a piece uses it.
+  const roleField = (role, show) => ({ key: BD.bagFabrics.ROLE[role].key, label: BD.bagFabrics.ROLE[role].title, type: 'select', show,
+    options: (p) => BD.bagFabrics.options(p, role) });
 
   // Steps on the design rail, per family and in working order: [id, rail
   // label, panel heading]. Each sidebar section names its step with `group`.
@@ -113,12 +116,16 @@ BD.schema = (function () {
     ] },
     { title: 'Pockets', cat: 'bags', group: 'hardware', custom: 'pockets',
       summary: (p) => { const n = (p.pockets || []).length; return n ? `${n} pocket${n > 1 ? 's' : ''}` : 'No pockets'; } },
-    // Shell and lining point at Library fabrics; their widths follow (BD.store.derive).
+    // Each role points at a Library fabric; shell and lining widths follow (BD.store.derive).
     { title: 'Fabric', cat: 'bags', group: 'seams',
-      summary: (p) => fabricName(p, p.shellFabric) + (p.seamFinish === 'lined' ? `, ${fabricName(p, p.liningFabric)} lining` : ''), fields: [
-      { key: 'shellFabric', label: 'Shell fabric', type: 'select', options: fabricOptions },
-      { key: 'liningFabric', label: 'Lining fabric', type: 'select', show: is('seamFinish', 'lined'), options: fabricOptions }
+      summary: (p) => [fabricName(p, p.shellFabric)].concat(p.seamFinish === 'lined' ? [`${fabricName(p, p.liningFabric)} lining`] : [],
+        BD.bagFabrics.EXTRA.filter((r) => BD.bagFabrics.uses(p, r)).map((r) => `${fabricName(p, BD.bagFabrics.fabricId(p, r))} (${BD.bagFabrics.ROLE[r].label.toLowerCase()})`)).join(', '), fields: [
+      roleField('shell'),
+      roleField('lining', is('seamFinish', 'lined')),
+      ...BD.bagFabrics.EXTRA.map((r) => roleField(r, (p) => BD.bagFabrics.uses(p, r)))
     ] },
+    { title: 'Fabric per piece', cat: 'bags', group: 'seams', custom: 'pieceFabrics',
+      summary: (p) => { const c = BD.bagFabrics.pieces(p).filter((pc) => pc.role !== 'shell'); return c.length ? `${c.length} in contrast` : 'All shell'; } },
     { title: 'Fabric layout', place: 'layout', fields: [
       { key: 'cutGap', label: 'Gap between pieces', type: 'len' },
       { key: 'waste', label: 'Extra fabric', type: 'num', unit: '%' },

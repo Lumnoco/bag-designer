@@ -83,7 +83,7 @@ BD.store = (function () {
 
   // ---- What a design points at ----
   function refsOf(s) {
-    if (s.category !== 'apparel') return { person: '', fabrics: [...new Set([s.shellFabric, s.liningFabric].filter(Boolean))], fits: [] };
+    if (s.category !== 'apparel') return { person: '', fabrics: [...new Set(BD.bagFabrics.referenced(s).map((r) => s[BD.bagFabrics.ROLE[r].key]).filter(Boolean))], fits: [] };
     const a = s.ap, fabs = new Set([a.mainFabric]);
     Object.values(a.panels || {}).forEach((st) => (st || []).forEach((l) => fabs.add(l.fabric)));
     (a.blocks || []).forEach((b) => fabs.add(b.fabric));
@@ -128,6 +128,11 @@ BD.store = (function () {
     } else {
       s.shellFabric = bagFabric(raw && raw.shellFabric && embedded(raw.shellFabric), s.fabricWidth, 'bagShell');
       s.liningFabric = bagFabric(raw && raw.liningFabric && embedded(raw.liningFabric), s.liningWidth, 'bagLining');
+      // Contrast, mesh and padding came in with KEV-378; files from before have none.
+      BD.bagFabrics.EXTRA.forEach((r) => {
+        const k = BD.bagFabrics.ROLE[r].key, fab = raw && raw[k] && embedded(raw[k]);
+        if (fab) s[k] = adopt(lib.fabrics, fab, sameFabric, 'f');
+      });
     }
     return strip(s);
   }
@@ -151,6 +156,7 @@ BD.store = (function () {
     const shell = pick(s.shellFabric, 'bagShell'), lining = pick(s.liningFabric, 'bagLining');
     s.shellFabric = shell.id; s.fabricWidth = shell.width;
     s.liningFabric = lining.id; s.liningWidth = lining.width;
+    BD.bagFabrics.EXTRA.forEach((r) => { s[BD.bagFabrics.ROLE[r].key] = BD.bagFabrics.fabricId(s, r); });
   }
 
   // A stored design → a working state that shares the library's objects.
@@ -230,7 +236,7 @@ BD.store = (function () {
     } else {
       Object.assign(s, S.PRESETS[type], { style: type });
       const prev = last && load(last.id);
-      if (prev) { s.shellFabric = prev.shellFabric; s.liningFabric = prev.liningFabric; }
+      if (prev) BD.bagFabrics.ROLES.forEach((r) => { if (prev[r.key]) s[r.key] = prev[r.key]; });
     }
     s.name = S.defaultName(s);
     const id = uid('d');

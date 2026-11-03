@@ -18,6 +18,7 @@ BD.categories.bags = {
     const f = (mm) => BD.units.fmt(mm, BD.state.units);
     const gen = BD.designs[p.style];
     const shell = gen(p, false);
+    BD.bagFabrics.assign(p, shell.pieces);
     const pieces = shell.pieces.slice();
     let seams = shell.seams.slice();
     const hardware = shell.hardware.slice();
@@ -69,8 +70,7 @@ BD.categories.bags = {
       specs.push(['Volume (approx.)', `${v.toFixed(1)} L`]);
     }
 
-    const fabrics = { shell: { label: 'Shell', width: p.fabricWidth } };
-    if (lined) fabrics.lining = { label: 'Lining', width: p.liningWidth };
+    const fabrics = BD.bagFabrics.table(p, pieces);
     return { pieces, seams, hardware, specs, warnings, mockup: shell.mockup, fabrics, binding };
   }
 };

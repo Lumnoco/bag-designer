@@ -131,6 +131,7 @@ BD.parts = (function () {
       if (!host) return;
       const n = i + 1;
       const label = `Pocket ${n}`;
+      const material = BD.bagFabrics.pocketRole(pk);
       const top = host.dir > 0 ? host.top + pk.offset : host.top - pk.offset - pk.h;
       (out.marks[host.pieceId] = out.marks[host.pieceId] || []).push(
         { type: 'rect', x: host.cx - pk.w / 2, y: top, w: pk.w, h: pk.h, label, style: 'place' });
@@ -139,15 +140,15 @@ BD.parts = (function () {
         const z = zipper(p);
         const upper = 20;
         const lowerH = pk.h - upper - z.exposed;
-        out.pieces.push(piece({ id: `pk${n}u`, name: `${label} — upper facing`, shape: G.rect(pk.w, upper, sideSA, sideSA, z.zipSA, sideSA), isRect: true, lineable: false }));
-        out.pieces.push(piece({ id: `pk${n}l`, name: `${label} — pocket body`, shape: G.rect(pk.w, Math.max(lowerH, 10), z.zipSA, sideSA, sideSA, sideSA), isRect: true, lineable: false }));
+        out.pieces.push(piece({ id: `pk${n}u`, name: `${label} — upper facing`, material, shape: G.rect(pk.w, upper, sideSA, sideSA, z.zipSA, sideSA), isRect: true, lineable: false }));
+        out.pieces.push(piece({ id: `pk${n}l`, name: `${label} — pocket body`, material, shape: G.rect(pk.w, Math.max(lowerH, 10), z.zipSA, sideSA, sideSA, sideSA), isRect: true, lineable: false }));
         out.hardware.push({ item: `${z.size} coil zipper — ${label}`, qty: 1, length: pk.w + 2 * sideSA + 20, note: 'Ends caught in pocket side seams' });
         out.hardware.push({ item: `${z.size} zipper pull`, qty: 1, note: label });
         out.seams.push({ name: `${label} zipper`, length: pk.w, count: 2, bound: false });
       } else {
         const topAllow = p.seamFinish === 'bound' ? 0 : (p.hemDepth + p.hemTurn);
         out.pieces.push(piece({
-          id: `pk${n}`, name: `${label} — slip`, shape: G.rect(pk.w, pk.h, topAllow, sideSA, sideSA, sideSA),
+          id: `pk${n}`, name: `${label} — slip`, material, shape: G.rect(pk.w, pk.h, topAllow, sideSA, sideSA, sideSA),
           isRect: true, lineable: false,
           note: p.seamFinish === 'bound' ? 'Bind top edge before attaching.' : 'Hem top edge before attaching.',
           marks: topAllow ? [{ type: 'line', x1: 0, y1: 0, x2: pk.w, y2: 0, style: 'fold', label: 'hem fold' }] : []

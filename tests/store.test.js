@@ -159,4 +159,53 @@ module.exports = ({ load, test, assert }) => {
     ST.remove(d);
     assert.ok(!ST.entry(d) && !ST.load(d));
   });
+
+  // KEV-378: bags gained contrast, stretch mesh and padding fabrics.
+  const ROLE_KEYS = ['contrastFabric', 'meshFabric', 'paddingFabric', 'pieceFabrics'];
+  test('store: bags saved before fabric roles open and draft unchanged', () => {
+    ST.init(storage({}));
+    const id = ST.create('bags', 'tote');
+    const old = ST.load(id);
+    ROLE_KEYS.forEach((k) => delete old[k]);
+    Object.assign(old, { seamFinish: 'lined', pockets: [{ type: 'slip', panel: 'front', w: 180, h: 150, offset: 25 }] });
+    const before = draft(ST.hydrate(clone(old)));
+    // A stored design from before.
+    const db = storage({ designs: { version: 2, designs: [{ id: 'dold', name: old.name, category: 'bags', type: 'tote', created: 1, updated: 1, refs: { person: '', fabrics: ['bagShell', 'bagLining'], fits: [] } }] },
+      'design.dold': old, fabrics: JSON.parse(JSON.stringify(ST.lib.fabrics)) });
+    assert.ok(!ST.init(db), 'no migration');
+    const n = ST.lib.fabrics.length;
+    const s = ST.attach(ST.load('dold'));
+    assert.equal(draft(s), before, 'stored design drafts the same');
+    assert.equal(ST.refsOf(s).fabrics.join(), 'bagShell,bagLining', 'points at shell and lining only');
+    assert.equal(ST.lib.fabrics.length, n, 'library untouched');
+    // A saved .json file from before.
+    ST.init(storage({}));
+    const file = ST.exportDesign(ST.attach(clone(old)));
+    ROLE_KEYS.forEach((k) => delete file[k]);
+    const m = ST.lib.fabrics.length;
+    assert.equal(draft(ST.attach(ST.load(ST.importFile(clone(file))))), before, 'old file drafts the same');
+    assert.equal(ST.lib.fabrics.length, m, 'no fabrics added');
+  });
+
+  test('store: contrast and mesh fabrics are Library refs, travel in files and carry to new designs', () => {
+    ST.init(storage({}));
+    const xpac = Object.assign(ST.addFabric(), { name: 'X-Pac VX21', kind: 'non-stretch', stretchH: 0, stretchV: 0, width: 1400 });
+    const id = ST.create('bags', 'pouch'), s = ST.attach(ST.load(id));
+    Object.assign(s, { construction: 'wrapGusset', contrastFabric: xpac.id, pieceFabrics: { gusset: 'contrast' },
+      pockets: [{ type: 'slip', panel: 'front', w: 120, h: 70, offset: 25, fabric: 'stretchMesh' }] });
+    ST.put(id, s);
+    const before = draft(ST.attach(ST.load(id)));
+    assert.ok(/\["contrast",[\d.]+,1400\]/.test(before) && before.includes('["stretchMesh",'), 'drafts with contrast and mesh: ' + before);
+    assert.equal(ST.refsOf(s).fabrics.join(), ['bagShell', 'bagLining', xpac.id, 'mesh'].join());
+    assert.equal(ST.removeItem('fabrics', xpac.id).length, 1, 'contrast fabric in use');
+    // A new bag starts with the latest bag's fabric picks.
+    assert.equal(ST.attach(ST.load(ST.create('bags', 'tote'))).contrastFabric, xpac.id);
+    // Save as file, open in a fresh browser.
+    const file = JSON.parse(JSON.stringify(ST.exportDesign(ST.attach(ST.load(id)))));
+    assert.ok(file.ap.fabricLibrary.some((f) => f.name === 'X-Pac VX21') && file.ap.fabricLibrary.some((f) => f.id === 'mesh'), 'file carries contrast and mesh');
+    ST.init(storage({}));
+    const t = ST.attach(ST.load(ST.importFile(file)));
+    assert.equal(draft(t), before, 'reopens identically elsewhere');
+    assert.equal(ST.lib.fabrics.find((f) => f.id === t.contrastFabric).name, 'X-Pac VX21');
+  });
 };
