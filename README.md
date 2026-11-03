@@ -62,6 +62,13 @@ Seam finishes are **bound**, **unlined raw edge** and **fully lined**. Lined des
 lining pieces generated from the same rules, reduced by the "lining reduction" value.
 Shell and lining are Library fabrics; their widths drive the yardage.
 
+**Seam checks**: every bag seam knows the two piece edges it joins. Both sides are measured on
+the drafted pieces; a seam is flagged if they differ by more than 1 mm, or if a notch on one side
+doesn't meet a notch or corner on the other (where both sides carry notches along that stretch).
+Bound edges are checked against the binding tape planned for them, and lined bags check the
+lining's seams too. Results show in the stats bar, the cut list and the spec sheet, and any
+failure appears as a warning.
+
 ## Key formulas
 
 All values are stored in mm. Inch fields accept `3 5/8`, `3-5/8`, `3.625`. A unit suffix
@@ -115,7 +122,14 @@ unfolding and pairs sit with the pattern PDF.
 
 `js/designs/*.js` holds one generator per bag style. Each returns pieces, seams, hardware
 and specs. `js/parts.js` has shared zipper, pocket and webbing logic, and
-`js/bags/finalize.js` adds pockets, lining and binding. Apparel lives in `js/apparel/`
+`js/bags/finalize.js` adds pockets, lining, binding and the seam checks from `js/bags/checks.js`.
+A bag seam is `{ name, length, count, bound, a, b }`: `a` and `b` are the sides it joins, each
+`P.edge(pieceId, edge)` (or `P.rev(…)` to run against the outline), a list of those sewn end to end,
+or `{ len, label }` for a span that isn't a piece (the zipper between two strips); `b` is null for
+binding. An edge is a name from `G.nameEdges` (every `G.rect` has top/right/bottom/left;
+`P.boxedPanel` names its sides, base and cut-outs), an edge tag, an arc-length range `[s0, s1]`, or
+the whole outline. `P.edgeLength(pieceOrShape, edge)` measures one on the current outline, so a
+generator can size a piece to another (e.g. a gusset to `edgeLength(face, 'gusset')`). Apparel lives in `js/apparel/`
 (measurements, fit, fabrics, block, sleeve, style lines, `designs/top.js`, calibration).
 `js/engine.js` runs the category, the seam checks and yardage. `js/render.js` renders SVG,
 `js/output.js` prepares printed pieces (unfold / both halves), and `js/pdfwriter.js` +
