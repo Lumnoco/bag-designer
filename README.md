@@ -60,7 +60,15 @@ the old shape, so an older copy of the app still opens your latest work.
 
 Seam finishes are **bound**, **unlined raw edge** and **fully lined**. Lined designs get
 lining pieces generated from the same rules, reduced by the "lining reduction" value.
-Shell and lining are Library fabrics; their widths drive the yardage.
+
+Each piece is cut from a fabric **role**: shell, lining, contrast, stretch mesh or padding. Under
+*Seams & fabric*, **Fabric per piece** sets any of the style's pieces (gusset, end panels, zipper
+strips, a roll-top base…) to contrast, and each pocket picks shell, contrast or stretch mesh. The
+design picks a Library fabric per role; a role's menu lists the fabrics that suit it first (wovens
+and non-stretch for shell, lining and contrast; mesh and knits for stretch mesh) and the rest under
+*Other Library fabrics*. Only the roles a piece uses show. Every fabric gets its own layout,
+yardage, cut-list colour, projector layout and spec-sheet line. Padding has no pieces yet; it is
+there for padded parts to come.
 
 ## Key formulas
 
@@ -115,7 +123,9 @@ unfolding and pairs sit with the pattern PDF.
 
 `js/designs/*.js` holds one generator per bag style. Each returns pieces, seams, hardware
 and specs. `js/parts.js` has shared zipper, pocket and webbing logic, and
-`js/bags/finalize.js` adds pockets, lining and binding. Apparel lives in `js/apparel/`
+`js/bags/finalize.js` adds pockets, lining and binding. `js/bags/fabrics.js` holds the bag
+fabric roles (a piece's role is its `material`; the design's `pieceFabrics` and each pocket's
+`fabric` choose it). Apparel lives in `js/apparel/`
 (measurements, fit, fabrics, block, sleeve, style lines, `designs/top.js`, calibration).
 `js/engine.js` runs the category, the seam checks and yardage. `js/render.js` renders SVG,
 `js/output.js` prepares printed pieces (unfold / both halves), and `js/pdfwriter.js` +
