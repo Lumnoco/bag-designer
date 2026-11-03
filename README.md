@@ -60,7 +60,15 @@ the old shape, so an older copy of the app still opens your latest work.
 
 Seam finishes are **bound**, **unlined raw edge** and **fully lined**. Lined designs get
 lining pieces generated from the same rules, reduced by the "lining reduction" value.
-Shell and lining are Library fabrics; their widths drive the yardage.
+
+Each piece is cut from a fabric **role**: shell, lining, contrast, stretch mesh or padding. Under
+*Seams & fabric*, **Fabric per piece** sets any of the style's pieces (gusset, end panels, zipper
+strips, a roll-top base…) to contrast, and each pocket picks shell, contrast or stretch mesh. The
+design picks a Library fabric per role; a role's menu lists the fabrics that suit it first (wovens
+and non-stretch for shell, lining and contrast; mesh and knits for stretch mesh) and the rest under
+*Other Library fabrics*. Only the roles a piece uses show. Every fabric gets its own layout,
+yardage, cut-list colour, projector layout and spec-sheet line. Padding has no pieces yet; it is
+there for padded parts to come.
 
 **Seam checks**: every bag seam knows the two piece edges it joins. Both sides are measured on
 the drafted pieces; a seam is flagged if they differ by more than 1 mm, or if a notch on one side
@@ -123,13 +131,16 @@ unfolding and pairs sit with the pattern PDF.
 `js/designs/*.js` holds one generator per bag style. Each returns pieces, seams, hardware
 and specs. `js/parts.js` has shared zipper, pocket and webbing logic, and
 `js/bags/finalize.js` adds pockets, lining, binding and the seam checks from `js/bags/checks.js`.
+`js/bags/fabrics.js` holds the bag fabric roles (a piece's role is its `material`; the design's
+`pieceFabrics` and each pocket's `fabric` choose it).
 A bag seam is `{ name, length, count, bound, a, b }`: `a` and `b` are the sides it joins, each
 `P.edge(pieceId, edge)` (or `P.rev(…)` to run against the outline), a list of those sewn end to end,
 or `{ len, label }` for a span that isn't a piece (the zipper between two strips); `b` is null for
 binding. An edge is a name from `G.nameEdges` (every `G.rect` has top/right/bottom/left;
 `P.boxedPanel` names its sides, base and cut-outs), an edge tag, an arc-length range `[s0, s1]`, or
 the whole outline. `P.edgeLength(pieceOrShape, edge)` measures one on the current outline, so a
-generator can size a piece to another (e.g. a gusset to `edgeLength(face, 'gusset')`). Apparel lives in `js/apparel/`
+generator can size a piece to another (e.g. a gusset to `edgeLength(face, 'gusset')`).
+Apparel lives in `js/apparel/`
 (measurements, fit, fabrics, block, sleeve, style lines, `designs/top.js`, calibration).
 `js/engine.js` runs the category, the seam checks and yardage. `js/render.js` renders SVG,
 `js/output.js` prepares printed pieces (unfold / both halves), and `js/pdfwriter.js` +

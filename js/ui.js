@@ -47,8 +47,11 @@ BD.ui = (function () {
     return `<div class="row choice" role="radiogroup" aria-label="${esc(label)}"><span class="lab">${esc(label)}</span><div class="opts">${opts}</div></div>`;
   }
 
+  // Options are [value, label]; a fourth item puts the option in that group (consecutive ones share it).
   function select(key, value, label, options, num) {
-    const opts = options.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(value) ? ' selected' : ''}>${esc(l)}</option>`).join('');
+    const opts = options.map(([v, l, , g], i) => (g && (i === 0 || options[i - 1][3] !== g) ? `<optgroup label="${esc(g)}">` : '') +
+      `<option value="${esc(v)}"${String(v) === String(value) ? ' selected' : ''}>${esc(l)}</option>` +
+      (g && (i === options.length - 1 || options[i + 1][3] !== g) ? '</optgroup>' : '')).join('');
     return `<div class="row"><label for="${idOf(key)}">${esc(label)}</label><select id="${idOf(key)}" data-key="${key}" data-type="${num ? 'selnum' : 'sel'}">${opts}</select></div>`;
   }
 
@@ -75,11 +78,19 @@ BD.ui = (function () {
       <div class="head"><span>Pocket ${i + 1}</span><button type="button" class="linkbtn del" data-act="delPocket" data-i="${i}">Remove</button></div>
       ${select(`pockets.${i}.type`, pk.type, 'Type', [['slip', 'Slip / patch'], ['zip', 'Zippered patch']])}
       ${select(`pockets.${i}.panel`, pk.panel, 'On panel', [['front', 'Front'], ['back', 'Back']])}
+      ${select(`pockets.${i}.fabric`, BD.bagFabrics.pocketRole(pk), 'Fabric', BD.bagFabrics.choices(BD.bagFabrics.POCKET_ROLES))}
       ${input(`pockets.${i}.w`, 'len', lenVal(pk.w, p), 'Width')}
       ${input(`pockets.${i}.h`, 'len', lenVal(pk.h, p), 'Height')}
       ${input(`pockets.${i}.offset`, 'len', lenVal(pk.offset, p), 'Down from top')}
     </div>`).join('');
     return items + '<button type="button" class="linkbtn" data-act="addPocket">+ Add pocket</button>';
+  }
+
+  // Which bag pieces are cut from contrast (pockets choose in their own editor).
+  function pieceFabricsHTML(p) {
+    const BF = BD.bagFabrics;
+    return BF.pieces(p).map((pc) => select(`pieceFabrics.${pc.id}`, pc.role, pc.name, BF.choices(BF.PIECE_ROLES))).join('') +
+      '<p class="note">Pockets pick their fabric under Hardware &amp; pockets.</p>';
   }
 
   // Panel layer stacks (apparel): face layer first, then inner layers.
@@ -252,7 +263,7 @@ BD.ui = (function () {
       `<div class="btnrow"><button type="button" class="linkbtn" data-act="calibrate">Create calibrated fit</button></div>${report}`;
   }
 
-  const CUSTOM = { pockets: pocketsHTML, profile: profileHTML, person: personSheetHTML, layers: layersHTML, fabrics: fabricsHTML, blocks: blocksHTML, fitEditor: fitEditorHTML, calibrate: calibrateHTML };
+  const CUSTOM = { pockets: pocketsHTML, pieceFabrics: pieceFabricsHTML, profile: profileHTML, person: personSheetHTML, layers: layersHTML, fabrics: fabricsHTML, blocks: blocksHTML, fitEditor: fitEditorHTML, calibrate: calibrateHTML };
   const inner = (sec, p) => (sec.custom ? CUSTOM[sec.custom](p) : sec.fields.filter((fd) => shown(fd, p)).map((fd) => field(fd, p)).join(''));
 
   // Collapsed-header summaries: the section's own, else its select values and ticked boxes.

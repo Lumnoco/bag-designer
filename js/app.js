@@ -130,6 +130,9 @@
     if (tab === 'fabric') renderFabric();
   }
 
+  // A fabric's label with the Library fabric behind it, when it has one ("Contrast (X-Pac VX21)").
+  const named = (r, k) => { const x = (r.fabrics || {})[k]; return !x ? k : x.name ? `${x.label} (${x.name})` : x.label; };
+
   function stats() {
     const r = result, p = st();
     const cards = [];
@@ -144,7 +147,7 @@
     if (web.length) cards.push(['Webbing', fl(web.reduce((t, h) => t + h.length * h.qty, 0)), f(p.webWidth) + ' wide']);
     for (const k of Object.keys(r.layouts)) {
       const L = r.layouts[k];
-      cards.push([`${L.label} fabric`, U.fmtYardage(L.buy, p.units), `${L.label} fabric: buy ${U.fmtYardage(L.buy, p.units)} of ${f(L.width)} wide`]);
+      cards.push([`${L.label} fabric`, U.fmtYardage(L.buy, p.units), `${named(r, k)} fabric: buy ${U.fmtYardage(L.buy, p.units)} of ${f(L.width)} wide`]);
     }
     return cards.map(([k, v, s, cls]) => `<span class="stat${cls ? ' ' + cls : ''}" title="${esc(s)}"><span class="k">${esc(k)}</span> <b class="v">${esc(v)}</b></span>`).join('');
   }
@@ -251,7 +254,7 @@
 
   function renderFabric() {
     const r = result, p = st();
-    const block = (k, L) => `<div class="fabric-block"><h3>${esc(L.label)}: buy ${esc(U.fmtYardage(L.buy, p.units))}</h3>` +
+    const block = (k, L) => `<div class="fabric-block"><h3>${esc(named(r, k))}: buy ${esc(U.fmtYardage(L.buy, p.units))}</h3>` +
       `<p class="note">Layout uses ${esc(f(L.length))}, plus ${p.waste}% extra. ${p.allowRotate ? 'Pieces rotated to save fabric.' : 'Pieces kept on grain (lengthwise).'}</p>` +
       R.fabricView(L, p.units, L.label) + '</div>';
     $('fabricView').innerHTML = Object.keys(r.layouts).map((k) => block(k, r.layouts[k])).join('');

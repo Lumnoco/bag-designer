@@ -71,7 +71,7 @@ BD.inspect = (function () {
 
   // Facts about a shown piece. res = engine result (for fabric names).
   function facts(pc, res) {
-    const label = (id) => (res && res.fabrics && res.fabrics[id] ? res.fabrics[id].label : id);
+    const label = (id) => { const x = res && res.fabrics && res.fabrics[id]; return !x ? id : x.name ? `${x.label} (${x.name})` : x.label; };
     const edits = (pc.handles || []).filter((h) => h.edited).length;
     return {
       id: pc.id, source: pc.halfOf || pc.id, name: pc.name, note: pc.note || '',

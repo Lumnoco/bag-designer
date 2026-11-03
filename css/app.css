@@ -13,6 +13,12 @@
   --shell-stroke: #0f5f59;
   --lining-fill: #f6e7cf;
   --lining-stroke: #8a5a14;
+  --contrast-fill: #ece3f6;
+  --contrast-stroke: #6b3fa0;
+  --mesh-fill: #e0ebf8;
+  --mesh-stroke: #2a5d9f;
+  --padding-fill: #f7e1e6;
+  --padding-stroke: #9f3550;
   --seam: #6b7280;
   --fold: #2459c4;
   --place: #c2410c;
@@ -33,6 +39,7 @@
     --bg: #141618; --panel: #1c1f22; --ink: #e8e9ea; --ink-2: #9aa1a8; --line: #2e3337;
     --accent: #2dd4bf; --accent-ink: #062a27; --accent-soft: #143a36; --warn-bg: #3a2a10; --warn-ink: #ffcf87;
     --shell-fill: #17403c; --shell-stroke: #5eead4; --lining-fill: #47361a; --lining-stroke: #f5c26b;
+    --contrast-fill: #35264a; --contrast-stroke: #c4a5f5; --mesh-fill: #1d3350; --mesh-stroke: #8fb8f0; --padding-fill: #4a2330; --padding-stroke: #f39ab0;
     --seam: #8b939b; --fold: #7aa2ff; --place: #fb923c; --canvas: #181b1e; --grid: #22272b;
     --bad: #ff8b7b; --bad-soft: #3d1b17; --shadow: rgba(0, 0, 0, .5);
     --mk-face: #1f5a54; --mk-side: #17463f; --mk-inner: #22302f;
@@ -42,6 +49,7 @@
   --bg: #141618; --panel: #1c1f22; --ink: #e8e9ea; --ink-2: #9aa1a8; --line: #2e3337;
   --accent: #2dd4bf; --accent-ink: #062a27; --accent-soft: #143a36; --warn-bg: #3a2a10; --warn-ink: #ffcf87;
   --shell-fill: #17403c; --shell-stroke: #5eead4; --lining-fill: #47361a; --lining-stroke: #f5c26b;
+  --contrast-fill: #35264a; --contrast-stroke: #c4a5f5; --mesh-fill: #1d3350; --mesh-stroke: #8fb8f0; --padding-fill: #4a2330; --padding-stroke: #f39ab0;
   --seam: #8b939b; --fold: #7aa2ff; --place: #fb923c; --canvas: #181b1e; --grid: #22272b;
   --bad: #ff8b7b; --bad-soft: #3d1b17; --shadow: rgba(0, 0, 0, .5);
   --mk-face: #1f5a54; --mk-side: #17463f; --mk-inner: #22302f;
@@ -222,6 +230,9 @@ svg text.mark { fill: var(--ink-2); }
 .cut { stroke-width: .6; stroke-linejoin: round; }
 .cut, .cut.shell { fill: var(--shell-fill); stroke: var(--shell-stroke); }
 .cut.lining { fill: var(--lining-fill); stroke: var(--lining-stroke); }
+.cut.contrast { fill: var(--contrast-fill); stroke: var(--contrast-stroke); }
+.cut.stretchMesh { fill: var(--mesh-fill); stroke: var(--mesh-stroke); }
+.cut.padding { fill: var(--padding-fill); stroke: var(--padding-stroke); }
 .seam { fill: none; stroke: var(--seam); stroke-width: .35; stroke-dasharray: 2 1.2; }
 .notch { stroke: var(--ink); stroke-width: .6; fill: none; }
 .fold { stroke: var(--fold); stroke-width: .4; stroke-dasharray: 4 1 1 1; fill: none; }
@@ -257,6 +268,9 @@ h3 { margin: 6px 0 8px; font-size: 15px; }
 .pill { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line); color: var(--ink-2); }
 .pill.lining { border-color: var(--lining-stroke); color: var(--lining-stroke); }
 .pill.shell { border-color: var(--shell-stroke); color: var(--shell-stroke); }
+.pill.contrast { border-color: var(--contrast-stroke); color: var(--contrast-stroke); }
+.pill.stretchMesh { border-color: var(--mesh-stroke); color: var(--mesh-stroke); }
+.pill.padding { border-color: var(--padding-stroke); color: var(--padding-stroke); }
 .specs { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin-bottom: 18px; }
 .specs dt { color: var(--ink-2); }
 .specs dd { margin: 0; }
