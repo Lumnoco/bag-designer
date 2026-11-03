@@ -24,7 +24,8 @@ window.BD = window.BD || {};
     place: { w: 0.25, d: [1, 1], c: [0.8, 0.25, 0.1] },
     grain: { w: 0.25, c: [0.25, 0.25, 0.25] },
     foldedge: { w: 0.5, d: [6, 2, 1, 2], c: [0.1, 0.3, 0.75] },
-    drill: { w: 0.25, c: [0.8, 0.25, 0.1] }
+    drill: { w: 0.25, c: [0.8, 0.25, 0.1] },
+    snip: { w: 0.5, c: [0.8, 0.25, 0.1] }
   };
 
   function drawPrims(pg, list, tf, angle) {

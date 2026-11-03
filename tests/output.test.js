@@ -208,5 +208,44 @@ module.exports = ({ load, test, assert }) => {
     u.marks.filter((m) => m.type === 'line' && m.to).forEach((m) => assert.near(m.to.y, -6, 1e-9, 'fold arrow keeps its way'));
     assert.ok(centre, 'centre line');
   });
+
+  test('marks: relief snips go on tight curves only, shallow, 13-25 mm apart, stopping short of the stitch line', () => {
+    const snips = (pc) => pc.marks.filter((m) => m.style === 'snip');
+    const dist = (pt, poly) => Math.min(...poly.map((a, i) => { const b = poly[(i + 1) % poly.length], dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / (dx * dx + dy * dy))); return Math.hypot(a.x + t * dx - pt.x, a.y + t * dy - pt.y); }));
+    const tote = { construction: 'wrapGusset' };   // face corners: 0.75 in radius
+    const none = bagWith('tote', tote), on = bagWith('tote', Object.assign({ reliefCuts: true }, tote));
+    assert.equal(none.r.pieces.flatMap(snips).length, 0, 'off by default');
+    const face = on.r.pieces.find((pc) => pc.id === 'face'), list = snips(face);
+    assert.equal(list.length, 4, 'two snips round each of the two bottom corners');
+    assert.ok(on.r.pieces.filter((pc) => pc.id !== 'face').every((pc) => !snips(pc).length), 'straight pieces get none');
+    list.forEach((m) => {
+      const a = { x: m.x1, y: m.y1 }, b = { x: m.x2, y: m.y2 }, d = Math.hypot(a.x - b.x, a.y - b.y);
+      assert.ok(dist(a, face.cut) < 1e-6, 'starts on the cut line');
+      assert.ok(d >= 1 && d < 3.175, 'under 1/8 in deep: ' + d.toFixed(2));
+      assert.ok(dist(b, face.finished) >= BD.marks.SNIP_STOP - 1e-6, 'stops short of the stitch line');
+    });
+    const gap = Math.hypot(list[0].x1 - list[1].x1, list[0].y1 - list[1].y1);
+    assert.ok(gap >= 13 && gap <= 25.5, 'spacing on one corner ' + gap.toFixed(1));
+    assert.ok(/relief/.test(face.note), 'piece note says what the marks are');
+    // The draft itself is untouched.
+    none.r.pieces.forEach((pc, i) => assert.equal(JSON.stringify([pc.cut, pc.finished, pc.notches, pc.marks]), JSON.stringify([on.r.pieces[i].cut, on.r.pieces[i].finished, on.r.pieces[i].notches, on.r.pieces[i].marks.filter((m) => m.style !== 'snip')]), pc.name));
+    // Threshold: a gentler corner has none until the limit is raised.
+    const wide = { construction: 'wrapGusset', cornerRadius: 2 * 25.4, reliefCuts: true };
+    assert.equal(bagWith('tote', wide).r.pieces.flatMap(snips).length, 0, 'a 2 in radius is not tight');
+    assert.ok(bagWith('tote', Object.assign({ reliefRadius: 3 * 25.4 }, wide)).r.pieces.flatMap(snips).length >= 4, 'tight once the limit is 3 in');
+    assert.equal(bagWith('tote', { construction: 'wrapGusset', cornerRadius: 0, reliefCuts: true }).r.pieces.flatMap(snips).length, 0, 'square corners are corners, not curves');
+  });
+
+  test('marks: snips shorten with a narrow seam allowance and keep clear of notches', () => {
+    const P = BD.parts, ring = (sa, notches) => P.piece({ id: 'r', name: 'R', shape: G.roundedRect(100, 60, 15, { top: sa, right: sa, bottom: sa, left: sa }), notches });
+    const depth = (pc) => { const m = BD.marks.relief(pc, 38.1)[0]; return m && Math.hypot(m.x1 - m.x2, m.y1 - m.y2); };
+    assert.near(depth(ring(9.5)), 3, 1e-6, '3/8 in allowance: full 3 mm');
+    assert.near(depth(ring(4)), 2, 1e-6, '4 mm allowance: stops 2 mm short');
+    assert.equal(depth(ring(2.5)), undefined, 'too narrow to snip');
+    const pc = ring(9.5), all = BD.marks.relief(pc, 38.1), first = all[0];
+    const q = G.nearestEdge(pc.finished, first.x1, first.y1);
+    const noted = ring(9.5, [{ x: q.x - pc.tx, y: q.y - pc.ty }]);
+    assert.equal(BD.marks.relief(noted, 38.1).length, all.length - 1, 'a snip on top of a notch is left out');
+  });
 };
 

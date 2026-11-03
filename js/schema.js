@@ -139,6 +139,8 @@ BD.schema = (function () {
       { key: 'rollLength', label: 'Longest roll page (0 = one page)', type: 'len', show: (p) => /^roll/.test(p.paper), help: 'Pages are cut to the pattern length, up to 5 m' },
       { key: 'printRects', label: 'Include plain rectangles in PDF', type: 'bool' },
       { key: 'drillMarks', label: 'Drill marks (handle ends, pocket corners)', type: 'bool', cat: 'bags', help: 'Small circles to punch through the paper' },
+      { key: 'reliefCuts', label: 'Relief-cut marks on tight curves', type: 'bool', cat: 'bags', help: 'Short snips into the seam allowance, 13–25 mm (½–1 in) apart' },
+      { key: 'reliefRadius', label: 'Tight curve: radius under', type: 'len', cat: 'bags', show: (p) => p.reliefCuts, help: 'Thicker fabric needs snips on gentler curves' },
       { key: 'unfold', label: 'Print fold pieces opened out', type: 'bool', cat: 'apparel', help: 'Full-width pieces for single-layer cutting (centre line marked)' },
       { key: 'pairs', label: 'Pairs', type: 'select', chips: true, cat: 'apparel', options: [['mirror', 'Print once, cut a mirrored pair', 'Print once, mirror'], ['both', 'Print both halves']] }
     ] }
