@@ -165,4 +165,48 @@ module.exports = ({ load, test, assert }) => {
     dots.forEach((d) => assert.ok(dots.some((e) => Math.abs(d.x + e.x - 2 * centre.x1) < 1e-6 && Math.abs(d.y - e.y) < 1e-6), 'mirror of ' + d.x.toFixed(1)));
     assert.equal(dots.filter((d) => d.label === 'pen loop').length, 2, 'label kept');
   });
+
+  test('marks: a pleat shows the crease, the line it folds onto and arrows between them', async () => {
+    const P = BD.parts;
+    // Generators draft in their own coordinates; P.piece shifts the marks with the cut outline.
+    const shape = G.rect(100, 60, 5, 5, 5, 5);
+    const pc = P.piece({ id: 'wing', name: 'Wing', shape, marks: [P.pleat(10, 20, 90, 20, 0, 15), P.pleat(10, 40, 90, 40, 0, -12, 'tuck to line'), { type: 'line', style: 'fold', x1: 10, y1: 50, x2: 90, y2: 50, to: { x: 0, y: 8 }, label: 'fold up' }] });
+    const [a, b, c] = pc.marks;
+    assert.near(a.x1, 10 + pc.tx, 1e-9, 'marks shift with the piece');
+    assert.near(a.to.y, 15, 1e-9, 'the offset does not');
+    const prims = BD.render.prims(pc, 'mm', 1);
+    const polys = (cls) => prims.filter((q) => q.t === 'poly' && q.cls === cls);
+    const texts = prims.filter((q) => q.t === 'text').map((q) => q.s);
+    assert.ok(texts.includes('pleat: fold to line') && texts.includes('tuck to line') && texts.includes('fold up'), 'labels: ' + texts.join(' | '));
+    // Two pleats: crease and landing line each; the fold line has its own crease.
+    assert.equal(polys('fold').length, 3, 'creases');
+    assert.equal(polys('place').length, 2, 'landing lines only for pleats');
+    const landing = polys('place').find((q) => Math.abs(q.pts[0].y - (20 + pc.ty + 15)) < 1e-6);
+    assert.ok(landing && Math.abs(landing.pts[0].x - (10 + pc.tx)) < 1e-6 && Math.abs(landing.pts[1].x - (90 + pc.tx)) < 1e-6, 'landing line is the crease moved by the offset');
+    // Arrows (grain strokes): shaft + head per arrow, two arrows per mark. The shaft ends on the landing line.
+    const shafts = polys('grain').filter((q) => q.pts.length === 2 && Math.abs(q.pts[0].x - q.pts[1].x) < 1e-9 && Math.abs(q.pts[0].y - (20 + pc.ty)) < 1e-9);
+    assert.equal(shafts.length, 2, 'two arrows from the first crease');
+    shafts.forEach((q) => assert.near(q.pts[1].y, 20 + pc.ty + 15, 1e-9, 'arrow reaches the landing line'));
+    assert.equal(polys('grain').filter((q) => q.pts.length === 3).length, 6 + 2, 'one head per arrow (six) plus the two ends of the grain arrow');
+    // Shows in the PDF too.
+    const { p } = bagWith('pouch', {});
+    const buf = await pdfText(BD.pdfExport({ pieces: [pc], hardware: [], specs: [], warnings: [], seams: [], checks: [], layouts: {}, fabrics: null }, Object.assign({}, p, { paper: 'a4', printRects: true })));
+    assert.ok(buf.includes('(tuck to line) Tj'), 'pleat label in the PDF');
+  });
+
+  test('marks: opening out a fold piece mirrors pleats and fold arrows', () => {
+    const P = BD.parts;
+    const pc = foldPiece([P.pleat(10, 20, 90, 20, 0, 15), P.pleat(30, 10, 30, 50, 12, 0), { type: 'line', style: 'fold', x1: 10, y1: 55, x2: 90, y2: 55, to: { x: 0, y: -6 } }]);
+    const u = BD.output.unfold(pc), centre = u.marks.find((m) => /centre/.test(m.label));
+    // Horizontal creases keep their offset; the vertical crease that pointed right now has a twin pointing left.
+    assert.equal(u.marks.filter((m) => m.type === 'pleat').length, 4, 'every pleat doubled');
+    const vert = u.marks.filter((m) => m.type === 'pleat' && Math.abs(m.x1 - m.x2) < 1e-9);
+    assert.equal(vert.length, 2);
+    assert.ok(vert.some((m) => m.to.x > 0) && vert.some((m) => m.to.x < 0), 'opposite ways');
+    vert.forEach((m) => assert.near(Math.abs(m.to.x), 12, 1e-9, 'same depth'));
+    u.marks.filter((m) => m.type === 'pleat' && Math.abs(m.y1 - m.y2) < 1e-9).forEach((m) => assert.near(m.to.y, 15, 1e-9, 'horizontal creases keep their offset'));
+    u.marks.filter((m) => m.type === 'line' && m.to).forEach((m) => assert.near(m.to.y, -6, 1e-9, 'fold arrow keeps its way'));
+    assert.ok(centre, 'centre line');
+  });
 };
+

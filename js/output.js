@@ -12,7 +12,12 @@ BD.output = (function () {
 
   function moveMark(m, fn) {
     const c = Object.assign({}, m);
-    if (c.type === 'line') { const a = fn({ x: c.x1, y: c.y1 }), b = fn({ x: c.x2, y: c.y2 }); Object.assign(c, { x1: a.x, y1: a.y, x2: b.x, y2: b.y }); }
+    if (c.type === 'line' || c.type === 'pleat') {
+      const a = fn({ x: c.x1, y: c.y1 }), b = fn({ x: c.x2, y: c.y2 });
+      Object.assign(c, { x1: a.x, y1: a.y, x2: b.x, y2: b.y });
+      // `to` is an offset, so it turns and flips with the piece but doesn't shift.
+      if (c.to) { const o = fn({ x: 0, y: 0 }), t = fn(c.to); c.to = { x: t.x - o.x, y: t.y - o.y }; }
+    }
     else if (c.type === 'path') c.pts = c.pts.map(fn);
     else if (c.type === 'drill') Object.assign(c, fn({ x: c.x, y: c.y }));
     else if (c.type === 'rect') {

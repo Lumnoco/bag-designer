@@ -37,6 +37,19 @@ BD.render = (function () {
     return c;
   }
 
+  // Arrows from a fold line (m.x1..y2) to where it lands: `m.to` is the offset
+  // from the crease to the line it folds onto. Two arrows, a quarter and
+  // three quarters along, as long as that offset (at most 30 mm).
+  function foldWay(m) {
+    const len = Math.hypot(m.to.x, m.to.y);
+    if (!len) return [];
+    const L = Math.min(len, 30), ux = m.to.x / len, uy = m.to.y / len;
+    return [0.25, 0.75].flatMap((fr) => {
+      const x = m.x1 + (m.x2 - m.x1) * fr, y = m.y1 + (m.y2 - m.y1) * fr;
+      return arrow(x, y, x + ux * L, y + uy * L, Math.min(3, L / 3), true);
+    });
+  }
+
   // "Cut on fold" bracket along the fold edge, with a rotated label.
   function foldMarks(pc, fs) {
     const G = BD.geom;
@@ -77,7 +90,15 @@ BD.render = (function () {
     for (const m of pc.marks) {
       if (m.type === 'line') {
         out.push({ t: 'poly', cls: m.style, pts: [{ x: m.x1, y: m.y1 }, { x: m.x2, y: m.y2 }] });
+        if (m.to) out.push(...foldWay(m));
         if (m.label) out.push({ t: 'text', x: Math.min(m.x1, m.x2) + 3, y: Math.min(m.y1, m.y2) - 1.2, s: m.label, size: fs * 0.55, cls: 'mark' });
+      } else if (m.type === 'pleat') {
+        // Crease, the line it lands on, and arrows between them.
+        out.push({ t: 'poly', cls: 'fold', pts: [{ x: m.x1, y: m.y1 }, { x: m.x2, y: m.y2 }] });
+        out.push({ t: 'poly', cls: 'place', pts: [{ x: m.x1 + m.to.x, y: m.y1 + m.to.y }, { x: m.x2 + m.to.x, y: m.y2 + m.to.y }] });
+        out.push(...foldWay(m));
+        const label = m.label != null ? m.label : 'pleat: fold to line';
+        if (label) out.push({ t: 'text', x: Math.min(m.x1, m.x2) + 3, y: Math.min(m.y1, m.y2) - 1.2, s: label, size: fs * 0.55, cls: 'mark' });
       } else if (m.type === 'path') {
         out.push({ t: 'poly', cls: m.style, pts: m.pts });
         if (m.label) out.push({ t: 'text', x: m.pts[0].x + 3, y: m.pts[0].y - 1.2, s: m.label, size: fs * 0.55, cls: 'mark' });

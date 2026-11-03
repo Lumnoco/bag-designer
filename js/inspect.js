@@ -133,7 +133,7 @@ BD.inspect = (function () {
   const r2 = (x) => Math.round(x * 100);
   const pts = (list) => list.map((q) => r2(q.x) + ',' + r2(q.y)).join(' ');
   function signature(pc) {
-    const marks = pc.marks.map((m) => (m.pts ? pts(m.pts) : [m.x, m.y, m.w, m.h, m.x1, m.y1, m.x2, m.y2].filter((x) => x != null).map(r2).join(','))).join(';');
+    const marks = pc.marks.map((m) => (m.pts ? pts(m.pts) : [m.x, m.y, m.w, m.h, m.x1, m.y1, m.x2, m.y2, m.to && m.to.x, m.to && m.to.y].filter((x) => x != null).map(r2).join(','))).join(';');
     return [pc.qty, pts(pc.cut), pts(pc.finished), pts(pc.notches), marks].join('|');
   }
   function signatures(p) {
