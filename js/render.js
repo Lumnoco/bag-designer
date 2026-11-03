@@ -6,15 +6,25 @@ BD.render = (function () {
   const U = BD.units;
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-  function arrow(x1, y1, x2, y2, head) {
+  // Double-headed (grain) unless `single`: then the head is only at x2,y2.
+  function arrow(x1, y1, x2, y2, head, single) {
     const a = Math.atan2(y2 - y1, x2 - x1), h = head;
     const tip = (x, y, dir) => [
       { x: x - dir * h * Math.cos(a - 0.45), y: y - dir * h * Math.sin(a - 0.45) }, { x, y },
       { x: x - dir * h * Math.cos(a + 0.45), y: y - dir * h * Math.sin(a + 0.45) }];
     return [
       { t: 'poly', cls: 'grain', pts: [{ x: x1, y: y1 }, { x: x2, y: y2 }] },
-      { t: 'poly', cls: 'grain', pts: tip(x2, y2, 1) },
-      { t: 'poly', cls: 'grain', pts: tip(x1, y1, -1) }
+      { t: 'poly', cls: 'grain', pts: tip(x2, y2, 1) }
+    ].concat(single ? [] : [{ t: 'poly', cls: 'grain', pts: tip(x1, y1, -1) }]);
+  }
+
+  // Drill mark: a small ring with a crosshair, to punch through the paper.
+  function drillMark(x, y) {
+    const r = 1.5, a = 2.6;
+    return [
+      { t: 'poly', cls: 'drill', closed: true, pts: Array.from({ length: 16 }, (_, i) => ({ x: x + r * Math.cos(Math.PI * i / 8), y: y + r * Math.sin(Math.PI * i / 8) })) },
+      { t: 'poly', cls: 'drill', pts: [{ x: x - a, y }, { x: x + a, y }] },
+      { t: 'poly', cls: 'drill', pts: [{ x, y: y - a }, { x, y: y + a }] }
     ];
   }
 
@@ -71,6 +81,9 @@ BD.render = (function () {
       } else if (m.type === 'path') {
         out.push({ t: 'poly', cls: m.style, pts: m.pts });
         if (m.label) out.push({ t: 'text', x: m.pts[0].x + 3, y: m.pts[0].y - 1.2, s: m.label, size: fs * 0.55, cls: 'mark' });
+      } else if (m.type === 'drill') {
+        out.push(...drillMark(m.x, m.y));
+        if (m.label) out.push({ t: 'text', x: m.x + 3, y: m.y - 1.2, s: m.label, size: fs * 0.55, cls: 'mark' });
       } else if (m.type === 'rect') {
         out.push({ t: 'poly', cls: m.style, closed: true, pts: [{ x: m.x, y: m.y }, { x: m.x + m.w, y: m.y }, { x: m.x + m.w, y: m.y + m.h }, { x: m.x, y: m.y + m.h }] });
         if (m.label) out.push({ t: 'text', x: m.x + m.w / 2, y: m.y + m.h / 2 + fs * 0.2, s: m.label, size: Math.min(fs * 0.55, m.w / 6), anchor: 'middle', cls: 'mark' });

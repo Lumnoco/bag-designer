@@ -20,6 +20,16 @@ module.exports = ({ load, test, assert }) => {
     BD.state = p;
     return { p, r: BD.engine.compute(p) };
   }
+  function bagWith(style, o) {
+    const p = Object.assign(clone(BD.schema.DEFAULTS), BD.schema.PRESETS[style], { style, units: 'in' }, o);
+    BD.state = p;
+    return { p, r: BD.engine.compute(p) };
+  }
+  // A 100 x 60 mm piece cut on the fold along its left edge.
+  function foldPiece(marks) {
+    const shape = G.builder(0, 0).line(100, 0, 5).line(100, 60, 5).line(0, 60, 5).close(0, 'fold');
+    return BD.parts.piece({ id: 'fp', name: 'Fold piece', shape, fold: 'fold', marks, qty: 1 });
+  }
   const pdfText = async (blob) => Buffer.from(await blob.arrayBuffer()).toString('latin1');
   const boxes = (buf) => [...buf.matchAll(/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)].map((m) => ({ w: +m[1] * 25.4 / 72, h: +m[2] * 25.4 / 72 }));
   const ascii = (s) => s.replace(/[—–]/g, '-').replace(/[^\x20-\x7e]/g, '?').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
@@ -106,5 +116,53 @@ module.exports = ({ load, test, assert }) => {
         if (name !== 'tote') assert.ok(/Body measurements/.test(buf) && /Seam checks/.test(buf) && /\(FRONT\)/.test(buf), name + ' apparel content');
       }
     }
+  });
+
+  test('marks: drill marks sit at handle ends and pocket corners, and only when switched on', () => {
+    const o = { construction: 'endPanels', pockets: [{ type: 'slip', panel: 'front', w: 150, h: 100, offset: 40 }] };
+    const off = bagWith('tote', o), on = bagWith('tote', Object.assign({ drillMarks: true }, o));
+    const drills = (r) => r.pieces.flatMap((pc) => pc.marks.filter((m) => m.type === 'drill'));
+    assert.equal(drills(off.r).length, 0, 'none by default');
+    const body = on.r.pieces.find((pc) => pc.id === 'body'), dots = body.marks.filter((m) => m.type === 'drill');
+    assert.equal(dots.length, 2 * 2 * 2 + 4, 'two handles at both ends, two corners each, plus four pocket corners');
+    const has = (x, y) => dots.some((d) => Math.hypot(d.x - x, d.y - y) < 1e-6);
+    const pk = body.marks.find((m) => m.type === 'rect' && m.label === 'Pocket 1');
+    [[pk.x, pk.y], [pk.x + pk.w, pk.y], [pk.x, pk.y + pk.h], [pk.x + pk.w, pk.y + pk.h]].forEach(([x, y]) => assert.ok(has(x, y), 'pocket corner ' + x.toFixed(1) + ',' + y.toFixed(1)));
+    body.marks.filter((m) => m.type === 'rect' && m.label === 'handle').forEach((h) => {
+      const end = h.y < body.h / 2 ? h.y + h.h : h.y;
+      assert.ok(has(h.x, end) && has(h.x + h.w, end), 'both corners of the free end of the handle');
+    });
+    // The draft itself is untouched: same pieces and the same marks apart from the dots.
+    off.r.pieces.forEach((pc, i) => {
+      const q = on.r.pieces[i];
+      assert.equal(JSON.stringify([pc.cut, pc.finished, pc.notches]), JSON.stringify([q.cut, q.finished, q.notches]), pc.name + ' outline');
+      assert.equal(JSON.stringify(pc.marks), JSON.stringify(q.marks.filter((m) => m.type !== 'drill')), pc.name + ' other marks');
+    });
+    // One drawing for screen, PDF and projector: a closed ring plus a crosshair.
+    const prims = BD.render.prims(body, 'in', 16).filter((q) => q.t === 'poly' && q.cls === 'drill');
+    assert.equal(prims.length, 3 * dots.length, 'ring + two cross strokes per drill mark');
+    const ring = prims.find((q) => q.closed), c = ring.pts.reduce((a, q) => ({ x: a.x + q.x / ring.pts.length, y: a.y + q.y / ring.pts.length }), { x: 0, y: 0 });
+    assert.ok(has(c.x, c.y), 'ring centred on a drill mark');
+    assert.near(Math.hypot(ring.pts[0].x - c.x, ring.pts[0].y - c.y), 1.5, 1e-6, 'ring radius');
+  });
+
+  test('marks: drill marks reach the pattern PDF in every paper size and the spec sheet overview', async () => {
+    const o = { construction: 'boxedCorners', pockets: [{ type: 'slip', panel: 'front', w: 150, h: 100, offset: 40 }] };
+    const off = bagWith('tote', o), on = bagWith('tote', Object.assign({ drillMarks: true }, o));
+    for (const paper of Object.keys(BD.pdfPapers)) {
+      const a = await pdfText(BD.pdfExport(off.r, Object.assign({}, off.p, { paper }))), b = await pdfText(BD.pdfExport(on.r, Object.assign({}, on.p, { paper })));
+      // Each drill mark is a 16-sided ring and two crosshair strokes.
+      assert.ok(b.length > a.length + 4 * 400, `${paper}: PDF draws the drill marks`);
+    }
+    const a = await pdfText(BD.pdfSpec(off.r, Object.assign({}, off.p))), b = await pdfText(BD.pdfSpec(on.r, Object.assign({}, on.p)));
+    assert.ok(b.length > a.length, 'spec sheet overview shows the dots');
+  });
+
+  test('marks: opening out a fold piece mirrors its drill marks', () => {
+    const P = BD.parts, pc = foldPiece([P.drill(30, 20), P.drill(60, 45, 'pen loop')]);
+    const u = BD.output.unfold(pc), dots = u.marks.filter((m) => m.type === 'drill'), centre = u.marks.find((m) => /centre/.test(m.label));
+    assert.equal(dots.length, 4, 'each dot and its mirror');
+    dots.forEach((d) => assert.ok(dots.some((e) => Math.abs(d.x + e.x - 2 * centre.x1) < 1e-6 && Math.abs(d.y - e.y) < 1e-6), 'mirror of ' + d.x.toFixed(1)));
+    assert.equal(dots.filter((d) => d.label === 'pen loop').length, 2, 'label kept');
   });
 };

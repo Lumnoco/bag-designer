@@ -18,7 +18,8 @@ BD.schema = (function () {
     pockets: [],
     shellFabric: 'bagShell', liningFabric: 'bagLining', fabricWidth: 56 * IN, liningWidth: 56 * IN,
     contrastFabric: '', meshFabric: '', paddingFabric: '', pieceFabrics: {}, allowRotate: true, cutGap: 0.25 * IN, waste: 10,
-    paper: 'letter', printRects: true, rollLength: 0, unfold: false, pairs: 'mirror'
+    paper: 'letter', printRects: true, rollLength: 0, unfold: false, pairs: 'mirror',
+    drillMarks: false, reliefCuts: false, reliefRadius: 1.5 * IN, paperGuides: false
   };
 
   // Loaded when switching style (unless that style was used before this session).
@@ -137,6 +138,7 @@ BD.schema = (function () {
         help: (p) => (/^(a0|roll)/.test(p.paper) ? 'Large format prints the pattern only — use Spec sheet for the cut list and notes.' : '') },
       { key: 'rollLength', label: 'Longest roll page (0 = one page)', type: 'len', show: (p) => /^roll/.test(p.paper), help: 'Pages are cut to the pattern length, up to 5 m' },
       { key: 'printRects', label: 'Include plain rectangles in PDF', type: 'bool' },
+      { key: 'drillMarks', label: 'Drill marks (handle ends, pocket corners)', type: 'bool', cat: 'bags', help: 'Small circles to punch through the paper' },
       { key: 'unfold', label: 'Print fold pieces opened out', type: 'bool', cat: 'apparel', help: 'Full-width pieces for single-layer cutting (centre line marked)' },
       { key: 'pairs', label: 'Pairs', type: 'select', chips: true, cat: 'apparel', options: [['mirror', 'Print once, cut a mirrored pair', 'Print once, mirror'], ['both', 'Print both halves']] }
     ] }

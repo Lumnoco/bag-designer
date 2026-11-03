@@ -73,6 +73,7 @@ BD.categories.bags = {
       specs.push(['Volume (approx.)', `${v.toFixed(1)} L`]);
     }
 
+    BD.marks.apply(p, pieces);
     const fabrics = BD.bagFabrics.table(p, pieces);
     // Seam checks: shell seams plus the lining's own (not listed, same construction).
     const checks = BD.bags.checks.run(seams.concat(liningSeams), pieces);

@@ -238,6 +238,7 @@ svg text.mark { fill: var(--ink-2); }
 .fold { stroke: var(--fold); stroke-width: .4; stroke-dasharray: 4 1 1 1; fill: none; }
 .place { stroke: var(--place); stroke-width: .45; stroke-dasharray: 1 1; fill: none; }
 .grain { stroke: var(--ink-2); stroke-width: .45; fill: none; }
+.drill { stroke: var(--place); stroke-width: .5; fill: none; }
 .piece { cursor: pointer; }
 .piece:hover .cut { stroke-width: 1.2; }
 .piece:focus { outline: none; }
@@ -409,6 +410,7 @@ h3 { margin: 6px 0 8px; font-size: 15px; }
 .pj-fold, .pj-foldedge { stroke: var(--pj-mark); stroke-dasharray: 12 4 3 4; }
 .pj-place { stroke: var(--pj-mark); stroke-dasharray: 3 4; }
 .pj-grain { stroke: var(--pj-dim); }
+.pj-drill { stroke: var(--pj-mark); }
 .pj-edge { stroke: var(--pj-dim); stroke-dasharray: 20 8; }
 .pj-svg .pj-grid { stroke: var(--pj-grid); stroke-width: 1px; }
 .pj-text { fill: var(--pj-ink); font-family: var(--font); }

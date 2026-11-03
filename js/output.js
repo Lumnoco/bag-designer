@@ -14,6 +14,7 @@ BD.output = (function () {
     const c = Object.assign({}, m);
     if (c.type === 'line') { const a = fn({ x: c.x1, y: c.y1 }), b = fn({ x: c.x2, y: c.y2 }); Object.assign(c, { x1: a.x, y1: a.y, x2: b.x, y2: b.y }); }
     else if (c.type === 'path') c.pts = c.pts.map(fn);
+    else if (c.type === 'drill') Object.assign(c, fn({ x: c.x, y: c.y }));
     else if (c.type === 'rect') {
       const cs = [fn({ x: c.x, y: c.y }), fn({ x: c.x + c.w, y: c.y + c.h })];
       Object.assign(c, { x: Math.min(cs[0].x, cs[1].x), y: Math.min(cs[0].y, cs[1].y) });

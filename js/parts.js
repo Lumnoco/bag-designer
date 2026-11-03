@@ -162,14 +162,28 @@ BD.parts = (function () {
     return path ? G.polyLength(path) : 0;
   }
 
-  // Webbing handle placement: two rectangles per handle hanging below the top.
+  // ---- Piece marks (drawn by BD.render.prims; see README "Piece marks") ----
+  // Drill mark: a punch-through dot for where a stitch starts or ends or an
+  // item sits (handle ends, pen loops, pocket corners). Piece coordinates, so
+  // generators place it like any mark. Shown when the "Drill marks" setting is
+  // on; BD.marks.apply drops them otherwise, so generators can always add them.
+  const drill = (x, y, label) => (label ? { type: 'drill', x, y, label } : { type: 'drill', x, y });
+  // Pleat: the crease (x1,y1)-(x2,y2), the line it folds onto (the crease moved
+  // by dx,dy) and arrows from one to the other. Plain folds stay
+  // { type: 'line', style: 'fold' }; add `to: { x, y }` to one for arrows only.
+  const pleat = (x1, y1, x2, y2, dx, dy, label) => ({ type: 'pleat', x1, y1, x2, y2, to: { x: dx, y: dy }, label });
+
+  // Webbing handle placement: two rectangles per handle hanging below the top,
+  // with drill marks at the corners of each free end (one dot on narrow webbing).
   function handleMarks(centerX, topY, spacing, webW, attach, dir) {
     dir = dir || 1;
     const marks = [];
     for (const sx of [-1, 1]) {
       const cx = centerX + sx * spacing / 2;
-      const y = dir > 0 ? topY : topY - attach;
+      const y = dir > 0 ? topY : topY - attach, end = dir > 0 ? y + attach : y;
       marks.push({ type: 'rect', x: cx - webW / 2, y, w: webW, h: attach, label: 'handle', style: 'place' });
+      if (webW >= 8) marks.push(drill(cx - webW / 2, end), drill(cx + webW / 2, end));
+      else marks.push(drill(cx, end));
     }
     return marks;
   }
@@ -185,8 +199,10 @@ BD.parts = (function () {
       const label = `Pocket ${n}`;
       const material = BD.bagFabrics.pocketRole(pk);
       const top = host.dir > 0 ? host.top + pk.offset : host.top - pk.offset - pk.h;
+      const x0 = host.cx - pk.w / 2;
       (out.marks[host.pieceId] = out.marks[host.pieceId] || []).push(
-        { type: 'rect', x: host.cx - pk.w / 2, y: top, w: pk.w, h: pk.h, label, style: 'place' });
+        { type: 'rect', x: x0, y: top, w: pk.w, h: pk.h, label, style: 'place' },
+        drill(x0, top), drill(x0 + pk.w, top), drill(x0, top + pk.h), drill(x0 + pk.w, top + pk.h));
       const sideSA = p.sa;
       if (pk.type === 'zip') {
         const z = zipper(p);
@@ -227,5 +243,5 @@ BD.parts = (function () {
     return hw;
   }
 
-  return { ZIPPERS, zipper, zipperRun, piece, boxedPanel, boxedSeams, edge, rev, edgePath, edgeLength, handleMarks, pockets, webbingExtras };
+  return { ZIPPERS, zipper, zipperRun, piece, boxedPanel, boxedSeams, edge, rev, edgePath, edgeLength, drill, pleat, handleMarks, pockets, webbingExtras };
 })();

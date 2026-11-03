@@ -23,7 +23,8 @@ window.BD = window.BD || {};
     fold: { w: 0.25, d: [4, 1, 1, 1], c: [0.1, 0.3, 0.75] },
     place: { w: 0.25, d: [1, 1], c: [0.8, 0.25, 0.1] },
     grain: { w: 0.25, c: [0.25, 0.25, 0.25] },
-    foldedge: { w: 0.5, d: [6, 2, 1, 2], c: [0.1, 0.3, 0.75] }
+    foldedge: { w: 0.5, d: [6, 2, 1, 2], c: [0.1, 0.3, 0.75] },
+    drill: { w: 0.25, c: [0.8, 0.25, 0.1] }
   };
 
   function drawPrims(pg, list, tf, angle) {
@@ -271,7 +272,8 @@ window.BD = window.BD || {};
   }
 
   function drawOverview(w, res, st, c) {
-    const pcs = BD.output.pieces(res, st, (pc) => !pc.isRect);
+    // Shaped pieces, and plain ones that carry drill marks.
+    const pcs = BD.output.pieces(res, st, (pc) => !pc.isRect || pc.marks.some((m) => m.type === 'drill'));
     if (!pcs.length) return;
     const items = pcs.map((pc) => ({ w: pc.w, h: pc.h, ref: pc }));
     const maxW = Math.max(...pcs.map((p) => p.w)), sumW = pcs.reduce((t, p) => t + p.w + 20, 0);
@@ -296,6 +298,9 @@ window.BD = window.BD || {};
       const size = Math.max(1.6, Math.min(2.6, (pc.finW * s * 0.9) / (name.length * 0.52)));
       const ctr = tf({ x: pc.w / 2, y: pc.h / 2 });
       w.pg.fill(0.1, 0.1, 0.1).text(ctr.x, ctr.y, name, size, { anchor: 'middle' });
+      // Drill marks as dots (the rings would be a speck at this scale).
+      const dot = Math.max(0.35, 1.5 * s);
+      pc.marks.filter((m) => m.type === 'drill').forEach((m) => { const q = tf(m); w.pg.fill(0.8, 0.25, 0.1).rect(q.x - dot / 2, q.y - dot / 2, dot, dot, 'fill'); });
     });
     w.y += packed.length * s + 6;
   }
