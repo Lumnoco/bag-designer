@@ -1,5 +1,5 @@
-// Bag category: validation, pockets, lining, binding and volume on top of
-// the per-style generators in js/designs/.
+// Bag category: validation, pockets, lining, binding, volume and seam checks
+// on top of the per-style generators in js/designs/.
 window.BD = window.BD || {};
 BD.categories = BD.categories || {};
 
@@ -37,16 +37,19 @@ BD.categories.bags = {
 
     // Lining: rerun the generator with slightly smaller dims.
     const lined = p.seamFinish === 'lined';
+    let liningSeams = [];
     if (lined) {
       const e = p.liningEase || 0;
       const q = Object.assign({}, p, {
         W: p.W - e, H: p.H - e, D: p.D - e, baseDiameter: p.baseDiameter - e,
         baseL: p.baseL - e, baseWd: p.baseWd - e, cornerRadius: Math.max(0, p.cornerRadius - e / 2)
       });
-      gen(q, true).pieces.filter((x) => x.lineable).forEach((x) => {
+      const lin = gen(q, true);
+      lin.pieces.filter((x) => x.lineable).forEach((x) => {
         x.id = 'L-' + x.id; x.name = 'Lining — ' + x.name; x.material = 'lining';
         pieces.push(x);
       });
+      liningSeams = BD.bags.checks.lining(lin.seams);
     }
 
     // Binding tape.
@@ -71,6 +74,8 @@ BD.categories.bags = {
 
     const fabrics = { shell: { label: 'Shell', width: p.fabricWidth } };
     if (lined) fabrics.lining = { label: 'Lining', width: p.liningWidth };
-    return { pieces, seams, hardware, specs, warnings, mockup: shell.mockup, fabrics, binding };
+    // Seam checks: shell seams plus the lining's own (not listed, same construction).
+    const checks = BD.bags.checks.run(seams.concat(liningSeams), pieces);
+    return { pieces, seams, hardware, specs, warnings, mockup: shell.mockup, fabrics, binding, checks };
   }
 };

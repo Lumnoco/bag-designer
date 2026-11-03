@@ -57,6 +57,72 @@ module.exports = ({ load, test, assert, snapshot }) => {
     }
   });
 
+  // Every construction, finish and extra: each seam names both sides, and they match.
+  const POCKETS = [{ type: 'zip', panel: 'front', w: 200, h: 150, offset: 40 }, { type: 'slip', panel: 'back', w: 150, h: 100, offset: 20 }];
+  const EXTRAS = { pockets: POCKETS, loopCount: 2, loopDring: true, strap: true };
+  const MATRIX = [];
+  for (const seamFinish of ['bound', 'raw', 'lined']) {
+    for (const construction of ['endPanels', 'wrapGusset', 'boxedCorners']) {
+      MATRIX.push(['pouch', { construction, seamFinish }], ['pouch', Object.assign({ construction, seamFinish, zipEnds: 'tabs', zipDrop: 25, cornerRadius: 0 }, EXTRAS)]);
+      for (const topFinish of ['hem', 'bound']) MATRIX.push(['tote', { construction, seamFinish, topFinish }], ['tote', Object.assign({ construction, seamFinish, topFinish, cornerRadius: 0 }, EXTRAS)]);
+    }
+    MATRIX.push(['pouch', { construction: 'boxedCorners', seamFinish, bottomFold: true }], ['tote', { construction: 'boxedCorners', seamFinish, bottomFold: true, topFinish: 'bound' }],
+      ['rolltop', { baseShape: 'boxedCorners', seamFinish, bottomFold: true }]);
+    for (const baseShape of ['round', 'oval', 'rect', 'boxedCorners']) {
+      for (const bodyPanels of [1, 2]) MATRIX.push(['rolltop', Object.assign({ baseShape, bodyPanels, seamFinish, closure: bodyPanels === 2 ? 'drawcord' : 'rolltop' }, bodyPanels === 2 ? EXTRAS : {})]);
+    }
+  }
+
+  test(`bags: every seam is paired and its checks pass (${MATRIX.length} cases)`, () => {
+    for (const [style, o] of MATRIX) {
+      const { p, r } = run(style, o);
+      const tag = style + ' ' + JSON.stringify(o);
+      assert.ok(!r.error, tag + ': ' + r.error);
+      for (const s of r.seams) {
+        assert.ok(s.a && s.b !== undefined, `${tag}: seam "${s.name}" isn't paired`);
+        // The listed length (binding tape, spec sheet) is side a as drafted.
+        assert.near(BD.bags.checks.measure(r.pieces, s.a).length, s.length, BD.bags.checks.TOL, `${tag}: ${s.name} listed length`);
+      }
+      const lining = p.seamFinish === 'lined' ? r.checks.filter((c) => /^Lining — /.test(c.name)).length : 0;
+      assert.equal(r.checks.length, r.seams.length + lining, `${tag}: one check per seam`);
+      if (p.seamFinish === 'lined') assert.ok(lining > 0, `${tag}: lining seams checked`);
+      const bad = r.checks.filter((c) => !c.ok);
+      assert.ok(!bad.length, tag + ': ' + bad.map((c) => c.message).join(' | '));
+    }
+  });
+
+  test('bags: a mismatched seam fails its check and warns', () => {
+    const orig = BD.designs.tote;
+    try {
+      // Gusset drafted 4 mm too long.
+      BD.designs.tote = (p, lining) => {
+        const out = orig(p, lining), g = out.pieces.find((x) => x.id === 'gusset');
+        g.finished = g.finished.map((q) => (q.x > g.finW / 2 ? { x: q.x + 4, y: q.y } : q));
+        return out;
+      };
+      const { r } = run('tote', { construction: 'wrapGusset' });
+      const c = r.checks.find((k) => k.name === 'Face to gusset');
+      assert.ok(!c.ok, 'long gusset fails');
+      assert.near(c.diff, 4, 0.1, 'difference');
+      assert.ok(r.warnings.includes(c.message) && /4 mm apart/.test(c.message), c.message);
+      assert.ok(r.checks.filter((k) => !k.ok).length === 1, 'only that seam fails');
+    } finally { BD.designs.tote = orig; }
+
+    // A gusset notch 5 mm off the face's corner notch.
+    const { r } = run('pouch', { construction: 'wrapGusset' });
+    assert.ok(r.checks.every((k) => k.ok), 'drafted pouch passes');
+    const g = r.pieces.find((x) => x.id === 'gusset');
+    g.notches[0] = Object.assign({}, g.notches[0], { x: g.notches[0].x + 5 });
+    const bad = BD.bags.checks.run(r.seams, r.pieces).filter((k) => !k.ok);
+    assert.ok(bad.length === 1 && bad[0].name === 'Face to gusset + zipper panel' && /notch/.test(bad[0].message), bad.map((k) => k.message).join(' | '));
+
+    // A side pointing at the wrong edge.
+    const box = run('pouch', { construction: 'boxedCorners' }).r;
+    const side = box.seams.find((s) => s.name === 'Side seams');
+    side.b = BD.parts.edge('panel', 'top');
+    assert.ok(!BD.bags.checks.run([side], box.pieces)[0].ok, 'side seam against the top edge fails');
+  });
+
   test('bags: edgeLength reads a named edge for sizing one piece to another', () => {
     const { p, r } = run('tote', { construction: 'wrapGusset' });
     const P = BD.parts, face = r.pieces.find((x) => x.id === 'face'), gusset = r.pieces.find((x) => x.id === 'gusset');
