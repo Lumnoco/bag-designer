@@ -82,7 +82,7 @@ BD.parts = (function () {
     const fb = G.bbox(shape.pts);
     return {
       id: o.id, name: o.name, qty: o.qty || 1, material: o.material || 'shell',
-      finished, cut, notches, marks, saList: shape.sa, tags: shape.tags || [],
+      finished, cut, notches, marks, saList: shape.sa, tags: shape.tags || [], edges: shape.edges || {},
       fold: o.fold || null, pair: !!o.pair, layers: o.layers || null, group: o.group || null, primary: o.primary !== false, printWith: o.printWith || null,
       w: bb.w, h: bb.h, finW: fb.w, finH: fb.h,
       grain: o.grain || 'vertical',
@@ -94,20 +94,72 @@ BD.parts = (function () {
   // Front/back panel with boxed-corner cut-outs. Finished size wt x hp,
   // cut-out c (= depth/2) at the bottom corners. With fold=true this is one
   // piece of height 2*hp folded at the base, cut-outs centred on the fold.
+  // Named edges: top, right, left, base; rh/rv and lh/lv are the right and
+  // left cut-out's horizontal and vertical edges. Folded, the back half adds
+  // right2, bottom (its top edge), left2 and the lower cut-out edges rh2/lh2.
   function boxedPanel(wt, hp, c, sa, fold) {
     const b = G.builder(0, 0);
     if (!fold) {
       b.line(wt, 0, sa.top).line(wt, hp - c, sa.side).line(wt - c, hp - c, sa.side)
         .line(wt - c, hp, sa.side).line(c, hp, sa.bottom).line(c, hp - c, sa.side)
         .line(0, hp - c, sa.side);
-      return b.close(sa.side);
+      return G.nameEdges(b.close(sa.side), { top: [0, 1], right: [1, 2], rh: [2, 3], rv: [3, 4], base: [4, 5], lv: [5, 6], lh: [6, 7], left: [7, 8] });
     }
     const H2 = 2 * hp;
     b.line(wt, 0, sa.top).line(wt, hp - c, sa.side).line(wt - c, hp - c, sa.side)
       .line(wt - c, hp + c, sa.side).line(wt, hp + c, sa.side).line(wt, H2, sa.side)
       .line(0, H2, sa.top).line(0, hp + c, sa.side).line(c, hp + c, sa.side)
       .line(c, hp - c, sa.side).line(0, hp - c, sa.side);
-    return b.close(sa.side);
+    return G.nameEdges(b.close(sa.side), { top: [0, 1], right: [1, 2], rh: [2, 3], rv: [3, 4], rh2: [4, 5], right2: [5, 6],
+      bottom: [6, 7], left2: [7, 8], lh2: [8, 9], lv: [9, 10], lh: [10, 11], left: [11, 12] });
+  }
+
+  // The two sides of each boxed-panel seam. Front and back are the same
+  // pattern (or the two halves of the folded one), so each seam pairs an edge
+  // with its mirror. A boxed corner joins the cut-out's horizontal edges
+  // (meeting at the side seam) to its vertical edges (meeting at the base).
+  function boxedSeams(id, fold) {
+    const E = (e) => edge(id, e), R = (e) => rev(id, e);
+    return fold
+      ? { top: [E('top'), R('bottom')], side: [E('right'), R('right2')], corner: [[R('rh'), R('rh2')], E('rv')] }
+      : { top: [E('top'), R('top')], side: [E('right'), R('left')], base: [E('base'), R('base')], corner: [[R('rh'), R('lh')], [E('rv'), E('lv')]] };
+  }
+
+  // ---- Seam sides ----
+  // A seam record is { name, length, count, bound, a, b }: a and b are the two
+  // sides it joins, each one edge or a list of them sewn end to end. An edge
+  // is { piece, edge, rev } (see edgePath; rev runs it against the outline) or
+  // { len, label } for a stretch that isn't a piece, like the zipper between
+  // two strips. b is null when the other side is tape (binding).
+  const edge = (piece, e) => ({ piece, edge: e });
+  const rev = (piece, e) => ({ piece, edge: e, rev: true });
+
+  // Stitch line of an edge on a piece (or a shape), run with the outline
+  // (clockwise) or reversed: a named edge (G.nameEdges; rectangles have top/
+  // right/bottom/left), an edge tag, an arc-length range [s0, s1] from the
+  // outline's first point (wrapping), or the whole outline when `e` is left
+  // out. Always measured on the current outline. Null if there's no such edge.
+  function edgePath(pc, e, reverse) {
+    const pts = pc.finished || pc.pts, n = pts.length, named = typeof e === 'string' && (pc.edges || {})[e];
+    let path;
+    if (e == null) path = pts.concat([pts[0]]);
+    else if (named) {
+      path = [];
+      for (let k = named[0]; k <= (named[1] > named[0] ? named[1] : named[1] + n); k++) path.push(pts[k % n]);
+    } else if (Array.isArray(e)) {
+      const L = G.perimeter(pts), s0 = ((e[0] % L) + L) % L;
+      const len = e[1] > e[0] ? Math.min(L, e[1] - e[0]) : e[1] - e[0] + L;
+      path = G.subPath(pts.concat(pts, [pts[0]]), s0, s0 + len);
+    } else {
+      path = G.tagPath({ pts, tags: pc.tags }, e);
+      if (!path.length) return null;
+    }
+    return reverse ? path.reverse() : path;
+  }
+  // Stitch length of an edge, e.g. edgeLength(face, 'gusset') to size a gusset to a face.
+  function edgeLength(pc, e) {
+    const path = edgePath(pc, e);
+    return path ? G.polyLength(path) : 0;
   }
 
   // Webbing handle placement: two rectangles per handle hanging below the top.
@@ -143,7 +195,7 @@ BD.parts = (function () {
         out.pieces.push(piece({ id: `pk${n}l`, name: `${label} — pocket body`, shape: G.rect(pk.w, Math.max(lowerH, 10), z.zipSA, sideSA, sideSA, sideSA), isRect: true, lineable: false }));
         out.hardware.push({ item: `${z.size} coil zipper — ${label}`, qty: 1, length: pk.w + 2 * sideSA + 20, note: 'Ends caught in pocket side seams' });
         out.hardware.push({ item: `${z.size} zipper pull`, qty: 1, note: label });
-        out.seams.push({ name: `${label} zipper`, length: pk.w, count: 2, bound: false });
+        out.seams.push({ name: `${label} zipper`, length: pk.w, count: 2, bound: false, a: edge(`pk${n}u`, 'bottom'), b: edge(`pk${n}l`, 'top') });
       } else {
         const topAllow = p.seamFinish === 'bound' ? 0 : (p.hemDepth + p.hemTurn);
         out.pieces.push(piece({
@@ -152,7 +204,7 @@ BD.parts = (function () {
           note: p.seamFinish === 'bound' ? 'Bind top edge before attaching.' : 'Hem top edge before attaching.',
           marks: topAllow ? [{ type: 'line', x1: 0, y1: 0, x2: pk.w, y2: 0, style: 'fold', label: 'hem fold' }] : []
         }));
-        if (p.seamFinish === 'bound') out.seams.push({ name: `${label} top edge (binding)`, length: pk.w, count: 1, bound: true });
+        if (p.seamFinish === 'bound') out.seams.push({ name: `${label} top edge (binding)`, length: pk.w, count: 1, bound: true, a: edge(`pk${n}`, 'top'), b: null });
       }
     });
     return out;
@@ -174,5 +226,5 @@ BD.parts = (function () {
     return hw;
   }
 
-  return { ZIPPERS, zipper, zipperRun, piece, boxedPanel, handleMarks, pockets, webbingExtras };
+  return { ZIPPERS, zipper, zipperRun, piece, boxedPanel, boxedSeams, edge, rev, edgePath, edgeLength, handleMarks, pockets, webbingExtras };
 })();

@@ -8,7 +8,9 @@ BD.designs.tote = function (p, lining) {
   const { W, H, D, sa } = p;
   const out = { pieces: [], seams: [], hardware: [], specs: [], warnings: [], hosts: {} };
   const add = (pc) => out.pieces.push(pc);
-  const seam = (name, length, count, bound) => out.seams.push({ name, length, count, bound });
+  // a, b: the two sides the seam joins (see BD.parts.edgePath); b is null for binding.
+  const seam = (name, length, count, bound, a, b) => out.seams.push({ name, length, count, bound, a, b });
+  const E = P.edge;
 
   const lined = p.seamFinish === 'lined';
   const hem = !lined && p.topFinish === 'hem';
@@ -27,7 +29,7 @@ BD.designs.tote = function (p, lining) {
   out.specs.push(['Finished size', `${f(W)} W × ${f(D)} D × ${f(H)} H`]);
   out.specs.push(['Top edge', lined ? `Lined — shell and lining joined at top (${f(sa)} allowance)` : hem ? `Hem: turn ${f(p.hemTurn)}, fold ${f(p.hemDepth)}` : 'Bound']);
 
-  let topCirc;
+  let topCirc, topEdges;
   const handleCount = Math.max(0, p.handleCount | 0);
 
   if (p.construction === 'boxedCorners') {
@@ -50,14 +52,17 @@ BD.designs.tote = function (p, lining) {
     topCirc = 2 * wt;
     out.specs.push(['Boxed-corner cut-out', `${f(c)} square (from raw edges)`]);
     out.specs.push(['Top opening (flat)', f(wt)]);
-    seam('Side seams', hp - c, 2, true);
-    if (!fold) seam('Base seam', wt - 2 * c, 1, true);
-    seam('Boxed corners', D, 2, true);
+    const bx = P.boxedSeams('panel', fold);
+    topEdges = bx.top;
+    seam('Side seams', hp - c, 2, true, ...bx.side);
+    if (!fold) seam('Base seam', wt - 2 * c, 1, true, ...bx.base);
+    seam('Boxed corners', D, 2, true, ...bx.corner);
   } else if (p.construction === 'wrapGusset') {
     const r = Math.max(0, Math.min(p.cornerRadius, W / 2 - 0.5, H - 1));
     const b = G.builder(0, 0).line(W, 0, topAllow).line(W, H - r, sa);
     b.arc(W - r, H - r, r, 0, 90, sa).line(r, H, sa).arc(r, H - r, r, 90, 180, sa);
     const face = b.close(sa);
+    G.nameEdges(face, { top: [0, 1], gusset: [1, face.pts.length] });
     const Lg = 2 * (H - r) + (W - 2 * r) + Math.PI * r;
     const k = Math.SQRT1_2 * r;
     const marks = hemLines(0, W, 0, 1);
@@ -73,7 +78,8 @@ BD.designs.tote = function (p, lining) {
     out.hosts.back = out.hosts.front;
     topCirc = 2 * (W + D);
     out.specs.push(['Gusset length (finished)', f(Lg)]);
-    seam('Face to gusset', Lg, 2, true);
+    topEdges = [E('face', 'top'), E('gusset', 'right'), E('face', 'top'), E('gusset', 'left')];
+    seam('Face to gusset', Lg, 2, true, E('face', 'gusset'), E('gusset', 'top'));
   } else {
     // End panels: one body wrap (front + base + back) plus two end panels.
     const L = 2 * H + D;
@@ -88,16 +94,19 @@ BD.designs.tote = function (p, lining) {
     }
     add(P.piece({ id: 'body', name: 'Body wrap (front + base + back)', shape: G.rect(W, L, topAllow, sa, topAllow, sa), marks, isRect: true,
       notches: [{ x: 0, y: H }, { x: 0, y: H + D }, { x: W, y: H }, { x: W, y: H + D }] }));
-    add(P.piece({ id: 'end', name: 'End panel', qty: 2, shape: G.rect(D, H, topAllow, sa, sa, sa), isRect: true,
+    // setIn: the end panel's sides and base, from its top right corner round to its top left.
+    add(P.piece({ id: 'end', name: 'End panel', qty: 2, shape: G.nameEdges(G.rect(D, H, topAllow, sa, sa, sa), { setIn: [1, 4] }), isRect: true,
       marks: hemLines(0, D, 0, 1), notches: [{ x: D / 2, y: H }] }));
     out.hosts.front = { pieceId: 'body', cx: W / 2, top: 0, dir: 1 };
     out.hosts.back = { pieceId: 'body', cx: W / 2, top: L, dir: -1 };
     topCirc = 2 * (W + D);
-    seam('End panel set-in', 2 * H + D, 2, true);
+    topEdges = [E('body', 'top'), E('end', 'top'), E('body', 'bottom'), E('end', 'top')];
+    // Against the body's side edge: front, base, back.
+    seam('End panel set-in', 2 * H + D, 2, true, E('end', 'setIn'), E('body', 'right'));
   }
 
   out.specs.push(['Top circumference', f(topCirc)]);
-  if (!lined && p.topFinish === 'bound') seam('Top edge (binding)', topCirc, 1, true);
+  if (!lined && p.topFinish === 'bound') seam('Top edge (binding)', topCirc, 1, true, topEdges, null);
   if (lined && !lining) out.specs.push(['Turning gap', `Leave ~${f(150)} open in a lining seam`]);
 
   if (!lining) {

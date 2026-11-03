@@ -10,7 +10,9 @@ BD.designs.pouch = function (p, lining) {
   const z = P.zipper(p);
   const out = { pieces: [], seams: [], hardware: [], specs: [], warnings: [], hosts: {} };
   const add = (pc) => out.pieces.push(pc);
-  const seam = (name, length, count, bound) => out.seams.push({ name, length, count, bound });
+  // a, b: the two sides the seam joins (see BD.parts.edgePath).
+  const seam = (name, length, count, bound, a, b) => out.seams.push({ name, length, count, bound, a, b });
+  const E = P.edge, Rv = P.rev, zip = { len: z.exposed, label: 'zipper' };
 
   out.specs.push(['Finished size', `${f(W)} L × ${f(D)} D × ${f(H)} H`]);
   out.specs.push(['Zipper', `${z.size} coil, tape ${f(z.tape)}, seam allowance at zipper ${f(z.zipSA)}`]);
@@ -41,8 +43,10 @@ BD.designs.pouch = function (p, lining) {
       }));
       out.hosts.front = { pieceId: 'body', cx: W / 2, top: 0, dir: 1 };
       out.hosts.back = { pieceId: 'body', cx: W / 2, top: L, dir: -1 };
-      seam('Zipper panel to body', W, 2, true);
-      seam('End panel set-in', 2 * D + 2 * H, 2, true);
+      seam('Zipper panel to body', W, 2, true, E('zstrip', 'bottom'), Rv('body', 'top'));
+      // The whole end panel, from its zipper edge round: zipper panel end, then down the body's side.
+      seam('End panel set-in', 2 * D + 2 * H, 2, true, E('end'),
+        [E('zstrip', 'right'), zip, E('zstrip', 'left'), E('body', 'right')]);
     } else {
       // Front/back faces with a gusset that wraps sides + base; zipper panel on top.
       const r = Math.max(0, Math.min(p.cornerRadius, Math.min(W, H) / 2 - 0.5));
@@ -68,8 +72,10 @@ BD.designs.pouch = function (p, lining) {
       }));
       out.hosts.front = { pieceId: 'face', cx: W / 2, top: 0, dir: 1 };
       out.hosts.back = out.hosts.front;
-      seam('Zipper panel ends to gusset', D, 2, true);
-      seam('Face to gusset + zipper panel', Pf, 2, true);
+      seam('Zipper panel ends to gusset', D, 2, true, E('gusset', 'left'), [E('zstrip', 'right'), zip, E('zstrip', 'left')]);
+      // Face all round from one end of the zipper panel: gusset, then the zipper panel strip.
+      seam('Face to gusset + zipper panel', Pf, 2, true, E('face', [zipStripLen / 2, zipStripLen / 2 + Pf]),
+        [E('gusset', 'top'), E('zstrip', 'bottom')]);
       out.specs.push(['Gusset length (finished)', f(Lg)]);
       if (drop > 0) out.specs.push(['Zipper drop down each side', f(drop)]);
     }
@@ -81,7 +87,7 @@ BD.designs.pouch = function (p, lining) {
       note: 'Zipper edge is the top (smaller allowance).'
     }));
     out.specs.push(['Zipper panel', `${f(ws)} strip + ${f(z.exposed)} zipper + ${f(ws)} strip = ${f(D)}`]);
-    seam('Zipper to panel strips (topstitch)', zipStripLen, 2, false);
+    seam('Zipper to panel strips (topstitch)', zipStripLen, 2, false, E('zstrip', 'top'), Rv('zstrip', 'top'));
   } else {
     // Boxed corners: two panels (or one folded) with a zipper along the top.
     const wt = W + D, hp = H + D / 2, c = D / 2;
@@ -96,10 +102,11 @@ BD.designs.pouch = function (p, lining) {
     zipSpan = wt;
     out.specs.push(['Boxed-corner cut-out', `${f(c)} square (from raw edges)`]);
     out.specs.push(['Top opening (flat)', f(wt)]);
-    seam('Zipper to panels (topstitch)', wt, 2, false);
-    seam('Side seams', hp - c, 2, true);
-    if (!fold) seam('Base seam', wt - 2 * c, 1, true);
-    seam('Boxed corners', D, 2, true);
+    const bx = P.boxedSeams('panel', fold);
+    seam('Zipper to panels (topstitch)', wt, 2, false, ...bx.top);
+    seam('Side seams', hp - c, 2, true, ...bx.side);
+    if (!fold) seam('Base seam', wt - 2 * c, 1, true, ...bx.base);
+    seam('Boxed corners', D, 2, true, ...bx.corner);
   }
 
   if (!lining) {

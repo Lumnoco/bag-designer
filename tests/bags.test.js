@@ -57,6 +57,19 @@ module.exports = ({ load, test, assert, snapshot }) => {
     }
   });
 
+  test('bags: edgeLength reads a named edge for sizing one piece to another', () => {
+    const { p, r } = run('tote', { construction: 'wrapGusset' });
+    const P = BD.parts, face = r.pieces.find((x) => x.id === 'face'), gusset = r.pieces.find((x) => x.id === 'gusset');
+    assert.near(P.edgeLength(face, 'gusset'), P.edgeLength(gusset, 'top'), 0.1, 'face edge = gusset edge');
+    assert.near(P.edgeLength(gusset, 'top'), gusset.finW, 1e-6, 'rectangle top');
+    assert.near(P.edgeLength(face, 'top'), p.W, 1e-6, 'face top');
+    assert.near(P.edgeLength(face), BD.geom.perimeter(face.finished), 1e-6, 'whole outline');
+    assert.near(P.edgeLength(face, [0, p.W / 2]), p.W / 2, 1e-6, 'arc-length range');
+    assert.equal(P.edgePath(face, 'nope'), null, 'unknown edge');
+    // Works on a shape before it becomes a piece.
+    assert.near(P.edgeLength(BD.geom.rect(30, 20, 5, 5, 5, 5), 'left'), 20, 1e-9, 'shape edge');
+  });
+
   test('bags: geometry sanity (cut outline encloses finished outline)', () => {
     for (const [style, o] of CASES) {
       const { r } = run(style, o);

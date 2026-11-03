@@ -10,7 +10,9 @@ BD.designs.rolltop = function (p, lining) {
   const { sa, H } = p;
   const out = { pieces: [], seams: [], hardware: [], specs: [], warnings: [], hosts: {} };
   const add = (pc) => out.pieces.push(pc);
-  const seam = (name, length, count, bound) => out.seams.push({ name, length, count, bound });
+  // a, b: the two sides the seam joins (see BD.parts.edgePath).
+  const seam = (name, length, count, bound, a, b) => out.seams.push({ name, length, count, bound, a, b });
+  const E = P.edge, Rv = P.rev;
 
   const roll = p.closure === 'rolltop';
   const R = roll ? p.rollAllowance : 0;
@@ -39,9 +41,10 @@ BD.designs.rolltop = function (p, lining) {
     C = 2 * wt; area = L * D;
     out.specs.push(['Base (approx.)', `${f(L)} × ${f(D)}`]);
     out.specs.push(['Boxed-corner cut-out', `${f(c)} square (from raw edges)`]);
-    seam('Side seams', hp - c, 2, true);
-    if (!fold) seam('Base seam', wt - 2 * c, 1, true);
-    seam('Boxed corners', D, 2, true);
+    const bx = P.boxedSeams('panel', fold);
+    seam('Side seams', hp - c, 2, true, ...bx.side);
+    if (!fold) seam('Base seam', wt - 2 * c, 1, true, ...bx.base);
+    seam('Boxed corners', D, 2, true, ...bx.corner);
     mock = { type: 'box', W: L, D, H: Hb, open: true };
   } else {
     let base, notchS;
@@ -82,8 +85,9 @@ BD.designs.rolltop = function (p, lining) {
     }));
     out.hosts.front = { pieceId: 'body', cx: Wb / 2, top: R, dir: 1 };
     out.hosts.back = out.hosts.front;
-    seam('Body vertical seam', Hb, panels, true);
-    seam('Base to body', C, 1, true);
+    seam('Body vertical seam', Hb, panels, true, E('body', 'right'), Rv('body', 'left'));
+    // Base all round from notch 0 (the body seam), against the body's bottom edge(s) left to right.
+    seam('Base to body', C, 1, true, E('base'), panels === 2 ? [Rv('body', 'bottom'), Rv('body', 'bottom')] : Rv('body', 'bottom'));
   }
 
   out.specs.push(['Body circumference', f(C)]);

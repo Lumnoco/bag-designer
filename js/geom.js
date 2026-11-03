@@ -59,7 +59,16 @@ BD.geom = (function () {
   }
 
   function rect(w, h, saTop, saRight, saBottom, saLeft) {
-    return builder(0, 0).line(w, 0, saTop).line(w, h, saRight).line(0, h, saBottom).close(saLeft);
+    const shape = builder(0, 0).line(w, 0, saTop).line(w, h, saRight).line(0, h, saBottom).close(saLeft);
+    return nameEdges(shape, { top: [0, 1], right: [1, 2], bottom: [2, 3], left: [3, 4] });
+  }
+
+  // Name runs of the stitch line for seam pairing (see BD.parts.edgePath):
+  // { top: [0, 1] } runs from pts[0] to pts[1]; an end index of pts.length
+  // means back round to pts[0]. Adds to any names the shape already has.
+  function nameEdges(shape, idx) {
+    shape.edges = Object.assign({}, shape.edges, idx);
+    return shape;
   }
 
   // Rounded rectangle starting at the top-centre point, running clockwise.
@@ -440,7 +449,7 @@ BD.geom = (function () {
   }
 
   return {
-    builder, rect, roundedRect, ellipse, ellipsePerimeter, signedArea, offset, perimeter, pointAt, nearestEdge, bbox,
+    builder, rect, nameEdges, roundedRect, ellipse, ellipsePerimeter, signedArea, offset, perimeter, pointAt, nearestEdge, bbox,
     bez, bezSample, bezLength, polyLength, alongPolyline, rotatePt, rotate, translate, mirrorX,
     segIntersect, selfIntersects, tagPath, tagLength, applySA, splitShape, clean, subPath, rigid, filletAt, reversed, replaceInTag
   };
