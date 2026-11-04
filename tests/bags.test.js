@@ -195,6 +195,17 @@ module.exports = ({ load, test, assert, snapshot }) => {
     assert.ok(r.checks.every((c) => c.ok), r.checks.filter((c) => !c.ok).map((c) => c.message).join(' | '));
   });
 
+  test('sling: the 3D preview builds it from the shared wrap-gusset form', () => {
+    for (const o of [{}, { frontInset: 0 }, { frontInset: 0, gussetTop: 0, zipDrop: 0 }, { frontInset: 45, cornerRadius: 20, zipDrop: 10 }, { seamFinish: 'lined' }]) {
+      const { r } = run('sling', o), m = BD.model3d.build(r), tag = JSON.stringify(o);
+      assert.ok(m && m.tris.length > 0 && r.mockup.wrap, `${tag}: no model`);
+      const ids = new Set(m.panels.filter((pn) => pn.id != null).map((pn) => pn.id)), have = new Set(r.pieces.map((pc) => pc.id));
+      ['face', 'front', 'gusset'].forEach((id) => assert.ok(ids.has(id), `${tag}: ${id} in 3D`));
+      assert.ok(ids.has('zstripF') || ids.has('zstrip'), `${tag}: zipper panel in 3D`);
+      ids.forEach((id) => assert.ok(have.has(id), `${tag}: panel ${id} is a piece`));
+    }
+  });
+
   test('sling: the pouch still drops its zipper to 0 when tapered (saved designs unchanged)', () => {
     const z = (r) => r.hardware.find((h) => /coil zipper — main/.test(h.item)).length;
     const a = run('pouch', { construction: 'wrapGusset', frontInset: 10 }).r, b = run('pouch', { construction: 'wrapGusset', frontInset: 10, zipDrop: 30 }).r;

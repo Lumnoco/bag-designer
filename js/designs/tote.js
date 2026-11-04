@@ -30,6 +30,7 @@ BD.designs.tote = function (p, lining) {
   out.specs.push(['Top edge', lined ? `Lined — shell and lining joined at top (${f(sa)} allowance)` : hem ? `Hem: turn ${f(p.hemTurn)}, fold ${f(p.hemDepth)}` : 'Bound']);
 
   let topCirc, topEdges;
+  let wrapIn = null, mock3d = {};   // what the 3D preview needs beyond the box: piece ids, or the wrap-gusset form
   const handleCount = Math.max(0, p.handleCount | 0);
 
   if (p.construction === 'boxedCorners') {
@@ -49,6 +50,7 @@ BD.designs.tote = function (p, lining) {
       notches: [{ x: wt / 2, y: hp - c }, ...(fold ? [] : [{ x: wt / 2, y: hp }])] }));
     out.hosts.front = { pieceId: 'panel', cx: wt / 2, top: 0, dir: 1 };
     out.hosts.back = fold ? { pieceId: 'panel', cx: wt / 2, top: 2 * hp, dir: -1 } : out.hosts.front;
+    mock3d = { ids: { front: 'panel', back: 'panel', left: 'panel', right: 'panel', base: 'panel' } };
     topCirc = 2 * wt;
     out.specs.push(['Boxed-corner cut-out', `${f(c)} square (from raw edges)`]);
     out.specs.push(['Top opening (flat)', f(wt)]);
@@ -85,6 +87,7 @@ BD.designs.tote = function (p, lining) {
         marks: [...hemLinesV(0, 0, D, 1), ...hemLinesV(Lg, 0, D, -1)] }));
       out.hosts.front = { pieceId: 'face', cx: W / 2, top: 0, dir: 1 };
       out.hosts.back = out.hosts.front;
+      wrapIn = { back: { run: P.edgePath(face, 'gusset'), close: P.edgePath(face, 'top') }, front: null, widths: [[0, D], [0.5, D]] };
       topCirc = 2 * (W + D);
       out.specs.push(['Gusset length (finished)', f(Lg)]);
       topEdges = [E('face', 'top'), E('gusset', 'right'), E('face', 'top'), E('gusset', 'left')];
@@ -94,13 +97,14 @@ BD.designs.tote = function (p, lining) {
       // at the sides and base; the tops stay level.
       const t = Math.max(0, Math.min(p.frontInset || 0, W / 2 - 15, H - 15));
       const keys = (w, h, rr, d) => [[w, 0], [w, h - rr], [w - rr, h], [w / 2, h], [rr, h], [0, h - rr], [0, 0]].map(([x, y]) => ({ x: x + d, y }));
-      const back = { run: P.edgePath(face, 'gusset'), keys: keys(W, H, r, 0) };
+      const back = { run: P.edgePath(face, 'gusset'), close: P.edgePath(face, 'top'), keys: keys(W, H, r, 0) };
       const Wf = W - 2 * t, Hf = H - t, rf = Math.max(0, Math.min(r - t, Wf / 2 - 0.5, Hf - 1));
       const ff = t > 0 ? faceShape(Wf, Hf, rf) : null;
-      const front = ff && { run: G.translate(P.edgePath(ff, 'gusset'), t, 0), keys: keys(Wf, Hf, rf, t) };
+      const front = ff && { run: G.translate(P.edgePath(ff, 'gusset'), t, 0), close: G.translate(P.edgePath(ff, 'top'), t, 0), keys: keys(Wf, Hf, rf, t) };
       const Lb = G.polyLength(back.run), Lf = ff ? P.edgeLength(ff, 'gusset') : Lb;
       const widths = BD.gusset.stations(p, D, BD.gusset.along(back.run, { x: W, y: H / 2 }) / Lb);
       const g = BD.gusset.join(back, front, widths, { top: sa, right: topAllow, bottom: sa, left: topAllow });
+      wrapIn = { back, front, widths };
       add(P.piece({ id: 'face', name: ff ? 'Back face' : 'Front / back face', qty: ff ? 1 : 2, shape: face, marks: faceMarks(W), isRect: r === 0,
         notches: cornerNotches(W, H, r) }));
       if (ff) add(P.piece({ id: 'front', name: 'Front face', qty: 1, shape: ff, marks: faceMarks(Wf), isRect: rf === 0, notches: cornerNotches(Wf, Hf, rf) }));
@@ -153,6 +157,7 @@ BD.designs.tote = function (p, lining) {
       marks: hemLines(0, D, 0, 1), notches: [{ x: D / 2, y: H }] }));
     out.hosts.front = { pieceId: 'body', cx: W / 2, top: 0, dir: 1 };
     out.hosts.back = { pieceId: 'body', cx: W / 2, top: L, dir: -1 };
+    mock3d = { ids: { front: 'body', back: 'body', base: 'body', left: 'end', right: 'end' } };
     topCirc = 2 * (W + D);
     topEdges = [E('body', 'top'), E('end', 'top'), E('body', 'bottom'), E('end', 'top')];
     // Against the body's side edge: front, base, back.
@@ -174,6 +179,11 @@ BD.designs.tote = function (p, lining) {
     out.hardware.push(...P.webbingExtras(p));
   }
 
-  out.mockup = { type: 'box', W, D, H, open: true, handles: handleCount > 0, handleSpacing: p.handleSpacing, handleLength: p.handleLength };
+  if (wrapIn) {
+    mock3d = { wrap: BD.gusset.form(wrapIn.back, wrapIn.front, wrapIn.widths, {
+      ids: { back: 'face', front: wrapIn.front ? 'front' : 'face', gusset: 'gusset' }, top: 'open'
+    }) };
+  }
+  out.mockup = Object.assign({ type: 'box', W, D, H, open: true, handles: handleCount > 0, handleCount, handleWidth: p.webWidth, handleSpacing: p.handleSpacing, handleLength: p.handleLength }, mock3d);
   return out;
 };

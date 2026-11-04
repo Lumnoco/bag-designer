@@ -44,6 +44,15 @@ seeing which pieces change, so it always matches the engine; it takes a moment o
 refreshes after edits. Clicking the background, pressing Escape or × closes the panel. On narrow
 windows it opens under the canvas.
 
+**3D preview** (bags): the card at the canvas's corner shows the bag as a solid, built from the same
+geometry as the pieces: a shaped or tapered wrap gusset has its real curved band, a smaller front
+sits over the back face, and the zipper and handles show. Each panel takes its piece's fabric colour
+(shell, contrast, mesh, padding; a lined bag shows its lining inside), with a key of the fabrics
+used. Drag to turn it, or use the arrow keys (+ and − zoom, Home resets); **Reset view** returns to
+the start, **Enlarge** fills the canvas, and the *Preview* button above hides it. Click a panel to
+select its piece and open the piece inspector (the rest dims); selecting a piece on the canvas
+lights it in 3D too. Tops show their flat sketch instead.
+
 Browser storage keys all start with `bagDesigner.`: `designs` (the list) and `design.<id>`,
 `profiles` (people), `fabrics`, `fits`, `settings` and `projector`. Before multi-design storage the
 app kept one autosave in `bagDesigner.v1`; the first start moves it into the list (plus the other
@@ -190,11 +199,13 @@ and specs. `js/parts.js` has shared zipper, pocket and webbing logic, and
 fraction `t` of the length (`[[t, w], …]`, t from 0 at an end to 0.5 at the centre); `match`
 pairs points on the front and back face runs; `unroll(a, b)` lays the ruled surface between two
 matched 3D polylines flat; `join(back, front, stations, sa)` returns the gusset (`top` edge to the
-front face, `bottom` to the back, `left`/`right` ends) and `notches(frontS, backS)` by arc length;
-`zipPanel(back, front, h, zip, sa)` cuts a tapered zipper panel into front strip, zipper and back
-strip. `js/designs/sling.js` builds on `BD.designs.pouch(p, lining, { taperDrop: true })` (the
-pouch itself keeps no zipper drop when tapered), so a sling has the same face, front, gusset and
-zipper strip pieces; the pouch result's `wrap` has the faces' sizes and the zipper ends.
+front face, `bottom` to the back, `left`/`right` ends) and `notches(frontS, backS)` by arc length.
+`pairs(back, front)` gives the matched points and `form(back, front, stations, opts)` the 3D form of
+the bag for the preview (below). `zipPanel(back, front, h, zip, sa)` cuts a tapered zipper panel
+into front strip, zipper and back strip. `js/designs/sling.js` builds on
+`BD.designs.pouch(p, lining, { taperDrop: true })` (the pouch itself keeps no zipper drop when
+tapered), so a sling has the same face, front, gusset and zipper strip pieces and the same 3D form;
+the pouch result's `faces` has the faces' sizes and the zipper ends.
 A bag seam is `{ name, length, count, bound, a, b }`: `a` and `b` are the sides it joins, each
 `P.edge(pieceId, edge)` (or `P.rev(…)` to run against the outline), a list of those sewn end to end,
 or `{ len, label }` for a span that isn't a piece (the zipper between two strips); `b` is null for
@@ -217,13 +228,38 @@ projector alike, and they open out and mirror with the piece. Types: `line` (`st
   With the setting on, `BD.output.guides(result, state)` turns each such item with a `length`
   into a strip for the PDF page plan.
 
+**3D preview.** `BD.model3d.build(result)` makes a welded triangle mesh (mm, X across, Y up, Z toward
+the front) in *panels*: each panel is one piece's id plus its fabric role (`piece.material`) and,
+for a lined bag, the lining piece on its inside; hardware (zipper, webbing) is a panel with no id.
+It reads `result.mockup`, which a style fills in one of two ways:
+- the **wrap-gusset form**: `mockup.wrap = BD.gusset.form(back, front, stations, { ids, top, zip })`,
+  where `back` and `front` are `{ run, close, keys }` as for `join` (`close` is the rest of that face's
+  outline, round from the run's end to its start; `front` is null when the faces are the same),
+  `ids` names the piece for `back`, `front`, `gusset` and the two zipper strips (`topFront`,
+  `topBack`), and `top` is `'zip'` (a zipper panel closes the top) or `'open'`. The back face is
+  drawn at height 0, the front face at the gusset width `w(t)`, and each pair of matched points
+  is a ruling of the gusset surface between them, so a shaped or tapered gusset needs nothing more.
+  Pouch and tote use it for every wrap-gusset design, plain or shaped, and any style that calls
+  `join` can pass the same arguments to `form`;
+- or **dimensions**: `type: 'box'` (`W, D, H`, optional corner radius `r`, `open`, or `zip` + `zipW`
+  for a zippered top), `'cyl'` (`rx, ry, H`) or `'boxedTop'` (`W, D, H`), with `ids` naming the
+  piece for `front`, `back`, `left`, `right`, `base`, `top` (or one `side`), plus optional `roll`
+  (a roll zone, drawn as a dashed line) and `handleCount, handleSpacing, handleLength, handleWidth`.
+
+A style with neither keeps the old flat isometric mockup (`render.mockupView`). `BD.view3d` sorts
+triangles far to near (painter's algorithm), culls back faces on closed bags, shades each triangle
+from a light fixed to the camera and colours it with the same CSS variables as the pattern, so
+light and dark both work; it draws only the edges worth seeing (open edges, joins between panels,
+creases, the roll line).
+
 Apparel lives in `js/apparel/`
 (measurements, fit, fabrics, block, sleeve, style lines, `designs/top.js`, calibration).
 `js/engine.js` runs the category, the seam checks and yardage. `js/render.js` renders SVG,
 `js/output.js` prepares printed pieces (unfold / both halves), and `js/pdfwriter.js` +
 `js/pdfexport.js` build the PDFs with no dependencies. `js/inspect.js` gives the piece
-inspector its facts and probes which settings shape each piece. `js/handles.js` (piece selection
-and curve handles) and `js/projector.js` are browser-only. `js/store.js` keeps designs and the Library in browser
+inspector its facts and probes which settings shape each piece. `js/model3d.js` (`BD.model3d`)
+turns a bag's `result.mockup` into the 3D preview's mesh and `js/view3d.js` (`BD.view3d`) draws it.
+`js/handles.js` (piece selection and curve handles) and `js/projector.js` are browser-only. `js/store.js` keeps designs and the Library in browser
 storage and migrates old data; `js/home.js` draws Home and the Library pages, and `js/app.js` routes
 between them and the design workspace.
 

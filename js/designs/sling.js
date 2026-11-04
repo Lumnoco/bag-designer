@@ -13,7 +13,7 @@ BD.designs.sling = function (p, lining) {
   const G = BD.geom, P = BD.parts, E = P.edge, Rv = P.rev;
   const f = (mm) => BD.units.fmt(mm, BD.state.units);
   const out = BD.designs.pouch(Object.assign({}, p, { construction: 'wrapGusset', strap: false }), lining, { taperDrop: true });
-  const k = out.wrap, sa = p.sa, web = p.webWidth;
+  const k = out.faces, sa = p.sa, web = p.webWidth;
   const get = (id) => out.pieces.find((pc) => pc.id === id);
   const seam = (name, length, count, bound, a, b) => out.seams.push({ name, length, count, bound, a, b });
 
@@ -29,6 +29,7 @@ BD.designs.sling = function (p, lining) {
       Object.assign({}, s, { name: 'Front face to gusset + zipper panel', count: 1, a: E('front', s.a.edge) }),
       Object.assign({}, s, { name: 'Back face to gusset + zipper panel', count: 1, b: [Rv('gusset', 'bottom'), s.b[1]] }));
     out.hosts.front = Object.assign({}, out.hosts.front, { pieceId: 'front' });
+    if (out.mockup.wrap) out.mockup.wrap.ids = Object.assign({}, out.mockup.wrap.ids, { front: 'front' });
   }
   face.name = 'Back face';
   // Volume: the faces' mean area times the gusset's mean width (its area over its length).

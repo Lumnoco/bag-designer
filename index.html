@@ -72,7 +72,7 @@
         <div class="toolbar">
           <span class="legend"><i class="lg cut"></i>cut line <i class="lg seam"></i>seam line <i class="lg fold"></i>fold <i class="lg place"></i>placement <i class="lg notch"></i>notch</span>
           <span class="zoom">
-            <button type="button" class="btn ghost sm" id="btnPreview" aria-pressed="true" title="Show or hide the rough 3D mockup">Preview</button>
+            <button type="button" class="btn ghost sm" id="btnPreview" aria-pressed="true" title="Show or hide the 3D preview">Preview</button>
             <button type="button" class="btn ghost sm" data-zoom="-" aria-label="Zoom out">−</button>
             <button type="button" class="btn ghost sm" data-zoom="fit">Fit</button>
             <button type="button" class="btn ghost sm" data-zoom="+" aria-label="Zoom in">+</button>
@@ -82,7 +82,7 @@
         <div class="stage">
           <div class="canvas-wrap">
             <div class="canvas" id="pattern"></div>
-            <div class="preview" id="mockup" aria-label="Rough 3D mockup"></div>
+            <div class="preview" id="mockup" aria-label="3D preview"></div>
             <p class="canvas-tip" aria-hidden="true">Click a piece for its details</p>
           </div>
           <!-- Piece inspector: the clicked piece and the settings that shape it. -->
@@ -159,6 +159,8 @@
   <script src="js/bags/finalize.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/render.js"></script>
+  <script src="js/model3d.js"></script>
+  <script src="js/view3d.js"></script>
   <script src="js/flats.js"></script>
   <script src="js/output.js"></script>
   <script src="js/inspect.js"></script>

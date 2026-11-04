@@ -22,6 +22,7 @@ BD.designs.pouch = function (p, lining, opts) {
 
   let zipSpan = W;
   let zipStripLen = W;
+  let wrapIn = null, mock3d = {};   // what the 3D preview needs beyond the box: piece ids, or the wrap-gusset form
 
   if (p.construction === 'endPanels' || p.construction === 'wrapGusset') {
     // Shaped or tapered gusset (BD.gusset): the zipper panel takes the gusset end's width.
@@ -48,6 +49,7 @@ BD.designs.pouch = function (p, lining, opts) {
       }));
       out.hosts.front = { pieceId: 'body', cx: W / 2, top: 0, dir: 1 };
       out.hosts.back = { pieceId: 'body', cx: W / 2, top: L, dir: -1 };
+      mock3d = { ids: { front: 'body', back: 'body', base: 'body', left: 'end', right: 'end', top: 'zstrip' } };
       seam('Zipper panel to body', W, 2, true, E('zstrip', 'bottom'), Rv('body', 'top'));
       // The whole end panel, from its zipper edge round: zipper panel end, then down the body's side.
       seam('End panel set-in', 2 * D + 2 * H, 2, true, E('end'),
@@ -86,17 +88,18 @@ BD.designs.pouch = function (p, lining, opts) {
         }));
         out.hosts.front = { pieceId: 'face', cx: W / 2, top: 0, dir: 1 };
         out.hosts.back = out.hosts.front;
+        wrapIn = { back: { run: P.edgePath(face, [zipStripLen / 2, Pf - zipStripLen / 2]), close: P.edgePath(face, [Pf - zipStripLen / 2, zipStripLen / 2]) }, front: null, widths: [[0, D], [0.5, D]] };
         seam('Zipper panel ends to gusset', D, 2, true, E('gusset', 'left'), [E('zstrip', 'right'), zip, E('zstrip', 'left')]);
         // Face all round from one end of the zipper panel: gusset, then the zipper panel strip.
         seam('Face to gusset + zipper panel', Pf, 2, true, E('face', [zipStripLen / 2, zipStripLen / 2 + Pf]),
           [E('gusset', 'top'), E('zstrip', 'bottom')]);
         out.specs.push(['Gusset length (finished)', f(Lg)]);
-        out.wrap = { W, H, r, t: 0, Wf: W, Hf: H, rf: r, Pf, Pa: Pf, sb: zipStripLen / 2, sf: zipStripLen / 2 };
+        out.faces = { W, H, r, t: 0, Wf: W, Hf: H, rf: r, Pf, Pa: Pf, sb: zipStripLen / 2, sf: zipStripLen / 2 };
       } else {
         // Corners and base centre on a face's gusset run, from the zipper panel round.
         const keys = (w, h, rr, d) => [[w - rr, 0], [w, rr], [w, h - rr], [w - rr, h], [w / 2, h], [rr, h], [0, h - rr], [0, rr], [rr, 0]]
           .map(([x, y]) => ({ x: x + d, y: y + d }));
-        const back = { run: P.edgePath(face, [zipStripLen / 2, Pf - zipStripLen / 2]), keys: keys(W, H, r, 0) };
+        const back = { run: P.edgePath(face, [zipStripLen / 2, Pf - zipStripLen / 2]), close: P.edgePath(face, [Pf - zipStripLen / 2, zipStripLen / 2]), keys: keys(W, H, r, 0) };
         let front = null, ff = null, a = zipStripLen, Pa = Pf, sa1 = sBR, Wf = W, rf = r, seg = 0;
         if (t > 0) {
           Wf = W - 2 * t; rf = Math.max(0, r - t);
@@ -110,7 +113,7 @@ BD.designs.pouch = function (p, lining, opts) {
             const span = Kb[seg + 1] - Kb[seg];
             a = 2 * (Kf[seg] + (span > 1e-9 ? (sb - Kb[seg]) / span : 0) * (Kf[seg + 1] - Kf[seg]));
           }
-          front = { run: G.translate(P.edgePath(ff, [a / 2, Pa - a / 2]), t, t), keys: keys(Wf, H - 2 * t, rf, t) };
+          front = { run: G.translate(P.edgePath(ff, [a / 2, Pa - a / 2]), t, t), close: G.translate(P.edgePath(ff, [Pa - a / 2, a / 2]), t, t), keys: keys(Wf, H - 2 * t, rf, t) };
           add(P.piece({ id: 'front', name: 'Front face', qty: 1, shape: ff,
             notches: [0, a / 2, Pa - a / 2, sa1, Pa / 2, Pa - sa1].map((s) => ({ s })), isRect: rf === 0 }));
         }
@@ -118,6 +121,7 @@ BD.designs.pouch = function (p, lining, opts) {
         if (front && drop > 0) [back, front].forEach((x) => { x.keys = [x.run[0], ...x.keys.slice(seg + 1, 8 - seg), x.run[x.run.length - 1]]; });
         const tSide = BD.gusset.along(back.run, { x: W, y: H / 2 }) / Lg;
         const widths = BD.gusset.stations(p, D, tSide, z.exposed + 6);
+        wrapIn = { back, front, widths };
         const g = BD.gusset.join(back, front, widths, sa4);
         add(P.piece({ id: 'gusset', name: 'Side + base gusset', grain: 'horizontal', shape: g.shape,
           notches: g.notches([sa1, Pa / 2, Pa - sa1].map((s) => s - a / 2), gx) }));
@@ -155,11 +159,17 @@ BD.designs.pouch = function (p, lining, opts) {
         out.specs.push(['Gusset length (finished)', front ? `${f(Pa - a)} front edge, ${f(Lg)} back edge` : f(Lg)]);
         out.specs.push(['Gusset width', `${f(widths[0][1])} at the zipper, ${f(widths[1][1])} at the sides, ${f(widths[2][1])} at the base`]);
         if (t > 0) out.specs.push(['Front face', `${f(t)} smaller each side than the back`]);
-        out.wrap = { W, H, r, t, Wf, Hf: H - 2 * t, rf, Pf, Pa, sb: zipStripLen / 2, sf: a / 2 };
+        out.faces = { W, H, r, t, Wf, Hf: H - 2 * t, rf, Pf, Pa, sb: zipStripLen / 2, sf: a / 2 };
       }
       if (drop > 0) out.specs.push(['Zipper drop down each side', f(drop)]);
     }
 
+    if (wrapIn) {
+      mock3d = { wrap: BD.gusset.form(wrapIn.back, wrapIn.front, wrapIn.widths, {
+        ids: { back: 'face', front: wrapIn.front ? 'front' : 'face', gusset: 'gusset', topFront: trap || zp ? 'zstripF' : 'zstrip', topBack: trap || zp ? 'zstripB' : 'zstrip' },
+        top: 'zip', zip: z.exposed
+      }) };
+    }
     if (zp) {
       // Bent strips: the front strip's top sews to the front face and the back
       // strip's bottom to the back face; the zipper runs between them.
@@ -206,6 +216,7 @@ BD.designs.pouch = function (p, lining, opts) {
     add(P.piece({ id: 'panel', name: fold ? 'Body (folded at base)' : 'Front / back panel', qty: fold ? 1 : 2, shape, notches, marks }));
     out.hosts.front = { pieceId: 'panel', cx: wt / 2, top: 0, dir: 1 };
     out.hosts.back = fold ? { pieceId: 'panel', cx: wt / 2, top: 2 * hp, dir: -1 } : out.hosts.front;
+    mock3d = { ids: { front: 'panel', back: 'panel', left: 'panel', right: 'panel', base: 'panel', top: 'panel' } };
     zipSpan = wt;
     out.specs.push(['Boxed-corner cut-out', `${f(c)} square (from raw edges)`]);
     out.specs.push(['Top opening (flat)', f(wt)]);
@@ -223,6 +234,6 @@ BD.designs.pouch = function (p, lining, opts) {
     out.hardware.push(...P.webbingExtras(p));
   }
 
-  out.mockup = { type: p.construction === 'boxedCorners' ? 'boxedTop' : 'box', W, D, H, zip: true };
+  out.mockup = Object.assign({ type: p.construction === 'boxedCorners' ? 'boxedTop' : 'box', W, D, H, zip: true, zipW: z.exposed }, mock3d);
   return out;
 };
