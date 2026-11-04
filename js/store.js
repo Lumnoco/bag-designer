@@ -6,7 +6,9 @@
 // Keys stay under bagDesigner.*: v1 (the single autosave before step 2; read
 // once to migrate, then kept holding the open design in the old shape),
 // fabrics, fits and profiles (people) in their old shapes, plus designs (the
-// index), design.<id> and settings.
+// index), design.<id> and settings. A design may carry `placements`, its
+// manual fabric layouts ({ <fabric>: { at: { <copy key>: {x, y, deg, w, h} },
+// directional } }); designs without it use the automatic layout.
 window.BD = window.BD || {};
 
 BD.store = (function () {
@@ -95,6 +97,8 @@ BD.store = (function () {
     a.mainFabric = m(a.mainFabric);
     Object.values(a.panels || {}).forEach((st) => (st || []).forEach((l) => { l.fabric = m(l.fabric); }));
     (a.blocks || []).forEach((b) => { b.fabric = m(b.fabric); });
+    // Manual fabric layouts (KEV-387) are keyed by the fabric they lay out.
+    if (s.placements && typeof s.placements === 'object') s.placements = Object.fromEntries(Object.entries(s.placements).map(([k, v]) => [m(k), v]));
   }
 
   // Before step 2 a bag held fabric widths, not fabrics: find or add a fabric that wide.
