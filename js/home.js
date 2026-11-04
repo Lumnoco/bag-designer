@@ -16,13 +16,14 @@ BD.home = (function () {
     pouch: '<rect x="3" y="8" width="18" height="11" rx="3"/><path d="M4.5 10.5h15M15.5 10.5v3"/>',
     tote: '<path d="M4.5 9h15l-1.6 11H6.1z"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2"/>',
     rolltop: '<rect x="6.5" y="9" width="11" height="11.5" rx="1.5"/><path d="M6 4.5h12v4.5H6z"/><path d="M12 9v4"/>',
+    sling: '<path d="M4 12.5a3.5 3.5 0 0 1 3.5-3.5h9a3.5 3.5 0 0 1 3.5 3.5V16a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"/><path d="M5 11 9 3.5h6l4 7.5"/><path d="M7 11.5h10"/>',
     jersey: '<path d="M9 3.5 3.5 6.5l2 4.5 2.2-1.1V20.5h8.6V9.9l2.2 1.1 2-4.5L15 3.5a3 3 0 0 1-6 0z"/>',
     vest: '<path d="M9 3.5c0 2.2 1.3 3.5 3 3.5s3-1.3 3-3.5l3 1.5-1 5.5v10H7v-10L6 5z"/><path d="M12 7v13.5"/>',
     thermal: '<path d="M9 3.5 4 5.5 2.5 18h3l1.5-8v10.5h10V10l1.5 8h3L20 5.5l-5-2a3 3 0 0 1-6 0z"/><path d="M12 6.5v14"/>'
   };
   const icon = (t) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[t] || ICONS.pouch}</svg>`;
-  const TYPES = { pouch: 'Box pouch', tote: 'Tote', rolltop: 'Roll-top', jersey: 'Jersey', vest: 'Vest', thermal: 'Thermal jacket' };
-  const SHELVES = [['bags', 'Bags', ['pouch', 'tote', 'rolltop']], ['apparel', 'Cycling tops', ['jersey', 'vest', 'thermal']]];
+  const TYPES = { pouch: 'Box pouch', tote: 'Tote', rolltop: 'Roll-top', sling: 'Sling', jersey: 'Jersey', vest: 'Vest', thermal: 'Thermal jacket' };
+  const SHELVES = [['bags', 'Bags', ['pouch', 'tote', 'rolltop', 'sling']], ['apparel', 'Cycling tops', ['jersey', 'vest', 'thermal']]];
 
   // ---- Home ----
   // "Bag · Box pouch · 10" × 5" × 4"" or "Cycling top · Vest · Race fit · Alex".
