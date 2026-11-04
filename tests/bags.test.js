@@ -14,7 +14,10 @@ const CASES = [
   ['rolltop', { baseShape: 'round' }],
   ['rolltop', { baseShape: 'oval', bodyPanels: 2 }],
   ['rolltop', { baseShape: 'rect' }],
-  ['rolltop', { baseShape: 'boxedCorners', closure: 'drawcord' }]
+  ['rolltop', { baseShape: 'boxedCorners', closure: 'drawcord' }],
+  ['sling', {}],
+  ['sling', { seamFinish: 'lined', backPadding: 'spacer' }],
+  ['sling', { frontInset: 0, gussetTop: 0, zipDrop: 0, backPocket: false, gearLoops: 0, strapPadLength: 0, seamFinish: 'raw' }]
 ];
 
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -86,6 +89,13 @@ module.exports = ({ load, test, assert, snapshot }) => {
   MATRIX.push(['pouch', Object.assign({ construction: 'wrapGusset', zipEnds: 'tabs', zipDrop: 25, gussetSide: 70 }, EXTRAS)],
     ['tote', Object.assign({ construction: 'wrapGusset', frontInset: 15, gussetBase: 160 }, EXTRAS)]);
 
+  // Sling (KEV-384): tapered or not, zipper down the sides or across the top
+  // only, ending inside the corner or past it, the front corner sharp.
+  const SLINGS = [{}, { frontInset: 0 }, { frontInset: 0, gussetTop: 0, zipDrop: 0 }, { frontInset: 50, gussetSide: 110, gussetBase: 150 },
+    { zipDrop: 20 }, { zipDrop: 10, frontInset: 45, cornerRadius: 20 }, { zipEnds: 'tabs', backPadding: 'spacer', anchorAngle: 45, anchorDrop: 40 },
+    { cornerRadius: 0, zipDrop: 150, gearLoops: 3, backPocketTop: 120, backPadding: 'none' }, EXTRAS];
+  for (const seamFinish of ['bound', 'raw', 'lined']) for (const o of SLINGS) MATRIX.push(['sling', Object.assign({ seamFinish }, o)]);
+
   test(`bags: every seam is paired and its checks pass (${MATRIX.length} cases)`, () => {
     for (const [style, o] of MATRIX) {
       const { p, r } = run(style, o);
@@ -151,6 +161,45 @@ module.exports = ({ load, test, assert, snapshot }) => {
     const side = box.seams.find((s) => s.name === 'Side seams');
     side.b = BD.parts.edge('panel', 'top');
     assert.ok(!BD.bags.checks.run([side], box.pieces)[0].ok, 'side seam against the top edge fails');
+  });
+
+  test('sling: tapered body, zipper down the sides, strap tabs, back pocket and padding', () => {
+    const { p, r } = run('sling', { drillMarks: true });
+    const pc = (id) => r.pieces.find((x) => x.id === id);
+    const [face, front, gusset] = ['face', 'front', 'gusset'].map(pc);
+    assert.ok(face && front && gusset && pc('zstripF') && pc('zstripB'), 'wrap-gusset body with bent zipper strips');
+    assert.equal(face.qty + front.qty, 2, 'back and front faces cut once each');
+    assert.near(face.finW - front.finW, 2 * p.frontInset, 0.01, 'front smaller by the inset each side');
+    // The zipper runs down the sides: its end sits below the top corner on both faces.
+    const zip = r.hardware.find((h) => /coil zipper — main/.test(h.item));
+    assert.ok(zip.length > p.W + 2 * p.sa, `zipper ${zip.length.toFixed(0)} longer than the top`);
+    assert.ok(r.specs.some(([k, v]) => k === 'Zipper drop down each side' && v === '88.9 mm'), 'drop kept with the taper');
+    // Strap tabs: a notch each end on the back face and the gusset's back edge, a tab mark and drill marks.
+    assert.ok(face.marks.filter((m) => m.type === 'path' && m.style === 'place').length === 2, 'two strap tab marks');
+    const back = r.checks.find((c) => c.name === 'Back face to gusset + zipper panel');
+    assert.ok(back.ok, back.message);
+    const m = BD.bags.checks.measure(r.pieces, r.seams.find((s) => s.name === back.name).a);
+    const n = BD.bags.checks.measure(r.pieces, r.seams.find((s) => s.name === back.name).b);
+    // Gusset + strip notches (corners, base, both strap tabs, top centre) each meet one on the back face.
+    assert.ok(n.notches.length === 6 && n.notches.every((t) => m.notches.some((s) => Math.abs(s - t) < 1)), `notches meet: ${n.notches.map((t) => t.toFixed(0))} / ${m.notches.map((t) => t.toFixed(0))}`);
+    // Hidden back pocket with magnets on it and on the back face; padding layers.
+    const pocket = pc('bpocket');
+    assert.ok(pocket && pocket.marks.filter((m) => m.type === 'drill').length === 2 && face.marks.filter((m) => m.type === 'drill' && m.label === undefined).length >= 2, 'magnet drill marks');
+    assert.equal(pc('backfoam').material, 'padding', 'padding role');
+    assert.ok(r.fabrics.padding, 'padding fabric listed');
+    for (const item of [/sling strap/, /buckle tab/, /Side-release buckle/, /tri-glide/, /magnet/, /gear loops/, /Cord lock/]) {
+      assert.ok(r.hardware.some((h) => item.test(h.item)), `hardware: ${item}`);
+    }
+    const v = Number(r.specs.find(([k]) => k === 'Volume (approx.)')[1].split(' ')[0]);
+    assert.ok(v > 6 && v < 10, `volume ${v} L near the 7 L reference`);
+    assert.ok(r.checks.every((c) => c.ok), r.checks.filter((c) => !c.ok).map((c) => c.message).join(' | '));
+  });
+
+  test('sling: the pouch still drops its zipper to 0 when tapered (saved designs unchanged)', () => {
+    const z = (r) => r.hardware.find((h) => /coil zipper — main/.test(h.item)).length;
+    const a = run('pouch', { construction: 'wrapGusset', frontInset: 10 }).r, b = run('pouch', { construction: 'wrapGusset', frontInset: 10, zipDrop: 30 }).r;
+    assert.near(z(a), z(b), 1e-9, 'zipper length');
+    assert.equal(JSON.stringify(a.pieces.map((x) => x.finished)), JSON.stringify(b.pieces.map((x) => x.finished)), 'pieces');
   });
 
   test('bags: edgeLength reads a named edge for sizing one piece to another', () => {

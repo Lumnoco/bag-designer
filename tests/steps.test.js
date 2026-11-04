@@ -13,7 +13,7 @@ module.exports = ({ load, test, assert }) => {
   const top = (garment) => { const p = clone(S.DEFAULTS); p.category = 'apparel'; p.ap.garment = garment; return p; };
   const CASES = [
     ['pouch', bag('pouch')], ['tote', bag('tote')], ['tote, lined', bag('tote', { seamFinish: 'lined' })],
-    ['rolltop', bag('rolltop')], ['jersey', top('jersey')], ['vest', top('vest')], ['thermal', top('thermal')]
+    ['rolltop', bag('rolltop')], ['sling', bag('sling')], ['sling, plain', bag('sling', { frontInset: 0, backPocket: false, strapPadLength: 0, gearLoops: 0 })], ['jersey', top('jersey')], ['vest', top('vest')], ['thermal', top('thermal')]
   ];
 
   test('bag and top steps follow the spec order', () => {

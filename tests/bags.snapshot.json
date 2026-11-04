@@ -1309,5 +1309,790 @@
     467.99
    ]
   }
+ },
+ {
+  "case": "sling {}",
+  "pieces": [
+   [
+    "Back face",
+    1,
+    "shell",
+    349.25,
+    234.95,
+    330.2,
+    215.9,
+    8,
+    4
+   ],
+   [
+    "Front face",
+    1,
+    "shell",
+    323.85,
+    209.55,
+    304.8,
+    190.5,
+    8,
+    2
+   ],
+   [
+    "Side + base gusset",
+    1,
+    "shell",
+    591.92,
+    171.75,
+    570.82,
+    152.63,
+    10,
+    0
+   ],
+   [
+    "Zipper panel strip — front",
+    1,
+    "shell",
+    432.73,
+    70.03,
+    409.56,
+    49.71,
+    2,
+    0
+   ],
+   [
+    "Zipper panel strip — back",
+    1,
+    "shell",
+    452.82,
+    71,
+    429.39,
+    50.67,
+    2,
+    0
+   ],
+   [
+    "Strap pad",
+    2,
+    "shell",
+    374.65,
+    69.85,
+    355.6,
+    50.8,
+    2,
+    0
+   ],
+   [
+    "Strap pad foam",
+    1,
+    "padding",
+    349.6,
+    44.8,
+    349.6,
+    44.8,
+    0,
+    0
+   ],
+   [
+    "Back padding",
+    1,
+    "padding",
+    324.2,
+    209.9,
+    324.2,
+    209.9,
+    0,
+    0
+   ],
+   [
+    "Back panel backing",
+    1,
+    "shell",
+    349.25,
+    234.95,
+    330.2,
+    215.9,
+    0,
+    0
+   ],
+   [
+    "Hidden back pocket",
+    1,
+    "shell",
+    349.25,
+    174.63,
+    330.2,
+    165.1,
+    7,
+    2
+   ]
+  ],
+  "seams": [
+   [
+    "Zipper panel ends to gusset",
+    2,
+    89.8,
+    true
+   ],
+   [
+    "Front face to gusset + zipper panel",
+    1,
+    946.88,
+    true
+   ],
+   [
+    "Back face to gusset + zipper panel",
+    1,
+    1026.62,
+    true
+   ],
+   [
+    "Zipper to panel strips (topstitch)",
+    2,
+    411.85,
+    false
+   ],
+   [
+    "Strap pad long edges",
+    2,
+    355.6,
+    true
+   ],
+   [
+    "Back pocket to back face (baste)",
+    1,
+    627.61,
+    false
+   ],
+   [
+    "Back pocket opening (binding)",
+    1,
+    330.2,
+    true
+   ]
+  ],
+  "hardware": [
+   [
+    "Binding tape 22.2 mm",
+    1,
+    3540.92
+   ],
+   [
+    "#5 coil zipper — main",
+    1,
+    480.9
+   ],
+   [
+    "#5 zipper pull",
+    1,
+    null
+   ],
+   [
+    "Webbing 25.4 mm — sling strap",
+    1,
+    1429.53
+   ],
+   [
+    "Webbing 25.4 mm — buckle tab",
+    1,
+    69.85
+   ],
+   [
+    "Side-release buckle 25.4 mm",
+    1,
+    null
+   ],
+   [
+    "Strap slider (tri-glide) 25.4 mm",
+    1,
+    null
+   ],
+   [
+    "Sew-in magnet pair",
+    2,
+    null
+   ],
+   [
+    "Webbing 25.4 mm — gear loops",
+    2,
+    69.85
+   ],
+   [
+    "Shock cord 3 mm — cinch",
+    1,
+    528.6
+   ],
+   [
+    "Cord lock",
+    1,
+    null
+   ]
+  ],
+  "specs": [
+   [
+    "Finished size",
+    "330.2 mm L × 139.7 mm D × 215.9 mm H"
+   ],
+   [
+    "Zipper",
+    "#5 coil, tape 30 mm, seam allowance at zipper 9 mm"
+   ],
+   [
+    "Gusset length (finished)",
+    "555 mm front edge, 594.8 mm back edge"
+   ],
+   [
+    "Gusset width",
+    "88.9 mm at the zipper, 139.7 mm at the sides, 139.7 mm at the base"
+   ],
+   [
+    "Front face",
+    "12.7 mm smaller each side than the back"
+   ],
+   [
+    "Zipper drop down each side",
+    "88.9 mm"
+   ],
+   [
+    "Zipper panel",
+    "38.9 mm strip + 12 mm zipper + 38.9 mm strip, 411.9 mm long at the zipper"
+   ],
+   [
+    "Strap anchors",
+    "108 mm below the top at each end, 20° up; caught in the back face–gusset seam"
+   ],
+   [
+    "Strap pad",
+    "355.6 mm × 50.8 mm, slides on the strap"
+   ],
+   [
+    "Strap",
+    "1270 mm max, 25.4 mm webbing; slider and side-release buckle, so it can be worn on either shoulder"
+   ],
+   [
+    "Back panel",
+    "Back face + padding + backing, basted as one"
+   ],
+   [
+    "Hidden back pocket",
+    "Opening 50.8 mm below the top; magnets 100 mm apart"
+   ],
+   [
+    "Gear loops",
+    "2 under the front, 25.4 mm long"
+   ],
+   [
+    "Bound seams",
+    "Sew at 9.5 mm, then bind (tape covers 11.1 mm each side)"
+   ],
+   [
+    "Volume (approx.)",
+    "8.5 L"
+   ]
+  ],
+  "warnings": [],
+  "layouts": {
+   "shell": [
+    489.43,
+    538.37
+   ],
+   "padding": [
+    209.9,
+    230.89
+   ]
+  }
+ },
+ {
+  "case": "sling {\"seamFinish\":\"lined\",\"backPadding\":\"spacer\"}",
+  "pieces": [
+   [
+    "Back face",
+    1,
+    "shell",
+    349.25,
+    234.95,
+    330.2,
+    215.9,
+    8,
+    4
+   ],
+   [
+    "Front face",
+    1,
+    "shell",
+    323.85,
+    209.55,
+    304.8,
+    190.5,
+    8,
+    2
+   ],
+   [
+    "Side + base gusset",
+    1,
+    "shell",
+    591.92,
+    171.75,
+    570.82,
+    152.63,
+    10,
+    0
+   ],
+   [
+    "Zipper panel strip — front",
+    1,
+    "shell",
+    432.73,
+    70.03,
+    409.56,
+    49.71,
+    2,
+    0
+   ],
+   [
+    "Zipper panel strip — back",
+    1,
+    "shell",
+    452.82,
+    71,
+    429.39,
+    50.67,
+    2,
+    0
+   ],
+   [
+    "Strap pad",
+    2,
+    "shell",
+    374.65,
+    69.85,
+    355.6,
+    50.8,
+    2,
+    0
+   ],
+   [
+    "Strap pad foam",
+    1,
+    "padding",
+    349.6,
+    44.8,
+    349.6,
+    44.8,
+    0,
+    0
+   ],
+   [
+    "Back spacer mesh",
+    1,
+    "padding",
+    349.25,
+    234.95,
+    330.2,
+    215.9,
+    0,
+    0
+   ],
+   [
+    "Hidden back pocket",
+    1,
+    "shell",
+    349.25,
+    209.55,
+    330.2,
+    165.1,
+    7,
+    3
+   ],
+   [
+    "Lining — Back face",
+    1,
+    "lining",
+    346.25,
+    231.95,
+    327.2,
+    212.9,
+    6,
+    0
+   ],
+   [
+    "Lining — Front face",
+    1,
+    "lining",
+    320.85,
+    206.55,
+    301.8,
+    187.5,
+    6,
+    0
+   ],
+   [
+    "Lining — Side + base gusset",
+    1,
+    "lining",
+    581.83,
+    168.65,
+    560.72,
+    149.58,
+    6,
+    0
+   ],
+   [
+    "Lining — Zipper panel strip — front",
+    1,
+    "lining",
+    432.63,
+    69.22,
+    409.32,
+    48.86,
+    2,
+    0
+   ],
+   [
+    "Lining — Zipper panel strip — back",
+    1,
+    "lining",
+    452.73,
+    70.23,
+    429.14,
+    49.84,
+    2,
+    0
+   ]
+  ],
+  "seams": [
+   [
+    "Zipper panel ends to gusset",
+    2,
+    89.8,
+    false
+   ],
+   [
+    "Front face to gusset + zipper panel",
+    1,
+    946.88,
+    false
+   ],
+   [
+    "Back face to gusset + zipper panel",
+    1,
+    1026.62,
+    false
+   ],
+   [
+    "Zipper to panel strips (topstitch)",
+    2,
+    411.85,
+    false
+   ],
+   [
+    "Strap pad long edges",
+    2,
+    355.6,
+    false
+   ],
+   [
+    "Back pocket to back face (baste)",
+    1,
+    627.61,
+    false
+   ]
+  ],
+  "hardware": [
+   [
+    "#5 coil zipper — main",
+    1,
+    480.9
+   ],
+   [
+    "#5 zipper pull",
+    1,
+    null
+   ],
+   [
+    "Webbing 25.4 mm — sling strap",
+    1,
+    1429.53
+   ],
+   [
+    "Webbing 25.4 mm — buckle tab",
+    1,
+    69.85
+   ],
+   [
+    "Side-release buckle 25.4 mm",
+    1,
+    null
+   ],
+   [
+    "Strap slider (tri-glide) 25.4 mm",
+    1,
+    null
+   ],
+   [
+    "Sew-in magnet pair",
+    2,
+    null
+   ],
+   [
+    "Webbing 25.4 mm — gear loops",
+    2,
+    69.85
+   ],
+   [
+    "Shock cord 3 mm — cinch",
+    1,
+    528.6
+   ],
+   [
+    "Cord lock",
+    1,
+    null
+   ]
+  ],
+  "specs": [
+   [
+    "Finished size",
+    "330.2 mm L × 139.7 mm D × 215.9 mm H"
+   ],
+   [
+    "Zipper",
+    "#5 coil, tape 30 mm, seam allowance at zipper 9 mm"
+   ],
+   [
+    "Gusset length (finished)",
+    "555 mm front edge, 594.8 mm back edge"
+   ],
+   [
+    "Gusset width",
+    "88.9 mm at the zipper, 139.7 mm at the sides, 139.7 mm at the base"
+   ],
+   [
+    "Front face",
+    "12.7 mm smaller each side than the back"
+   ],
+   [
+    "Zipper drop down each side",
+    "88.9 mm"
+   ],
+   [
+    "Zipper panel",
+    "38.9 mm strip + 12 mm zipper + 38.9 mm strip, 411.9 mm long at the zipper"
+   ],
+   [
+    "Strap anchors",
+    "108 mm below the top at each end, 20° up; caught in the back face–gusset seam"
+   ],
+   [
+    "Strap pad",
+    "355.6 mm × 50.8 mm, slides on the strap"
+   ],
+   [
+    "Strap",
+    "1270 mm max, 25.4 mm webbing; slider and side-release buckle, so it can be worn on either shoulder"
+   ],
+   [
+    "Back panel",
+    "Spacer mesh over the back face"
+   ],
+   [
+    "Hidden back pocket",
+    "Opening 50.8 mm below the top; magnets 100 mm apart"
+   ],
+   [
+    "Gear loops",
+    "2 under the front, 25.4 mm long"
+   ],
+   [
+    "Volume (approx.)",
+    "8.5 L"
+   ]
+  ],
+  "warnings": [],
+  "layouts": {
+   "shell": [
+    489.43,
+    538.37
+   ],
+   "lining": [
+    308.53,
+    339.38
+   ],
+   "padding": [
+    234.95,
+    258.45
+   ]
+  }
+ },
+ {
+  "case": "sling {\"frontInset\":0,\"gussetTop\":0,\"zipDrop\":0,\"backPocket\":false,\"gearLoops\":0,\"strapPadLength\":0,\"seamFinish\":\"raw\"}",
+  "pieces": [
+   [
+    "Back face",
+    1,
+    "shell",
+    349.25,
+    234.95,
+    330.2,
+    215.9,
+    8,
+    2
+   ],
+   [
+    "Front face",
+    1,
+    "shell",
+    349.25,
+    234.95,
+    330.2,
+    215.9,
+    6,
+    0
+   ],
+   [
+    "Side + base gusset",
+    1,
+    "shell",
+    791.67,
+    158.75,
+    772.62,
+    139.7,
+    8,
+    0
+   ],
+   [
+    "Zipper panel strip",
+    2,
+    "shell",
+    273.05,
+    82.38,
+    254,
+    63.85,
+    2,
+    0
+   ],
+   [
+    "Back padding",
+    1,
+    "padding",
+    324.2,
+    209.9,
+    324.2,
+    209.9,
+    0,
+    0
+   ],
+   [
+    "Back panel backing",
+    1,
+    "shell",
+    349.25,
+    234.95,
+    330.2,
+    215.9,
+    0,
+    0
+   ]
+  ],
+  "seams": [
+   [
+    "Zipper panel ends to gusset",
+    2,
+    139.7,
+    false
+   ],
+   [
+    "Front face to gusset + zipper panel",
+    1,
+    1026.62,
+    false
+   ],
+   [
+    "Back face to gusset + zipper panel",
+    1,
+    1026.62,
+    false
+   ],
+   [
+    "Zipper to panel strips (topstitch)",
+    2,
+    254,
+    false
+   ]
+  ],
+  "hardware": [
+   [
+    "#5 coil zipper — main",
+    1,
+    323.05
+   ],
+   [
+    "#5 zipper pull",
+    1,
+    null
+   ],
+   [
+    "Webbing 25.4 mm — sling strap",
+    1,
+    1429.53
+   ],
+   [
+    "Webbing 25.4 mm — buckle tab",
+    1,
+    69.85
+   ],
+   [
+    "Side-release buckle 25.4 mm",
+    1,
+    null
+   ],
+   [
+    "Strap slider (tri-glide) 25.4 mm",
+    1,
+    null
+   ]
+  ],
+  "specs": [
+   [
+    "Finished size",
+    "330.2 mm L × 139.7 mm D × 215.9 mm H"
+   ],
+   [
+    "Zipper",
+    "#5 coil, tape 30 mm, seam allowance at zipper 9 mm"
+   ],
+   [
+    "Gusset length (finished)",
+    "772.6 mm"
+   ],
+   [
+    "Zipper panel",
+    "63.9 mm strip + 12 mm zipper + 63.9 mm strip = 139.7 mm"
+   ],
+   [
+    "Strap anchors",
+    "108 mm below the top at each end, 20° up; caught in the back face–gusset seam"
+   ],
+   [
+    "Strap",
+    "1270 mm max, 25.4 mm webbing; slider and side-release buckle, so it can be worn on either shoulder"
+   ],
+   [
+    "Back panel",
+    "Back face + padding + backing, basted as one"
+   ],
+   [
+    "Volume (approx.)",
+    "9.8 L"
+   ]
+  ],
+  "warnings": [],
+  "layouts": {
+   "shell": [
+    400.05,
+    440.06
+   ],
+   "padding": [
+    209.9,
+    230.89
+   ]
+  }
  }
 ]
