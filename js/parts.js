@@ -28,6 +28,11 @@ BD.parts = (function () {
 
   // Coil length + end tabs for a zipper that must span `span` (seam line to
   // seam line) with ends caught in seams of allowance `sa`.
+  // Paper guide for an item cut from a roll (zipper, webbing): printed on
+  // request as a strip of its width and cut length (BD.output.guides). `ticks`
+  // are [distance from the start, label] for the lengths that matter.
+  const guide = (label, w, ticks) => ({ label, w, marks: ticks.map(([at, name]) => ({ at, label: name })) });
+
   function zipperRun(p, span, sa, label) {
     const z = zipper(p);
     const out = { hardware: [], pieces: [] };
@@ -36,7 +41,8 @@ BD.parts = (function () {
       const t = p.tabLength, tuck = 10;
       const coil = span - 2 * t + 2 * tuck;
       out.coil = coil;
-      out.hardware.push({ item: `${z.size} coil zipper — ${label}`, qty: 1, length: coil, note: `Visible coil ${fmtRaw(span - 2 * t)} between tabs; ${pulls} pull${pulls > 1 ? 's' : ''}` });
+      out.hardware.push({ item: `${z.size} coil zipper — ${label}`, qty: 1, length: coil, note: `Visible coil ${fmtRaw(span - 2 * t)} between tabs; ${pulls} pull${pulls > 1 ? 's' : ''}`,
+        guide: guide(`Zipper guide — ${label}`, z.tape, [[tuck, 'tab edge'], [coil / 2, 'centre'], [coil - tuck, 'tab edge']]) });
       out.pieces.push(piece({
         id: 'ztab-' + label.replace(/\W+/g, ''), name: `Zipper end tab (${label})`, qty: 2,
         shape: G.rect(z.tape + 12, 2 * (t + sa + tuck), 0, 0, 0, 0),
@@ -47,7 +53,8 @@ BD.parts = (function () {
     } else {
       const coil = span + 2 * sa + 50;
       out.coil = coil;
-      out.hardware.push({ item: `${z.size} coil zipper — ${label}`, qty: 1, length: coil, note: `Includes 25 mm trim each end. Thread ${pulls} pull${pulls > 1 ? 's' : ''} on before closing — seams act as stops.` });
+      out.hardware.push({ item: `${z.size} coil zipper — ${label}`, qty: 1, length: coil, note: `Includes 25 mm trim each end. Thread ${pulls} pull${pulls > 1 ? 's' : ''} on before closing — seams act as stops.`,
+        guide: guide(`Zipper guide — ${label}`, z.tape, [[25 + sa, 'seam line'], [coil / 2, 'centre'], [coil - 25 - sa, 'seam line']]) });
     }
     out.hardware.push({ item: `${z.size} zipper pull`, qty: pulls, note: label });
     return out;
@@ -210,7 +217,9 @@ BD.parts = (function () {
         const lowerH = pk.h - upper - z.exposed;
         out.pieces.push(piece({ id: `pk${n}u`, name: `${label} — upper facing`, material, shape: G.rect(pk.w, upper, sideSA, sideSA, z.zipSA, sideSA), isRect: true, lineable: false }));
         out.pieces.push(piece({ id: `pk${n}l`, name: `${label} — pocket body`, material, shape: G.rect(pk.w, Math.max(lowerH, 10), z.zipSA, sideSA, sideSA, sideSA), isRect: true, lineable: false }));
-        out.hardware.push({ item: `${z.size} coil zipper — ${label}`, qty: 1, length: pk.w + 2 * sideSA + 20, note: 'Ends caught in pocket side seams' });
+        const zl = pk.w + 2 * sideSA + 20;
+        out.hardware.push({ item: `${z.size} coil zipper — ${label}`, qty: 1, length: zl, note: 'Ends caught in pocket side seams',
+          guide: guide(`Zipper guide — ${label}`, z.tape, [[10 + sideSA, 'seam line'], [zl / 2, 'centre'], [zl - 10 - sideSA, 'seam line']]) });
         out.hardware.push({ item: `${z.size} zipper pull`, qty: 1, note: label });
         out.seams.push({ name: `${label} zipper`, length: pk.w, count: 2, bound: false, a: edge(`pk${n}u`, 'bottom'), b: edge(`pk${n}l`, 'top') });
       } else {
@@ -231,7 +240,9 @@ BD.parts = (function () {
   function webbingExtras(p) {
     const hw = [];
     if (p.loopCount > 0) {
-      hw.push({ item: `Webbing ${fmtRaw(p.webWidth)} — loop tabs`, qty: p.loopCount, length: 2 * (p.loopLength + p.sa), note: 'Fold in half, baste into seam' });
+      const ll = 2 * (p.loopLength + p.sa);
+      hw.push({ item: `Webbing ${fmtRaw(p.webWidth)} — loop tabs`, qty: p.loopCount, length: ll, note: 'Fold in half, baste into seam',
+        guide: guide('Webbing loop guide', p.webWidth, [[ll / 2, 'fold']]) });
       if (p.loopDring) hw.push({ item: 'D-ring', qty: p.loopCount, note: `${fmtRaw(p.webWidth)} inside width` });
     }
     if (p.strap) {
@@ -243,5 +254,5 @@ BD.parts = (function () {
     return hw;
   }
 
-  return { ZIPPERS, zipper, zipperRun, piece, boxedPanel, boxedSeams, edge, rev, edgePath, edgeLength, drill, pleat, handleMarks, pockets, webbingExtras };
+  return { ZIPPERS, zipper, zipperRun, piece, boxedPanel, boxedSeams, edge, rev, edgePath, edgeLength, drill, pleat, guide, handleMarks, pockets, webbingExtras };
 })();

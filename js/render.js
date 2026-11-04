@@ -74,10 +74,27 @@ BD.render = (function () {
     return out;
   }
 
+  // A paper guide (BD.output.guides): the strip outline at cut length, a tick
+  // across it at each mark (a stub at both edges, so the title stays clear),
+  // the title and the cut length.
+  function guidePrims(pc, f) {
+    const out = [], w = pc.w, h = pc.h, stub = h * 0.22;
+    out.push({ t: 'poly', cls: 'guide', closed: true, pts: [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }] });
+    for (const m of pc.marks) {
+      out.push({ t: 'poly', cls: 'guide', pts: [{ x: m.x1, y: 0 }, { x: m.x1, y: stub }] }, { t: 'poly', cls: 'guide', pts: [{ x: m.x1, y: h - stub }, { x: m.x1, y: h }] });
+      if (m.label) out.push({ t: 'text', cls: 'mark', x: m.x1 + 1.2, y: stub - 0.9, s: m.label, size: Math.min(2.8, stub * 0.7) });
+    }
+    const size = Math.min(5, h * 0.2, (w * 0.9) / (pc.name.length * 0.58)), sub = `Cut length ${f(w)}${pc.qty > 1 ? ` · cut ${pc.qty}` : ''}`;
+    out.push({ t: 'text', cls: 'label', x: w / 2, y: h / 2 - size * 0.1, s: pc.name, size, bold: true, anchor: 'middle' });
+    out.push({ t: 'text', cls: 'label', x: w / 2, y: h / 2 + size * 1.2, s: sub, size: size * 0.7, anchor: 'middle' });
+    return out;
+  }
+
   // Primitives for one piece, in its own mm coordinates (cut bbox at 0,0).
   // `labels` optionally maps material ids to display names.
   function prims(pc, unit, denom, labels) {
     const f = (mm) => U.fmt(mm, unit, { denom });
+    if (pc.guide) return guidePrims(pc, f);
     const out = [];
     out.push({ t: 'poly', cls: 'cut ' + pc.material, pts: pc.cut, closed: true });
     out.push({ t: 'poly', cls: 'seam', pts: pc.finished, closed: true });

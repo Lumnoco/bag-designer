@@ -111,8 +111,10 @@ BD.designs.tote = function (p, lining) {
 
   if (!lining) {
     if (handleCount) {
-      out.hardware.push({ item: `Webbing ${f(p.webWidth)} — handles`, qty: handleCount, length: p.handleLength + 2 * p.handleAttach,
-        note: `Finished loop ${f(p.handleLength)} + ${f(p.handleAttach)} attach each end; ends ${f(p.handleSpacing)} apart` });
+      const hl = p.handleLength + 2 * p.handleAttach;
+      out.hardware.push({ item: `Webbing ${f(p.webWidth)} — handles`, qty: handleCount, length: hl,
+        note: `Finished loop ${f(p.handleLength)} + ${f(p.handleAttach)} attach each end; ends ${f(p.handleSpacing)} apart`,
+        guide: P.guide('Webbing handle guide', p.webWidth, [[p.handleAttach, 'bag edge'], [hl / 2, 'centre'], [hl - p.handleAttach, 'bag edge']]) });
       out.specs.push(['Handle drop (approx.)', f(Math.max(0, (p.handleLength - p.handleSpacing) / 2))]);
     }
     out.hardware.push(...P.webbingExtras(p));

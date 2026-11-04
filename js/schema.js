@@ -141,6 +141,7 @@ BD.schema = (function () {
       { key: 'drillMarks', label: 'Drill marks (handle ends, pocket corners)', type: 'bool', cat: 'bags', help: 'Small circles to punch through the paper' },
       { key: 'reliefCuts', label: 'Relief-cut marks on tight curves', type: 'bool', cat: 'bags', help: 'Short snips into the seam allowance, 13–25 mm (½–1 in) apart' },
       { key: 'reliefRadius', label: 'Tight curve: radius under', type: 'len', cat: 'bags', show: (p) => p.reliefCuts, help: 'Thicker fabric needs snips on gentler curves' },
+      { key: 'paperGuides', label: 'Print zipper and webbing guides', type: 'bool', cat: 'bags', help: 'A strip for each length to cut from the roll, with marks where the length matters' },
       { key: 'unfold', label: 'Print fold pieces opened out', type: 'bool', cat: 'apparel', help: 'Full-width pieces for single-layer cutting (centre line marked)' },
       { key: 'pairs', label: 'Pairs', type: 'select', chips: true, cat: 'apparel', options: [['mirror', 'Print once, cut a mirrored pair', 'Print once, mirror'], ['both', 'Print both halves']] }
     ] }

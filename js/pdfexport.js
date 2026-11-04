@@ -25,7 +25,8 @@ window.BD = window.BD || {};
     grain: { w: 0.25, c: [0.25, 0.25, 0.25] },
     foldedge: { w: 0.5, d: [6, 2, 1, 2], c: [0.1, 0.3, 0.75] },
     drill: { w: 0.25, c: [0.8, 0.25, 0.1] },
-    snip: { w: 0.5, c: [0.8, 0.25, 0.1] }
+    snip: { w: 0.5, c: [0.8, 0.25, 0.1] },
+    guide: { w: 0.4, c: [0.8, 0.25, 0.1] }
   };
 
   function drawPrims(pg, list, tf, angle) {
@@ -124,7 +125,7 @@ window.BD = window.BD || {};
     const MT = paper.large ? 22 : M;                              // title band on large formats
     const maxH = paper.roll ? Math.min(MAX_PAGE, st.rollLength > 0 ? st.rollLength : MAX_PAGE) : paper.h;
     const pw = paper.w - 2 * M, ph = maxH - MT - M;
-    const printable = BD.output.pieces(res, st, (pc) => st.printRects || !pc.isRect);
+    const printable = BD.output.pieces(res, st, (pc) => st.printRects || !pc.isRect).concat(BD.output.guides(res, st));
     const groups = printable.length ? BD.layout.pages(printable, pw, ph, INSET) : [];
     const total = groups.reduce((t, g) => t + (g.type === 'sheet' ? 1 : g.n), 0);
     return { paper, groups, total, printable, pw, ph, MT };

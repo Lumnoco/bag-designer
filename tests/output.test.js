@@ -247,5 +247,56 @@ module.exports = ({ load, test, assert }) => {
     const noted = ring(9.5, [{ x: q.x - pc.tx, y: q.y - pc.ty }]);
     assert.equal(BD.marks.relief(noted, 38.1).length, all.length - 1, 'a snip on top of a notch is left out');
   });
+
+  test('marks: paper guides are cut-length strips for each zipper and webbing item, planned onto every paper size', async () => {
+    const o = { construction: 'endPanels', loopCount: 2, handleCount: 2, pockets: [{ type: 'zip', panel: 'front', w: 200, h: 150, offset: 40 }] };
+    const off = bagWith('tote', o), on = bagWith('tote', Object.assign({ paperGuides: true }, o));
+    assert.equal(BD.output.guides(off.r, off.p).length, 0, 'off by default');
+    const items = on.r.hardware.filter((h) => h.guide), guides = BD.output.guides(on.r, on.p);
+    assert.equal(guides.length, items.length, 'one guide per item that has one');
+    assert.ok(items.length === 3, 'handles, loop tabs and the pocket zipper: ' + items.map((h) => h.item).join(' | '));
+    guides.forEach((g, i) => {
+      const h = items[i];
+      assert.near(g.w, h.length, 1e-6, g.name + ' is the cut length');
+      assert.near(g.h, h.guide.w, 1e-6, g.name + ' is the item width');
+      assert.equal(g.qty, h.qty, g.name + ' quantity');
+      assert.equal(g.marks.length, h.guide.marks.length, g.name + ' ticks');
+      g.marks.forEach((m, k) => { assert.near(m.x1, h.guide.marks[k].at, 1e-6, g.name + ' tick position'); assert.ok(m.x1 >= 0 && m.x1 <= g.w, g.name + ' tick inside'); });
+    });
+    const handle = guides.find((g) => /handle/.test(g.name)), hw = on.r.hardware.find((h) => /handles/.test(h.item));
+    assert.near(handle.marks[0].x1, on.p.handleAttach, 1e-6, 'handle: bag edge one attach length in');
+    assert.near(handle.w - handle.marks[2].x1, on.p.handleAttach, 1e-6, 'handle: and from the other end');
+    assert.near(handle.marks[1].x1, hw.length / 2, 1e-6, 'handle: centre');
+    const zip = guides.find((g) => /Pocket 1/.test(g.name));
+    assert.near(zip.marks[0].x1 + zip.marks[2].x1, zip.w, 1e-6, 'zipper: seam lines are symmetric');
+    assert.near(zip.marks[0].x1, 10 + on.p.sa, 1e-6, 'zipper: seam line past the 10 mm trim and the allowance');
+    // Not part of the pattern or the cut list.
+    assert.equal(on.r.pieces.length, off.r.pieces.length, 'cut list unchanged');
+    // Drawing: outline, ticks with labels, title and cut length.
+    const prims = BD.render.prims(handle, 'in', 16);
+    assert.equal(prims.filter((q) => q.t === 'poly' && q.cls === 'guide').length, 1 + 2 * handle.marks.length, 'outline + two stubs per tick');
+    const texts = prims.filter((q) => q.t === 'text').map((q) => q.s);
+    assert.ok(texts.includes('Webbing handle guide') && texts.some((t) => /^Cut length 25" · cut 2$/.test(t)) && texts.includes('bag edge') && texts.includes('centre'), texts.join(' | '));
+    // PDF page plan: every guide placed once, labelled, on every paper size; none without the setting.
+    for (const paper of Object.keys(BD.pdfPapers)) {
+      const P = BD.pdfPapers[paper], st = Object.assign({}, on.p, { paper }), stOff = Object.assign({}, off.p, { paper });
+      const plan = BD.pdfPlan(on.r, st, P), placed = plan.groups.flatMap((g) => (g.type === 'sheet' ? g.placed.map((pl) => pl.ref) : [g.ref]));
+      guides.forEach((g) => assert.equal(placed.filter((q) => q.name === g.name).length, 1, `${paper}: ${g.name} placed once`));
+      assert.equal(new Set(placed).size, placed.length, `${paper}: no piece twice`);
+      assert.ok(plan.total > BD.pdfPlan(off.r, stOff, P).total || P.large, `${paper}: guides take sheets`);
+      const buf = await pdfText(BD.pdfExport(on.r, st));
+      guides.forEach((g) => assert.ok(buf.includes(`(${ascii(g.name)}) Tj`), `${paper}: ${g.name} labelled`));
+      if (P.large) assert.equal(boxes(buf).length, plan.total, paper + ': pattern pages only');
+    }
+    // Zipper ends: tabs mark where the tab ends, otherwise the seam lines.
+    const tabs = bagWith('pouch', { construction: 'wrapGusset', zipEnds: 'tabs', paperGuides: true }), seam = bagWith('pouch', { construction: 'wrapGusset', paperGuides: true });
+    assert.equal(BD.output.guides(tabs.r, tabs.p)[0].marks.map((m) => m.label).join(), 'tab edge,centre,tab edge');
+    const sg = BD.output.guides(seam.r, seam.p)[0];
+    assert.equal(sg.marks.map((m) => m.label).join(), 'seam line,centre,seam line');
+    assert.near(sg.marks[0].x1, 25 + seam.p.sa, 1e-6, '25 mm trim + seam allowance');
+    // Apparel has no roll items.
+    const jersey = apparel('raceJersey');
+    assert.equal(BD.output.guides(jersey.r, Object.assign({}, jersey.p, { paperGuides: true })).length, 0, 'apparel');
+  });
 };
 
