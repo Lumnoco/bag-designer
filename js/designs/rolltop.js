@@ -24,7 +24,7 @@ BD.designs.rolltop = function (p, lining) {
   ];
   const rollMark = (x0, x1, y) => roll ? [{ type: 'line', x1: x0, y1: y, x2: x1, y2: y, style: 'place', label: 'roll zone above' }] : [];
 
-  let C, area, mock;
+  let C, area, mock, ids;
   const shape = p.baseShape;
 
   if (shape === 'boxedCorners') {
@@ -38,6 +38,7 @@ BD.designs.rolltop = function (p, lining) {
       shape: P.boxedPanel(wt, hp, c, { top: topAllow, side: sa, bottom: sa }, fold) }));
     out.hosts.front = { pieceId: 'panel', cx: wt / 2, top: R, dir: 1 };
     out.hosts.back = fold ? { pieceId: 'panel', cx: wt / 2, top: 2 * hp - R, dir: -1 } : out.hosts.front;
+    ids = { front: 'panel', back: 'panel', left: 'panel', right: 'panel', base: 'panel' };
     C = 2 * wt; area = L * D;
     out.specs.push(['Base (approx.)', `${f(L)} × ${f(D)}`]);
     out.specs.push(['Boxed-corner cut-out', `${f(c)} square (from raw edges)`]);
@@ -59,7 +60,8 @@ BD.designs.rolltop = function (p, lining) {
       notchS = [0, s1, s2, s3, C / 2, C - s3, C - s2, C - s1];
       area = L * Wd - (4 - Math.PI) * r * r;
       out.specs.push(['Base', `${f(L)} × ${f(Wd)}${r ? `, ${f(r)} corners` : ''}`]);
-      mock = { type: 'box', W: L, D: Wd, H: Hb, open: true };
+      mock = { type: 'box', W: L, D: Wd, H: Hb, open: true, r };
+      ids = { side: 'body', base: 'base' };
     } else {
       const a = shape === 'oval' ? p.baseL / 2 : p.baseDiameter / 2;
       const b = shape === 'oval' ? p.baseWd / 2 : a;
@@ -69,6 +71,7 @@ BD.designs.rolltop = function (p, lining) {
       area = Math.PI * a * b;
       out.specs.push(['Base', shape === 'oval' ? `${f(2 * a)} × ${f(2 * b)} oval` : `${f(2 * a)} diameter`]);
       mock = { type: 'cyl', rx: a, ry: b, H: Hb };
+      ids = { side: 'body', base: 'base' };
     }
     // Base notches: use the sampled outline's own perimeter so marks land exactly.
     const Cp = G.perimeter(base.pts);
@@ -109,6 +112,6 @@ BD.designs.rolltop = function (p, lining) {
     out.hardware.push(...P.webbingExtras(p));
   }
 
-  out.mockup = Object.assign(mock, { roll: R, closure: p.closure });
+  out.mockup = Object.assign(mock, { roll: R, closure: p.closure, ids });
   return out;
 };

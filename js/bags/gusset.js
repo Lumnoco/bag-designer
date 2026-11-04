@@ -218,10 +218,30 @@ BD.gusset = (function () {
   // null when the faces are the same. widths: stations; sa as for band.
   function join(back, front, widths, sa) {
     if (!front) return band({ length: G.polyLength(back.run), widths, sa });
-    const keys = (side) => side.keys.map((q, i, all) => (i === all.length - 1 ? G.polyLength(side.run) : i ? along(side.run, q) : 0));
-    const m = match(front.run, keys(front), back.run, keys(back), 4);
+    const m = pairs(back, front);
     return band({ front: m.a, back: m.b, t: m.t, widths, sa });
   }
 
-  return { profile, stations, uniform, plain, along, match, unroll, lay, fit, band, join };
+  // The points facing each other on the gusset's two runs (see match). With
+  // one face (front null) the run faces itself: the same points at both heights.
+  function pairs(back, front) {
+    if (!front) { const L = G.polyLength(back.run); return match(back.run, [0, L], back.run, [0, L], 4); }
+    const keys = (side) => side.keys.map((q, i, all) => (i === all.length - 1 ? G.polyLength(side.run) : i ? along(side.run, q) : 0));
+    return match(front.run, keys(front), back.run, keys(back), 4);
+  }
+
+  // The 3D form of a wrap-around gusset bag, for the preview (BD.model3d reads
+  // it from result.mockup.wrap). The back face lies at height 0 and the front
+  // at the gusset width w(t); pair i of a/b is a ruling of the gusset between
+  // them. back, front: as for join, plus `close`, the rest of that face's
+  // outline from the run's end round to its start (the top edge), in the
+  // back's frame (mm, y down). o: { ids: { back, front, gusset, topFront,
+  // topBack } piece ids; top: 'zip' closes the top with a zipper panel between
+  // the closing edges, 'open' leaves it open; zip: the exposed zipper width }.
+  function form(back, front, widths, o) {
+    const m = pairs(back, front), fr = front || back, close = (s) => (s.close && s.close.length > 1 ? s.close : null);
+    return Object.assign({ widths, a: m.a, b: m.b, t: m.t, frontClose: close(fr), backClose: close(back) }, o);
+  }
+
+  return { profile, stations, uniform, plain, along, match, unroll, lay, fit, band, join, pairs, form };
 })();
