@@ -1,0 +1,105 @@
+// Shaped and tapered gussets (BD.gusset): the width profile, the flattened
+// band, and a reference outline measured from a published pattern.
+const IN = 25.4, PT = IN / 72;
+
+// LearnMYOG Tech Pouch (12 Dec 2024), Large Format A0 PDF: the vector outline
+// of GUSSET A, in PDF points (1:1, checked against the pattern's 4 cm test
+// square, which is 113.386 pt). The piece is drawn as two halves, split along
+// y = 1411.1 for the zipper; this is the outside edge of each half, left end
+// to centre (the right half mirrors it about x = 1663.14). Cut line, 3/8"
+// (27 pt) seam allowance all round.
+const GUSSET_A = {
+  x0: 870.349, x1: 2455.93, xc: 1663.14, sa: 27,
+  upper: [[[870.349, 1542.94], [899.299, 1542.94]],
+    [[899.299, 1542.94], [1017.47, 1535.44], [1228.78, 1513.12], [1356.37, 1505.62]],
+    [[1356.37, 1505.62], [1458.47, 1499.62], [1662.95, 1501.11], [1663.14, 1501.11]]],
+  lower: [[[870.349, 1279.72], [899.299, 1279.72]],
+    [[899.299, 1279.72], [1017.47, 1287.22], [1228.78, 1309.54], [1356.37, 1317.04]],
+    [[1356.37, 1317.04], [1458.47, 1323.04], [1662.95, 1321.55], [1663.14, 1321.55]]]
+};
+
+module.exports = ({ load, test, assert }) => {
+  const BD = load();
+  const G = BD.geom, U = BD.gusset, P = BD.parts;
+
+  test('gusset: width profile passes through its stations, flat at the ends and centre', () => {
+    const st = [[0, 100], [0.3, 60], [0.5, 80]], w = U.profile(st);
+    st.forEach(([t, v]) => assert.near(w(t), v, 1e-9, `width at ${t}`));
+    assert.near(w(0.8), w(0.2), 1e-9, 'mirrored about the centre');
+    assert.near(w(0.001), 100, 0.01, 'flat at the end');
+    assert.near(w(0.499), 80, 0.01, 'flat at the centre');
+    for (let t = 0; t <= 0.5; t += 0.01) assert.ok(w(t) >= 60 - 1e-9 && w(t) <= 100 + 1e-9, `no bulge past the stations at ${t.toFixed(2)}`);
+    assert.near(U.profile([[0, 50], [0.2, 50], [0.5, 50]])(0.37), 50, 1e-12, 'constant');
+  });
+
+  test('gusset: a straight band solves its length so each curved edge measures the target', () => {
+    const sa = { top: 10, right: 10, bottom: 10, left: 10 };
+    const g = U.band({ length: 500, widths: [[0, 110], [0.25, 70], [0.5, 120]], sa });
+    assert.near(P.edgeLength(g.shape, 'top'), 500, 1e-6, 'top edge');
+    assert.near(P.edgeLength(g.shape, 'bottom'), 500, 1e-6, 'bottom edge');
+    assert.near(g.ends[0], 110, 1e-9, 'end width');
+    const bb = G.bbox(g.shape.pts);
+    assert.ok(bb.w < 500 && bb.w > 490, `centre line is shorter than the curved edges (${bb.w.toFixed(2)})`);
+    assert.near(bb.h, 120, 1e-6, 'widest at the base');
+  });
+
+  test('gusset: a cone frustum unrolls exactly to an annular sector', () => {
+    // Back circle radius 100 at z 0, front radius 80 at z 60: a half turn of the band.
+    const R1 = 100, R2 = 80, h = 60, n = 180, a = [], b = [];
+    for (let i = 0; i <= n; i++) {
+      const th = Math.PI * i / n;
+      a.push({ x: R2 * Math.cos(th), y: R2 * Math.sin(th), z: h });
+      b.push({ x: R1 * Math.cos(th), y: R1 * Math.sin(th), z: 0 });
+    }
+    const f = U.unroll(a, b), slant = Math.hypot(R1 - R2, h);
+    assert.near(G.polyLength(f.a), G.polyLength(a.map((q) => ({ x: q.x, y: q.y }))), 1e-6, 'front edge keeps its length');
+    assert.near(G.polyLength(f.b), G.polyLength(b), 1e-6, 'back edge keeps its length');
+    f.a.forEach((q, i) => assert.near(Math.hypot(q.x - f.b[i].x, q.y - f.b[i].y), slant, 1e-6, 'ruling length'));
+    // Flat, the band is part of a ring about the cone's apex, radius R·slant/(R1 − R2).
+    const ext = (q, o) => ({ x: o.x + (o.x - q.x) * R2 / (R1 - R2), y: o.y + (o.y - q.y) * R2 / (R1 - R2) });
+    const apex = ext(f.b[0], f.a[0]), apex2 = ext(f.b[n], f.a[n]);
+    assert.near(Math.hypot(apex.x - apex2.x, apex.y - apex2.y), 0, 1e-6, 'rulings meet at the apex');
+    const R = (q) => Math.hypot(q.x - apex.x, q.y - apex.y);
+    f.b.forEach((q) => assert.near(R(q), R1 * slant / (R1 - R2), 1e-6, 'outer radius'));
+    const turn = Math.acos(((f.b[0].x - apex.x) * (f.b[n].x - apex.x) + (f.b[0].y - apex.y) * (f.b[n].y - apex.y)) / R(f.b[0]) / R(f.b[n]));
+    // Each 1° step is a flat isosceles trapezoid; its legs meet at the apex.
+    assert.near(turn, n * 2 * Math.asin(Math.sin(Math.PI / n / 2) * (R1 - R2) / slant), 1e-9, 'sector angle');
+    assert.near(turn, Math.PI * (R1 - R2) / slant, 1e-4, 'sector angle of the smooth cone');
+  });
+
+  test('gusset: a width profile reproduces the Tech Pouch Gusset A outline within 2 mm', () => {
+    const A = GUSSET_A, sa = A.sa * PT;
+    const bez = (s, t) => { const u = 1 - t; return [0, 1].map((k) => u * u * u * s[0][k] + 3 * u * u * t * s[1][k] + 3 * u * t * t * s[2][k] + t * t * t * s[3][k]); };
+    const trace = (segs) => segs.flatMap((s) => (s.length === 2 ? s : Array.from({ length: 200 }, (_, i) => bez(s, (i + 1) / 200))));
+    const upper = trace(A.upper), lower = trace(A.lower);
+    const at = (line, x) => {     // y at x on a traced edge, mirrored past the centre
+      x = x > A.xc ? 2 * A.xc - x : x;
+      const i = line.findIndex((q) => q[0] >= x), p = line[Math.max(0, i - 1)], q = line[i];
+      return p[1] + (q[1] - p[1]) * (x - p[0]) / ((q[0] - p[0]) || 1);
+    };
+    const width = (x) => (at(upper, x) - at(lower, x)) * PT;
+    // Stations: the finished widths at the ends, at the corner notch (where the
+    // pattern's curves join) and at the centre.
+    const fin = (x) => width(x) - 2 * sa, xs = A.x0 + A.sa;
+    const len = (A.xc - xs) * 2 * PT;
+    const widths = [[0, fin(xs)], [(1356.37 - xs) * PT / len, fin(1356.37)], [0.5, fin(A.xc)]];
+    // The finished edge measures what the pattern's edge does between the seam lines.
+    const edge = [{ x: xs, y: at(upper, xs) }].concat(upper.filter((q) => q[0] > xs).map((q) => ({ x: q[0], y: q[1] })));
+    const target = 2 * G.polyLength(edge) * PT;
+    const g = U.band({ length: target, widths, sa: { top: sa, right: sa, bottom: sa, left: sa } });
+    const pc = P.piece({ id: 'gusset', name: 'Gusset A', shape: g.shape });
+    assert.near(pc.w, (A.x1 - A.x0) * PT, 1, 'cut length');
+    // Width of the drafted cut outline along its length, against the pattern's.
+    const cutWidth = (x) => {
+      const ys = [];
+      for (let i = 0; i < pc.cut.length; i++) {
+        const p = pc.cut[i], q = pc.cut[(i + 1) % pc.cut.length];
+        if ((p.x - x) * (q.x - x) <= 0 && p.x !== q.x) ys.push(p.y + (q.y - p.y) * (x - p.x) / (q.x - p.x));
+      }
+      return Math.max(...ys) - Math.min(...ys);
+    };
+    let worst = 0;
+    for (let x = 15; x <= pc.w - 15; x += 2) worst = Math.max(worst, Math.abs(cutWidth(x) - width(A.x0 + x / PT)) / 2);
+    assert.ok(worst < 2, `each edge within 2 mm of the pattern's (worst ${worst.toFixed(2)} mm)`);
+  });
+};

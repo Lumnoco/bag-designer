@@ -1,0 +1,227 @@
+// Shaped and tapered gussets: the band that wraps a bag between its front and
+// back faces. Its width can change along it (a width profile through a few
+// stations), and the front face can be smaller than the back (a taper), which
+// bends the band. Either way each long edge is sized to the face run it joins,
+// the way a sleeve cap is sized to its armhole. Units mm, y down.
+window.BD = window.BD || {};
+
+BD.gusset = (function () {
+  const G = BD.geom;
+  const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y, (p.z || 0) - (q.z || 0));
+
+  // ---- Width profile ----
+
+  // Width at fraction t of the gusset's length (0 = an end, 0.5 = the centre)
+  // through stations [[t, w], ...], t rising from 0 to at most 0.5 and mirrored
+  // about the centre. A monotone cubic (Fritsch-Carlson): the edge never bulges
+  // past a station's width, and it runs flat at the ends and at the centre.
+  function profile(st) {
+    const n = st.length;
+    if (n < 2) return () => st[0][1];
+    const h = [], d = [], m = [0];
+    for (let i = 0; i < n - 1; i++) { h.push(st[i + 1][0] - st[i][0]); d.push((st[i + 1][1] - st[i][1]) / h[i]); }
+    for (let i = 1; i < n - 1; i++) {
+      m[i] = d[i - 1] * d[i] <= 0 ? 0 : 3 * (h[i - 1] + h[i]) / ((2 * h[i] + h[i - 1]) / d[i - 1] + (h[i] + 2 * h[i - 1]) / d[i]);
+    }
+    m[n - 1] = 0;
+    return (t) => {
+      t = Math.min(t, 1 - t);
+      if (t <= st[0][0]) return st[0][1];
+      if (t >= st[n - 1][0]) return st[n - 1][1];
+      let i = 0;
+      while (i < n - 2 && t > st[i + 1][0]) i++;
+      const u = (t - st[i][0]) / h[i], u2 = u * u, u3 = u2 * u;
+      return (2 * u3 - 3 * u2 + 1) * st[i][1] + (u3 - 2 * u2 + u) * h[i] * m[i] + (3 * u2 - 2 * u3) * st[i + 1][1] + (u3 - u2) * h[i] * m[i + 1];
+    };
+  }
+
+  // The design's stations: width at the gusset's ends (top), at the sides
+  // (tSide along) and at the base centre. A width left at 0 takes the depth D;
+  // none goes below `min`.
+  function stations(p, D, tSide, min) {
+    const w = (v) => Math.max(min || 10, v > 0 ? v : D);
+    return [[0, w(p.gussetTop)], [Math.max(0.05, Math.min(0.45, tSide)), w(p.gussetSide)], [0.5, w(p.gussetBase)]];
+  }
+  const uniform = (st) => st.every((s) => Math.abs(s[1] - st[0][1]) < 1e-9);
+  // True when the design's gusset is today's plain one: same width all along, front = back.
+  const plain = (p, D) => !(p.frontInset > 0) && [p.gussetTop, p.gussetSide, p.gussetBase].every((v) => !(v > 0) || Math.abs(v - D) < 1e-9);
+
+  // ---- Matching two runs ----
+
+  // Arc length along an open polyline to its point nearest q.
+  function along(run, q) {
+    let acc = 0, best = { s: 0, d: Infinity };
+    for (let i = 1; i < run.length; i++) {
+      const a = run[i - 1], b = run[i], L = Math.hypot(b.x - a.x, b.y - a.y);
+      if (!L) continue;
+      const t = Math.max(0, Math.min(L, ((q.x - a.x) * (b.x - a.x) + (q.y - a.y) * (b.y - a.y)) / L));
+      const d = Math.hypot(a.x + (b.x - a.x) * t / L - q.x, a.y + (b.y - a.y) * t / L - q.y);
+      if (d < best.d - 1e-9) best = { s: acc + t, d };
+      acc += L;
+    }
+    return best.s;
+  }
+
+  // Points facing each other on two runs (open polylines a and b), matched by
+  // how far along they are between corresponding key points: ka[k] on a faces
+  // kb[k] on b (arc lengths, rising from 0 to the run's length). Every vertex
+  // of both runs is kept, so each side still measures its run exactly; no step
+  // is longer than `step`. t: how far along b each pair is (0..1).
+  function match(a, ka, b, kb, step) {
+    const cum = (r) => r.reduce((c, q, i) => (i ? c.concat(c[i - 1] + Math.hypot(q.x - r[i - 1].x, q.y - r[i - 1].y)) : [0]), []);
+    const ca = cum(a), cb = cum(b), Lb = cb[cb.length - 1];
+    const A = [], B = [], T = [];
+    const push = (sa, sb) => { const p = G.alongPolyline(a, sa), q = G.alongPolyline(b, sb); A.push({ x: p.x, y: p.y }); B.push({ x: q.x, y: q.y }); T.push(sb / Lb); };
+    for (let k = 0; k < ka.length - 1; k++) {
+      const la = ka[k + 1] - ka[k], lb = kb[k + 1] - kb[k], span = Math.max(la, lb);
+      if (span < 1e-9) continue;
+      const fr = [0];
+      if (la > 1e-9) ca.forEach((s) => { if (s > ka[k] && s < ka[k + 1]) fr.push((s - ka[k]) / la); });
+      if (lb > 1e-9) cb.forEach((s) => { if (s > kb[k] && s < kb[k + 1]) fr.push((s - kb[k]) / lb); });
+      fr.push(1);
+      fr.sort((x, y) => x - y);
+      for (let i = fr.length - 1; i > 0; i--) if (fr[i] - fr[i - 1] < 1e-9) fr.splice(i, 1);
+      for (let i = 0; i < fr.length - 1; i++) {
+        const n = Math.max(1, Math.ceil((fr[i + 1] - fr[i]) * span / step));
+        for (let j = 0; j < n; j++) { const f = fr[i] + (fr[i + 1] - fr[i]) * j / n; push(ka[k] + f * la, kb[k] + f * lb); }
+      }
+    }
+    push(ka[ka.length - 1], kb[kb.length - 1]);
+    return { a: A, b: B, t: T };
+  }
+
+  // ---- Laying a band flat ----
+
+  // The ruled surface between matched 3D polylines a (front) and b (back), cut
+  // into triangles across its rulings and laid flat one triangle at a time.
+  // Each triangle keeps its three side lengths, so each flat edge measures
+  // exactly what its 3D run does. The band runs left to right, a above b.
+  function unroll(a, b) {
+    // Third corner of the triangle on p-q with sides dp and dq, clockwise on screen (y down).
+    function place(p, q, dp, dq) {
+      const L = Math.hypot(q.x - p.x, q.y - p.y) || 1e-12, ux = (q.x - p.x) / L, uy = (q.y - p.y) / L;
+      const x = (dp * dp - dq * dq + L * L) / (2 * L), y = -Math.sqrt(Math.max(0, dp * dp - x * x));
+      return { x: p.x + ux * x - uy * y, y: p.y + uy * x + ux * y };
+    }
+    const fa = [{ x: 0, y: 0 }], fb = [{ x: 0, y: dist(a[0], b[0]) }];
+    for (let i = 0; i < a.length - 1; i++) {
+      if (dist(a[i], b[i + 1]) <= dist(b[i], a[i + 1])) {
+        fb.push(place(fa[i], fb[i], dist(a[i], b[i + 1]), dist(b[i], b[i + 1])));
+        fa.push(place(fa[i], fb[i + 1], dist(a[i], a[i + 1]), dist(b[i + 1], a[i + 1])));
+      } else {
+        fa.push(place(fa[i], fb[i], dist(a[i], a[i + 1]), dist(b[i], a[i + 1])));
+        fb.push(place(fa[i + 1], fb[i], dist(a[i + 1], b[i + 1]), dist(b[i], b[i + 1])));
+      }
+    }
+    return { a: fa, b: fb };
+  }
+
+  // A band round a mid-curve: stations i = 0..n-1, seg[i] the mid-curve from
+  // station i to i+1, turn[i] its change of direction at station i, half[i]
+  // the half-width either side (square to the mid-curve). Lengths scale by
+  // lam, turns by mu. Returns its two edges, left to right.
+  function lay(seg, turn, half, lam, mu) {
+    const n = half.length, C = [{ x: 0, y: 0 }], dir = [];
+    let a = 0;
+    for (let i = 0; i < n - 1; i++) {
+      a += mu * turn[i];
+      dir.push(a);
+      C.push({ x: C[i].x + lam * seg[i] * Math.cos(a), y: C[i].y + lam * seg[i] * Math.sin(a) });
+    }
+    const top = [], bot = [];
+    for (let i = 0; i < n; i++) {
+      const m = (dir[Math.max(0, i - 1)] + dir[Math.min(n - 2, i)]) / 2, nx = -Math.sin(m), ny = Math.cos(m);
+      top.push({ x: C[i].x - half[i] * nx, y: C[i].y - half[i] * ny });
+      bot.push({ x: C[i].x + half[i] * nx, y: C[i].y + half[i] * ny });
+    }
+    return { top, bot };
+  }
+
+  // Scale the band's length (and its bend, if it has one) until its top edge
+  // measures lt and its bottom edge lb.
+  function fit(seg, turn, half, lt, lb) {
+    const mean = (r) => (G.polyLength(r.top) + G.polyLength(r.bot)) / 2, want = (lt + lb) / 2;
+    const atBend = (mu) => {
+      let lo = 0, hi = 1;
+      while (mean(lay(seg, turn, half, hi, mu)) < want && hi < 1e6) hi *= 2;
+      for (let k = 0; k < 50; k++) { const m = (lo + hi) / 2; if (mean(lay(seg, turn, half, m, mu)) < want) lo = m; else hi = m; }
+      return lay(seg, turn, half, (lo + hi) / 2, mu);
+    };
+    if (!turn.some((x) => x)) return atBend(0);
+    const gap = (mu) => { const r = atBend(mu); return G.polyLength(r.bot) - G.polyLength(r.top); };
+    let lo = 0, hi = 1;
+    while (gap(hi) < lb - lt && hi < 64) hi *= 2;
+    for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (gap(m) < lb - lt) lo = m; else hi = m; }
+    return atBend((lo + hi) / 2);
+  }
+
+  // A gusset laid flat. o: { widths (stations, see profile), sa: { top, right,
+  // bottom, left }, and either length (both faces the same: each edge's length)
+  // or front, back, t (matched runs from `match`, front placed over the back
+  // face)}. The top edge sews to the front face and the bottom edge to the
+  // back, both left to right; the ends close the band (left = t 0).
+  // Returns { shape, top, bot, ends: [left, right], notches(front, back) }.
+  function band(o) {
+    const w = profile(o.widths);
+    let top, bot;
+    if (!o.front) {
+      // Straight down the middle; the length solves so each edge, curving
+      // with the width, measures o.length.
+      const n = 2 * Math.max(8, Math.ceil(o.length / 6)) + 1, seg = [], turn = [], half = [];
+      for (let i = 0; i < n; i++) { half.push(w(i / (n - 1)) / 2); turn.push(0); if (i < n - 1) seg.push(o.length / (n - 1)); }
+      ({ top, bot } = fit(seg, turn, half, o.length, o.length));
+    } else {
+      // The ruled surface between the faces, front lifted by the gusset width.
+      const A = o.front.map((q, i) => ({ x: q.x, y: q.y, z: w(o.t[i]) })), B = o.back.map((q) => ({ x: q.x, y: q.y, z: 0 }));
+      const flat = unroll(A, B);
+      if (uniform(o.widths)) ({ a: top, b: bot } = flat);
+      else {
+        // A width that changes lifts the front run off its face's plane, so
+        // the unrolled front edge comes out long. Keep the unrolled band's bend
+        // and re-solve its length and bend so both edges fit their faces. The
+        // bend is read off the rulings, which turn smoothly even where matched
+        // points crowd together.
+        const M = flat.a.map((q, i) => ({ x: (q.x + flat.b[i].x) / 2, y: (q.y + flat.b[i].y) / 2 }));
+        const ang = flat.a.map((q, i) => Math.atan2(flat.b[i].y - q.y, flat.b[i].x - q.x));
+        const d = (i, j) => Math.atan2(Math.sin(ang[i] - ang[j]), Math.cos(ang[i] - ang[j]));
+        const seg = [], turn = [0];
+        for (let i = 0; i < M.length - 1; i++) {
+          seg.push(dist(M[i], M[i + 1]));
+          if (i) turn.push(d(i + 1, i - 1) / 2);
+        }
+        turn.push(0);
+        ({ top, bot } = fit(seg, turn, A.map((q, i) => dist(q, B[i]) / 2), G.polyLength(o.front), G.polyLength(o.back)));
+      }
+      // Lay the band level: its ends at the same height.
+      const m0 = { x: (top[0].x + bot[0].x) / 2, y: (top[0].y + bot[0].y) / 2 };
+      const k = top.length - 1, m1 = { x: (top[k].x + bot[k].x) / 2, y: (top[k].y + bot[k].y) / 2 };
+      const ang = -Math.atan2(m1.y - m0.y, m1.x - m0.x);
+      top = G.rotate(top, m0, ang); bot = G.rotate(bot, m0, ang);
+    }
+    const clean = (r) => r.filter((q, i) => !i || Math.hypot(q.x - r[i - 1].x, q.y - r[i - 1].y) > 1e-9);
+    top = clean(top); bot = clean(bot);
+    const nT = top.length, nB = bot.length, pts = top.concat(bot.slice().reverse());
+    const sa = [].concat(Array(nT - 1).fill(o.sa.top), [o.sa.right], Array(nB - 1).fill(o.sa.bottom), [o.sa.left]);
+    const shape = G.nameEdges({ pts, sa, tags: pts.map(() => null) },
+      { top: [0, nT - 1], right: [nT - 1, nT], bottom: [nT, nT + nB - 1], left: [nT + nB - 1, nT + nB] });
+    const lt = G.polyLength(top), lr = dist(top[nT - 1], bot[nB - 1]), lb = G.polyLength(bot);
+    return {
+      shape, top, bot, ends: [dist(top[0], bot[0]), lr],
+      // Notches by arc length from the left end along the top (front) and bottom (back) edges.
+      notches: (front, back) => front.map((s) => ({ s })).concat(back.map((s) => ({ s: lt + lr + lb - s })))
+    };
+  }
+
+  // The gusset between two faces. back, front: { run (the stitch line the
+  // gusset joins, an open polyline; the front's placed over the back face),
+  // keys (points on the run that face each other, ends included) }. front is
+  // null when the faces are the same. widths: stations; sa as for band.
+  function join(back, front, widths, sa) {
+    if (!front) return band({ length: G.polyLength(back.run), widths, sa });
+    const keys = (side) => side.keys.map((q, i, all) => (i === all.length - 1 ? G.polyLength(side.run) : i ? along(side.run, q) : 0));
+    const m = match(front.run, keys(front), back.run, keys(back), 4);
+    return band({ front: m.a, back: m.b, t: m.t, widths, sa });
+  }
+
+  return { profile, stations, uniform, plain, along, match, unroll, lay, fit, band, join };
+})();
