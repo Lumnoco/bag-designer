@@ -31,7 +31,10 @@ BD.designs.pouch = function (p, lining, opts) {
 
   if (p.construction === 'endPanels' || p.construction === 'wrapGusset') {
     // Shaped or tapered gusset (BD.gusset): the zipper panel takes the gusset end's width.
-    const shaped = p.construction === 'wrapGusset' && !BD.gusset.plain(p, D);
+    // A shouldered front split (BD.faceSplit) takes darts out of the front's
+    // run, so the front is its own piece and the gusset is drafted between the faces.
+    const wantSh = p.construction === 'wrapGusset' && BD.faceSplit.kind(p) === 'shoulder';
+    const shaped = p.construction === 'wrapGusset' && (!BD.gusset.plain(p, D) || wantSh);
     const clam = p.construction === 'wrapGusset' && !!p.clamshell;
     // zp: bent zipper panel strips (or a tapered clamshell's halves); zh: an untapered clamshell's half, cut 2.
     let ws = (D - z.exposed) / 2, zipW = D, trap = null, zp = null, zh = null;
@@ -72,6 +75,16 @@ BD.designs.pouch = function (p, lining, opts) {
       const lz0 = W - 2 * r;
       // A tapered front is the face inset all round; the zipper then stays on the top's straight.
       const t = shaped ? Math.max(0, Math.min(p.frontInset || 0, Math.min(W, H) / 2 - 15)) : 0;
+      // Front face split (KEV-382): a shouldered one plans its darts on the front face.
+      let sp = null;
+      if (wantSh) {
+        sp = BD.faceSplit.shoulder(p, W - 2 * t, H - 2 * t, Math.max(0, r - t));
+        if (sp.error) { out.warnings.push(sp.error); sp = null; }
+      }
+      const sep = t > 0 || !!sp;
+      if (BD.faceSplit.kind(p)) out.split = { kind: BD.faceSplit.kind(p), plan: sp, off: { x: t, y: t }, error: wantSh && !sp };
+      // The front's stitch line from s0 to s1 as the gusset meets it: less any dart openings.
+      const clen = sp ? sp.len : (s0, s1) => s1 - s0;
       const maxDrop = Math.max(0, (Pf / 2 - lz0) / 2 - 10);
       // A clamshell's base gusset: the base between the corners unless set, at most half the way round.
       const Lb = clam ? Math.max(25, Math.min(p.baseGusset > 0 ? p.baseGusset : W - 2 * r, Pf / 2)) : 0;
@@ -90,7 +103,7 @@ BD.designs.pouch = function (p, lining, opts) {
       const kpos = (w, h, rr) => { const q = Math.PI * rr / 2, k0 = w / 2 - rr; return [k0, k0 + q, k0 + q + h - 2 * rr, k0 + 2 * q + h - 2 * rr, w + h - 4 * rr + 2 * q]; };
       const sBL = Pf - sBR;
       add(P.piece({
-        id: 'face', name: t > 0 ? 'Back face' : 'Front / back face', qty: t > 0 ? 1 : 2, shape: face,
+        id: 'face', name: sep ? 'Back face' : 'Front / back face', qty: sep ? 1 : 2, shape: face,
         notches: [0, zipStripLen / 2, Pf - zipStripLen / 2, sBR, Pf / 2, sBL].concat(clam ? [sTR, Pf - sTR] : []).map((s) => ({ s })),
         isRect: r === 0
       }));
@@ -114,14 +127,20 @@ BD.designs.pouch = function (p, lining, opts) {
         seam('Face to gusset + zipper panel', Pf, 2, true, E('face', [zipStripLen / 2, zipStripLen / 2 + Pf]),
           [E('gusset', 'top'), E('zstrip', 'bottom')]);
         out.specs.push([clam ? 'Base gusset length (finished)' : 'Gusset length (finished)', f(Lg)]);
-        out.faces = { W, H, r, t: 0, Wf: W, Hf: H, rf: r, Pf, Pa: Pf, sb: zipStripLen / 2, sf: zipStripLen / 2, clam };
+        out.faces = { W, H, r, t: 0, Wf: W, Hf: H, rf: r, Pf, Pa: Pf, sb: zipStripLen / 2, sf: zipStripLen / 2, clam, fLen: clen };
       } else {
         // Corners and base centre on a face's gusset run, from the zipper panel round.
         const keys = (w, h, rr, d) => [[w - rr, 0], [w, rr], [w, h - rr], [w - rr, h], [w / 2, h], [rr, h], [0, h - rr], [0, rr], [rr, 0]]
           .map(([x, y]) => ({ x: x + d, y: y + d }));
         const back = { run: P.edgePath(face, [zipStripLen / 2, Pf - zipStripLen / 2]), close: P.edgePath(face, [Pf - zipStripLen / 2, zipStripLen / 2]), keys: keys(W, H, r, 0) };
         let front = null, ff = null, a = zipStripLen, Pa = Pf, sa1 = sBR, Wf = W, rf = r, seg = 0;
-        if (t > 0) {
+        // The front's stitch line between two arc lengths, and its key points, as
+        // the gusset meets them: with shoulder darts closed (BD.faceSplit.shoulder).
+        const frun = (s0, s1) => (sp ? sp.run(s0, s1) : P.edgePath(ff, [s0, s1]));
+        const fkeys = (list) => list.map((q) => { const m = sp ? sp.key({ x: q.x - t, y: q.y - t }) : { x: q.x - t, y: q.y - t }; return { x: m.x + t, y: m.y + t }; });
+        // Where a shoulder dart closes on the front's run (right side, left side).
+        const darts = sp ? [sp.cut[0][0], sp.cut[1][0]] : [];
+        if (sep) {
           Wf = W - 2 * t; rf = Math.max(0, r - t);
           ff = G.roundedRect(Wf, H - 2 * t, rf, sa4);
           Pa = G.perimeter(ff.pts); a = Wf - 2 * rf; sa1 = sCorner(Wf, H - 2 * t, rf);
@@ -133,9 +152,11 @@ BD.designs.pouch = function (p, lining, opts) {
             const span = Kb[seg + 1] - Kb[seg];
             a = 2 * (Kf[seg] + (span > 1e-9 ? (sb - Kb[seg]) / span : 0) * (Kf[seg + 1] - Kf[seg]));
           }
-          front = { run: G.translate(P.edgePath(ff, [a / 2, Pa - a / 2]), t, t), close: G.translate(P.edgePath(ff, [Pa - a / 2, a / 2]), t, t), keys: keys(Wf, H - 2 * t, rf, t) };
-          add(P.piece({ id: 'front', name: 'Front face', qty: 1, shape: ff,
-            notches: [0, a / 2, Pa - a / 2, sa1, Pa / 2, Pa - sa1].concat(clam ? [sTop(Wf, rf), Pa - sTop(Wf, rf)] : []).map((s) => ({ s })), isRect: rf === 0 }));
+          front = { run: G.translate(frun(a / 2, Pa - a / 2), t, t), close: G.translate(frun(Pa - a / 2, Pa + a / 2), t, t), keys: fkeys(keys(Wf, H - 2 * t, rf, t)) };
+          // A one-piece (lining) front sews the shoulder darts; the shell's is cut in two by BD.faceSplit.apply.
+          const dm = sp && lining ? BD.faceSplit.dartMarks(sp) : { marks: [], notches: [] };
+          add(P.piece({ id: 'front', name: 'Front face', qty: 1, shape: ff, marks: dm.marks,
+            notches: [0, a / 2, Pa - a / 2, sa1, Pa / 2, Pa - sa1].concat(clam ? [sTop(Wf, rf), Pa - sTop(Wf, rf)] : []).map((s) => ({ s })).concat(dm.notches), isRect: rf === 0 && !sp }));
         }
         // Below a zipper drop, the gusset's key points start after the drop's segment.
         if (front && drop > 0) [back, front].forEach((x) => { x.keys = [x.run[0], ...x.keys.slice(seg + 1, 8 - seg), x.run[x.run.length - 1]]; });
@@ -153,10 +174,10 @@ BD.designs.pouch = function (p, lining, opts) {
         }
         wrapIn = { back, front, widths };
         const g = BD.gusset.join(back, front, widths, sa4);
-        const fx = [sa1, Pa / 2, Pa - sa1];
+        const fx = [sa1, Pa / 2, Pa - sa1].concat(darts);
         add(P.piece({ id: 'gusset', name: clam ? 'Base gusset' : 'Side + base gusset', grain: 'horizontal', shape: g.shape,
-          notches: g.notches(clam ? within(fx, a / 2, Pa - a, Pa) : fx.map((s) => s - a / 2), gx) }));
-        out.hosts.front = { pieceId: t > 0 ? 'front' : 'face', cx: Wf / 2, top: 0, dir: 1 };
+          notches: g.notches((clam ? within(fx, a / 2, Pa - a, Pa) : fx.map((s) => s - a / 2)).map((x) => clen(a / 2, a / 2 + x)), gx) }));
+        out.hosts.front = { pieceId: sep ? 'front' : 'face', cx: Wf / 2, top: 0, dir: 1 };
         out.hosts.back = { pieceId: 'face', cx: W / 2, top: 0, dir: 1 };
         // The zipper panel spans the gusset's end. A front narrower across its
         // straight top (inset past the corner radius) makes its strips trapezoids.
@@ -165,7 +186,7 @@ BD.designs.pouch = function (p, lining, opts) {
         // The faces' runs over the top, from one zipper end to the other.
         const over = (run, kk, cx, cy) => ({ run, keys: [run[0], ...kk.slice(8 - seg), { x: cx, y: cy }, ...kk.slice(0, seg + 1), run[run.length - 1]] });
         const overBack = () => over(overRun(), keys(W, H, r, 0), W / 2, 0);
-        const overFront = () => over(G.translate(P.edgePath(ff, [Pa - a / 2, Pa + a / 2]), t, t), keys(Wf, H - 2 * t, rf, t), t + Wf / 2, t);
+        const overFront = () => over(G.translate(frun(Pa - a / 2, Pa + a / 2), t, t), fkeys(keys(Wf, H - 2 * t, rf, t)), ...(([q]) => [q.x, q.y])(fkeys([{ x: t + Wf / 2, y: t }])));
         if (clam) {
           // The zipper gusset: the band over the top, cut in half lengthwise
           // for the zipper (BD.gusset.zipGusset). Untapered, its halves are
@@ -194,21 +215,24 @@ BD.designs.pouch = function (p, lining, opts) {
         const zF = trap || zp ? 'zstripF' : 'zstrip', zB = trap || zp ? 'zstripB' : 'zstrip';
         seam('Zipper panel ends to gusset', zipW, 2, true, E('gusset', 'left'), [E(zF, 'right'), zip, E(zB, zp ? 'right' : 'left')]);
         if (front) {
-          seam('Front face to gusset + zipper panel', Pa, 1, true, E('front', [a / 2, a / 2 + Pa]), [E('gusset', 'top'), E(zF, zp ? 'top' : 'bottom')]);
+          const fside = sp ? sp.skip(a / 2, a / 2 + Pa).map((rg) => E('front', rg)) : E('front', [a / 2, a / 2 + Pa]);
+          seam('Front face to gusset + zipper panel', clen(a / 2, a / 2 + Pa), 1, true, fside, [E('gusset', 'top'), E(zF, zp ? 'top' : 'bottom')]);
           seam('Back face to gusset + zipper panel', Pf, 1, true, E('face', [zipStripLen / 2, zipStripLen / 2 + Pf]), [Rv('gusset', 'bottom'), zp ? Rv(zB, 'bottom') : E(zB, 'bottom')]);
         } else {
           seam('Face to gusset + zipper panel', Pf, 2, true, E('face', [zipStripLen / 2, zipStripLen / 2 + Pf]), [E('gusset', 'top'), E('zstrip', 'bottom')]);
         }
-        out.specs.push([clam ? 'Base gusset length (finished)' : 'Gusset length (finished)', front ? `${f(Pa - a)} front edge, ${f(Lg)} back edge` : f(Lg)]);
+        out.specs.push([clam ? 'Base gusset length (finished)' : 'Gusset length (finished)', front ? `${f(clen(a / 2, Pa - a / 2))} front edge, ${f(Lg)} back edge` : f(Lg)]);
         if (clam) out.specs.push(['Gusset width', `${f(loopSt[0][1])} at the top, ${f(loopSt[1][1])} at the sides, ${f(loopSt[2][1])} at the base`]);
         else out.specs.push(['Gusset width', `${f(widths[0][1])} at the zipper, ${f(widths[1][1])} at the sides, ${f(widths[2][1])} at the base`]);
         if (t > 0) out.specs.push(['Front face', `${f(t)} smaller each side than the back`]);
-        out.faces = { W, H, r, t, Wf, Hf: H - 2 * t, rf, Pf, Pa, sb: zipStripLen / 2, sf: a / 2, clam };
-        if (clam && t > 0) zipNotches.front = within([0, sTop(Wf, rf), Pa - sTop(Wf, rf), sa1, Pa - sa1], Pa - a / 2, a, Pa);
+        out.faces = { W, H, r, t, Wf, Hf: H - 2 * t, rf, Pf, Pa, sb: zipStripLen / 2, sf: a / 2, clam, fLen: clen, sep, split: sp };
+        if (clam && sep) zipNotches.front = within([0, sTop(Wf, rf), Pa - sTop(Wf, rf), sa1, Pa - sa1].concat(darts), Pa - a / 2, a, Pa).map((x) => clen(Pa - a / 2, Pa - a / 2 + x));
       }
       const fk = out.faces;
-      out.inside = fk.t > 0
-        ? [inside('face', W / 2, 0, 1, W, H, r, 1, 'back face'), inside('front', fk.Wf / 2, 0, 1, fk.Wf, fk.Hf, fk.rf, 1, 'front face')]
+      // Below the shoulder darts, on a shouldered front.
+      const yS = fk.split ? fk.split.yH + fk.split.half + 2 : 0;
+      out.inside = fk.sep
+        ? [inside('face', W / 2, 0, 1, W, H, r, 1, 'back face'), inside('front', fk.Wf / 2, yS, 1, fk.Wf, fk.Hf - yS, fk.rf, 1, 'front face')]
         : [inside('face', W / 2, 0, 1, W, H, r, 2, 'front and back faces')];
       if (clam) out.specs.push(['Clamshell zipper', `Round the bottom corners to a ${f(Lg)} base gusset; the bag opens flat`]);
       else if (drop > 0) out.specs.push(['Zipper drop down each side', f(drop)]);

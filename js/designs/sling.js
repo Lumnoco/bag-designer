@@ -78,7 +78,8 @@ BD.designs.sling = function (p, lining) {
     const l = (e) => P.edgeLength(zB, e);
     notch(zB, l('top') + l('right') + l('bottom') - mod(s - (Pf - sb), Pf));
   };
-  const notchFront = (s) => (!k.clam || (s > sf && s < Pa - sf) ? notch(gusset, s - sf) : notch(zF, mod(s - (Pa - sf), Pa)));
+  // (k.fLen: the front's run less any shoulder darts, BD.faceSplit.)
+  const notchFront = (s) => (!k.clam || (s > sf && s < Pa - sf) ? notch(gusset, k.fLen(sf, s)) : notch(zF, k.fLen(Pa - sf, Pa - sf + mod(s - (Pa - sf), Pa))));
   const K1 = W / 2 - r + Math.PI * r / 2, K2 = K1 + H - 2 * r;   // back face: top and bottom of its right side
   const sBR = K2 + Math.PI * r / 4;
 
