@@ -148,11 +148,16 @@ BD.gusset = (function () {
       return lay(seg, turn, half, (lo + hi) / 2, mu);
     };
     if (!turn.some((x) => x)) return atBend(0);
-    const gap = (mu) => { const r = atBend(mu); return G.polyLength(r.bot) - G.polyLength(r.top); };
+    // Unbent, both edges measure the same; bending one way lengthens the
+    // bottom edge (sense sg), the other way the top. Solve for the edge that
+    // must be longer, the bend's sense set by which one it is.
+    const gap0 = (mu) => { const r = atBend(mu); return G.polyLength(r.bot) - G.polyLength(r.top); };
+    const sg = gap0(1e-3) >= 0 ? 1 : -1, dir = lb - lt >= 0 ? sg : -sg, need = Math.abs(lb - lt);
+    const gap = (m) => (dir === sg ? 1 : -1) * gap0(dir * m);
     let lo = 0, hi = 1;
-    while (gap(hi) < lb - lt && hi < 64) hi *= 2;
-    for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (gap(m) < lb - lt) lo = m; else hi = m; }
-    return atBend((lo + hi) / 2);
+    while (gap(hi) < need && hi < 64) hi *= 2;
+    for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (gap(m) < need) lo = m; else hi = m; }
+    return atBend(dir * (lo + hi) / 2);
   }
 
   // An open polyline made L long by extending or trimming it at both ends.
@@ -169,15 +174,23 @@ BD.gusset = (function () {
     return [ext(r[0], 0, 1)].concat(r.slice(1, n - 1), [ext(r[n - 1], n - 1, -1)]);
   }
 
-  // A gusset laid flat. o: { widths (stations, see profile), sa: { top, right,
-  // bottom, left }, and either length (both faces the same: each edge's length)
-  // or front, back, t (matched runs from `match`, front placed over the back
-  // face), optionally with lengths: [top, bottom] to fit the edges to instead
-  // of the runs' own lengths}. The top edge sews to the front face and the bottom edge to the
-  // back, both left to right; the ends close the band (left = t 0).
+  // A gusset laid flat. o: { widths (stations, see profile, or a function of
+  // t), sa: { top, right, bottom, left }, and either length (both faces the
+  // same: each edge's length) or front, back, t (matched runs from `match`,
+  // front placed over the back face), optionally with lengths: [top, bottom]
+  // to fit the edges to instead of the runs' own lengths}. The top edge sews
+  // to the front face and the bottom edge to the back, both left to right; the
+  // ends close the band (left = t 0).
   // Returns { shape, top, bot, ends: [left, right], notches(front, back) }.
   function band(o) {
-    const w = profile(o.widths);
+    const { top, bot } = layout(o);
+    return shapeOf(top, bot, o.sa);
+  }
+
+  // The band's two edges, laid flat (see band): point i of top faces point i
+  // of bot across the band.
+  function layout(o) {
+    const fn = typeof o.widths === 'function', w = fn ? o.widths : profile(o.widths);
     let top, bot;
     if (!o.front) {
       // Straight down the middle; the length solves so each edge, curving
@@ -189,7 +202,7 @@ BD.gusset = (function () {
       // The ruled surface between the faces, front lifted by the gusset width.
       const A = o.front.map((q, i) => ({ x: q.x, y: q.y, z: w(o.t[i]) })), B = o.back.map((q) => ({ x: q.x, y: q.y, z: 0 }));
       const flat = unroll(A, B);
-      if (uniform(o.widths)) {
+      if (!fn && uniform(o.widths)) {
         ({ a: top, b: bot } = flat);
         // Edges held to set lengths (zipper panel strips): the difference is
         // added or trimmed half at each end, along the edge, so the shape and
@@ -218,11 +231,16 @@ BD.gusset = (function () {
       const ang = -Math.atan2(m1.y - m0.y, m1.x - m0.x);
       top = G.rotate(top, m0, ang); bot = G.rotate(bot, m0, ang);
     }
+    return { top, bot };
+  }
+
+  // A piece between two edges laid flat, top and bot, both left to right (see band).
+  function shapeOf(top, bot, sa) {
     const clean = (r) => r.filter((q, i) => !i || Math.hypot(q.x - r[i - 1].x, q.y - r[i - 1].y) > 1e-9);
     top = clean(top); bot = clean(bot);
     const nT = top.length, nB = bot.length, pts = top.concat(bot.slice().reverse());
-    const sa = [].concat(Array(nT - 1).fill(o.sa.top), [o.sa.right], Array(nB - 1).fill(o.sa.bottom), [o.sa.left]);
-    const shape = G.nameEdges({ pts, sa, tags: pts.map(() => null) },
+    const sl = [].concat(Array(nT - 1).fill(sa.top), [sa.right], Array(nB - 1).fill(sa.bottom), [sa.left]);
+    const shape = G.nameEdges({ pts, sa: sl, tags: pts.map(() => null) },
       { top: [0, nT - 1], right: [nT - 1, nT], bottom: [nT, nT + nB - 1], left: [nT + nB - 1, nT + nB] });
     const lt = G.polyLength(top), lr = dist(top[nT - 1], bot[nB - 1]), lb = G.polyLength(bot);
     return {
@@ -286,5 +304,56 @@ BD.gusset = (function () {
     };
   }
 
-  return { profile, stations, uniform, plain, along, match, unroll, lay, fit, band, join, pairs, form, zipPanel };
+  // ---- Clamshell: a zipper gusset round most of the bag ----
+
+  // A width round the whole loop of a bag's gusset, from stations over T, the
+  // fraction of the back face's perimeter from the top centre (clockwise):
+  // mirrored about the base centre (T 0.5) and so about the top centre too.
+  function loop(st) {
+    const w = profile(st);
+    return (T) => w(((T % 1) + 1) % 1);
+  }
+
+  // A zipper gusset (LearnMYOG Tech Pouch, Gusset A): the gusset over the
+  // zipper's span (back, front as for join; front null when the faces are the
+  // same) laid flat as one band, then cut in half lengthwise along the middle
+  // of its rulings, `zip` (the exposed zipper) taken out between the halves.
+  // On equal faces the band is straight and its halves the same piece turned
+  // round; on a taper it bends, and each half's zipper edge is lengthened or
+  // trimmed at its ends to the band's centre line, the zipper's length lz
+  // (`ease`: the larger difference, as a fraction). widths: stations or a
+  // function of t; sa: { face, zip, ends }. Returns { front, back (as band();
+  // the front half's top and the back half's bottom sew to the faces), lz,
+  // ws (half width at the ends), wsMin, ease }.
+  function zipGusset(back, front, widths, zip, sa) {
+    let L;
+    if (!front) L = layout({ length: G.polyLength(back.run), widths });
+    else { const m = pairs(back, front); L = layout({ front: m.a, back: m.b, t: m.t, widths }); }
+    const { top, bot } = L, g = zip / 2;
+    const C = top.map((q, i) => ({ x: (q.x + bot[i].x) / 2, y: (q.y + bot[i].y) / 2 }));
+    const toward = (q, i) => { const c = C[i], d = dist(q, c) || 1e-12; return { x: c.x + (q.x - c.x) * g / d, y: c.y + (q.y - c.y) * g / d }; };
+    const z1 = top.map(toward), z2 = bot.map(toward), lz = G.polyLength(C);
+    const ease = Math.max(Math.abs(G.polyLength(z1) - lz), Math.abs(G.polyLength(z2) - lz)) / lz;
+    return {
+      front: shapeOf(top, stretch(z1, lz), { top: sa.face, right: sa.ends, bottom: sa.zip, left: sa.ends }),
+      back: shapeOf(stretch(z2, lz), bot, { top: sa.zip, right: sa.ends, bottom: sa.face, left: sa.ends }),
+      lz, ws: dist(top[0], z1[0]), wsMin: Math.min(...top.map((q, i) => dist(q, bot[i]) / 2 - g)), ease
+    };
+  }
+
+  // The 3D form of a clamshell bag (see form): the base gusset's pairs, then
+  // the zipper gusset's, round the whole loop. base, zip: { back, front (as
+  // for join), widths (stations or a function of t) }. Pairs from zipAt on
+  // belong to the zipper gusset; h[i] is the gusset's width at pair i.
+  function loopForm(base, zip, o) {
+    const fn = (w) => (typeof w === 'function' ? w : profile(w));
+    const mb = pairs(base.back, base.front), mz = pairs(zip.back, zip.front), wb = fn(base.widths), wz = fn(zip.widths);
+    const n = mb.a.length;
+    return Object.assign({
+      a: mb.a.concat(mz.a.slice(1)), b: mb.b.concat(mz.b.slice(1)), t: mb.t.concat(mz.t.slice(1)),
+      h: mb.t.map(wb).concat(mz.t.slice(1).map(wz)), zipAt: n - 1, frontClose: null, backClose: null
+    }, o, { top: 'clam' });
+  }
+
+  return { profile, stations, uniform, plain, along, match, unroll, lay, fit, band, layout, shapeOf, join, pairs, form, zipPanel, loop, zipGusset, loopForm };
 })();
