@@ -262,6 +262,8 @@ BD.designs.pouch = function (p, lining, opts) {
       out.specs.push([clam ? 'Zipper gusset' : 'Zipper panel', `${f(ws)} ${clam ? 'half' : 'strip'} + ${f(z.exposed)} zipper + ${f(ws)} ${clam ? 'half' : 'strip'} = ${f(zipW)}`]);
       seam('Zipper to panel strips (topstitch)', zipStripLen, 2, false, E('zstrip', 'top'), Rv('zstrip', 'top'));
     }
+    // A clamshell's seams by its own pieces' names: zipper gusset (halves) and base gusset.
+    if (clam) out.seams.forEach((x) => { x.name = x.name.replace('Zipper panel ends to gusset', 'Zipper gusset ends to base gusset').replace('gusset + zipper panel', 'base gusset + zipper gusset').replace('panel strips', 'gusset halves'); });
   } else {
     // Boxed corners: two panels (or one folded) with a zipper along the top.
     const wt = W + D, hp = H + D / 2, c = D / 2;

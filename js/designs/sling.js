@@ -24,10 +24,10 @@ BD.designs.sling = function (p, lining) {
     front = Object.assign({}, face, { id: 'front', name: 'Front face', qty: 1, notches: face.notches.slice(), marks: face.marks.slice() });
     face.qty = 1;
     out.pieces.splice(out.pieces.indexOf(face) + 1, 0, front);
-    const s = out.seams.find((x) => x.name === 'Face to gusset + zipper panel');
+    const s = out.seams.find((x) => /^Face to /.test(x.name));
     out.seams.splice(out.seams.indexOf(s), 1,
-      Object.assign({}, s, { name: 'Front face to gusset + zipper panel', count: 1, a: E('front', s.a.edge) }),
-      Object.assign({}, s, { name: 'Back face to gusset + zipper panel', count: 1, b: [Rv('gusset', 'bottom'), s.b[1]] }));
+      Object.assign({}, s, { name: 'Front f' + s.name.slice(1), count: 1, a: E('front', s.a.edge) }),
+      Object.assign({}, s, { name: 'Back f' + s.name.slice(1), count: 1, b: [Rv('gusset', 'bottom'), s.b[1]] }));
     out.hosts.front = Object.assign({}, out.hosts.front, { pieceId: 'front' });
     if (out.mockup.wrap) out.mockup.wrap.ids = Object.assign({}, out.mockup.wrap.ids, { front: 'front' });
   }
@@ -38,10 +38,10 @@ BD.designs.sling = function (p, lining) {
     const zf = Object.assign({}, zh, { id: 'zstripF', name: 'Zipper gusset — front half', qty: 1, notches: zh.notches.slice(), marks: zh.marks.slice() });
     Object.assign(zh, { id: 'zstripB', name: 'Zipper gusset — back half', qty: 1 });
     out.pieces.splice(out.pieces.indexOf(zh), 0, zf);
-    const sm = (name) => out.seams.find((x) => x.name === name), ends = sm('Zipper panel ends to gusset');
+    const sm = (re) => out.seams.find((x) => re.test(x.name)), ends = sm(/ends to base gusset/);
     ends.b = [E('zstripF', 'right'), ends.b[1], E('zstripB', 'left')];
-    Object.assign(sm('Zipper to gusset halves (topstitch)'), { a: E('zstripF', 'top'), b: Rv('zstripB', 'top') });
-    const fs = sm('Front face to gusset + zipper panel'), bs = sm('Back face to gusset + zipper panel');
+    Object.assign(sm(/^Zipper to gusset halves/), { a: E('zstripF', 'top'), b: Rv('zstripB', 'top') });
+    const fs = sm(/^Front face to/), bs = sm(/^Back face to/);
     fs.b = [fs.b[0], E('zstripF', 'bottom')];
     bs.b = [bs.b[0], E('zstripB', 'bottom')];
     if (out.mockup.wrap) out.mockup.wrap.ids = Object.assign({}, out.mockup.wrap.ids, { topFront: 'zstripF', topBack: 'zstripB' });
