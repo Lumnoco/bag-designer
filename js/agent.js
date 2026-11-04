@@ -453,6 +453,7 @@ BD.agent = (function () {
     return { list, totals };
   }
 
+  const tidy = (o) => o && Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? r1(v) : v]));
   // What a design makes: pass a design (or an engine result).
   function summary(x) {
     const r = isResult(x) ? x : run(x);
@@ -465,7 +466,7 @@ BD.agent = (function () {
       name: p.name, category: p.category || 'bags', type: p.category === 'apparel' ? p.ap.garment : p.style,
       construction: p.category === 'apparel' ? null : p.style === 'rolltop' ? p.baseShape : p.style === 'sling' ? 'wrapGusset' : p.construction,
       units: 'mm',
-      finished: finished(p), inside: inside(p),
+      finished: finished(p), inside: tidy(inside(p)),
       volumeLitres: vol ? Number((vol.match(/[\d.]+/) || [])[0]) : null,
       pieces: r.pieces.filter((pc) => pc.primary !== false).map((pc) => ({
         id: pc.id, name: pc.name, qty: pc.qty, fabric: pc.material, fold: !!pc.fold, pair: !!pc.pair, shaped: !pc.isRect,
