@@ -2094,5 +2094,1065 @@
     230.89
    ]
   }
+ },
+ {
+  "case": "pouch {\"construction\":\"wrapGusset\",\"seamFinish\":\"lined\",\"H\":203.2,\"organiser\":true}",
+  "pieces": [
+   [
+    "Front / back face",
+    2,
+    "shell",
+    273.05,
+    222.25,
+    254,
+    203.2,
+    6,
+    0
+   ],
+   [
+    "Side + base gusset",
+    1,
+    "shell",
+    684.76,
+    120.65,
+    665.71,
+    101.6,
+    6,
+    0
+   ],
+   [
+    "Zipper panel strip",
+    2,
+    "shell",
+    234.95,
+    63.33,
+    215.9,
+    44.8,
+    2,
+    0
+   ],
+   [
+    "Lining — Front / back face",
+    2,
+    "lining",
+    270.05,
+    219.25,
+    251,
+    200.2,
+    6,
+    7
+   ],
+   [
+    "Lining — Side + base gusset",
+    1,
+    "lining",
+    675.34,
+    117.65,
+    656.29,
+    98.6,
+    6,
+    0
+   ],
+   [
+    "Lining — Zipper panel strip",
+    2,
+    "lining",
+    234.95,
+    61.83,
+    215.9,
+    43.3,
+    2,
+    0
+   ],
+   [
+    "Organiser — stretch pocket",
+    2,
+    "stretchMesh",
+    239,
+    155.11,
+    227,
+    143.11,
+    2,
+    2
+   ],
+   [
+    "Organiser — wing",
+    4,
+    "lining",
+    45.04,
+    268.02,
+    29.51,
+    234.18,
+    2,
+    2
+   ],
+   [
+    "Organiser — zip pocket panel",
+    4,
+    "lining",
+    187.03,
+    112.2,
+    167.98,
+    93.67,
+    0,
+    2
+   ],
+   [
+    "Zipper end tab (organiser pocket)",
+    4,
+    "lining",
+    42,
+    77.15,
+    42,
+    77.15,
+    0,
+    1
+   ],
+   [
+    "Organiser — slip pocket",
+    2,
+    "lining",
+    187.03,
+    126.39,
+    167.98,
+    107.34,
+    0,
+    2
+   ]
+  ],
+  "seams": [
+   [
+    "Zipper panel ends to gusset",
+    2,
+    101.6,
+    false
+   ],
+   [
+    "Face to gusset + zipper panel",
+    2,
+    881.61,
+    false
+   ],
+   [
+    "Zipper to panel strips (topstitch)",
+    2,
+    215.9,
+    false
+   ],
+   [
+    "Stretch pocket to face (baste)",
+    2,
+    740.22,
+    false
+   ],
+   [
+    "Wing bottom seam",
+    4,
+    37.67,
+    false
+   ],
+   [
+    "Wing to face (stitch)",
+    4,
+    234.18,
+    false
+   ],
+   [
+    "Zip pocket zipper",
+    2,
+    167.98,
+    false
+   ],
+   [
+    "Zip pocket bottom",
+    2,
+    167.98,
+    false
+   ],
+   [
+    "Wings to zip pocket sides",
+    4,
+    187.34,
+    false
+   ],
+   [
+    "Slip pocket bottom",
+    2,
+    167.98,
+    false
+   ],
+   [
+    "Slip pocket to zip pocket (baste sides)",
+    2,
+    214.69,
+    false
+   ],
+   [
+    "Pen loop elastic to face (top and bottom)",
+    4,
+    56,
+    false
+   ]
+  ],
+  "hardware": [
+   [
+    "#5 coil zipper — main",
+    1,
+    284.95
+   ],
+   [
+    "#5 zipper pull",
+    1,
+    null
+   ],
+   [
+    "Flat elastic 12.7 mm — stretch pocket fold",
+    2,
+    227
+   ],
+   [
+    "#5 coil zipper — organiser pocket",
+    2,
+    149.88
+   ],
+   [
+    "#5 zipper pull",
+    2,
+    null
+   ],
+   [
+    "Flat elastic 38.1 mm — pen loop",
+    2,
+    68
+   ]
+  ],
+  "specs": [
+   [
+    "Finished size",
+    "254 mm L × 101.6 mm D × 203.2 mm H"
+   ],
+   [
+    "Zipper",
+    "#5 coil, tape 30 mm, seam allowance at zipper 9 mm"
+   ],
+   [
+    "Gusset length (finished)",
+    "665.7 mm"
+   ],
+   [
+    "Zipper panel",
+    "44.8 mm strip + 12 mm zipper + 44.8 mm strip = 101.6 mm"
+   ],
+   [
+    "Interior organiser",
+    "stretch pocket 227 mm × 71.6 mm; zip pocket 168 mm × 93.7 mm on 29.5 mm wings; slip pocket 168 mm × 53.7 mm; pen loop (2 loops), on each of 2 faces"
+   ],
+   [
+    "Organiser attaches to",
+    "The lining, before it is sewn in"
+   ],
+   [
+    "Volume (approx.)",
+    "5.2 L"
+   ]
+  ],
+  "warnings": [],
+  "layouts": {
+   "shell": [
+    291.92,
+    321.12
+   ],
+   "lining": [
+    459.78,
+    505.75
+   ],
+   "stretchMesh": [
+    155.11,
+    170.62
+   ]
+  }
+ },
+ {
+  "case": "sling {\"organiser\":true}",
+  "pieces": [
+   [
+    "Back face",
+    1,
+    "shell",
+    349.25,
+    234.95,
+    330.2,
+    215.9,
+    8,
+    4
+   ],
+   [
+    "Front face",
+    1,
+    "shell",
+    323.85,
+    209.55,
+    304.8,
+    190.5,
+    8,
+    2
+   ],
+   [
+    "Side + base gusset",
+    1,
+    "shell",
+    591.92,
+    171.75,
+    570.82,
+    152.63,
+    10,
+    0
+   ],
+   [
+    "Zipper panel strip — front",
+    1,
+    "shell",
+    432.73,
+    70.03,
+    409.56,
+    49.71,
+    2,
+    0
+   ],
+   [
+    "Zipper panel strip — back",
+    1,
+    "shell",
+    452.82,
+    71,
+    429.39,
+    50.67,
+    2,
+    0
+   ],
+   [
+    "Strap pad",
+    2,
+    "shell",
+    374.65,
+    69.85,
+    355.6,
+    50.8,
+    2,
+    0
+   ],
+   [
+    "Strap pad foam",
+    1,
+    "padding",
+    349.6,
+    44.8,
+    349.6,
+    44.8,
+    0,
+    0
+   ],
+   [
+    "Back padding",
+    1,
+    "padding",
+    324.2,
+    209.9,
+    324.2,
+    209.9,
+    0,
+    0
+   ],
+   [
+    "Back panel backing",
+    1,
+    "shell",
+    349.25,
+    234.95,
+    330.2,
+    215.9,
+    0,
+    5
+   ],
+   [
+    "Hidden back pocket",
+    1,
+    "shell",
+    349.25,
+    174.63,
+    330.2,
+    165.1,
+    7,
+    2
+   ],
+   [
+    "Organiser — mesh pocket facing",
+    1,
+    "shell",
+    196.97,
+    35,
+    184.97,
+    20,
+    0,
+    0
+   ],
+   [
+    "Organiser — mesh zip pocket",
+    1,
+    "stretchMesh",
+    196.97,
+    152.32,
+    184.97,
+    137.32,
+    0,
+    0
+   ],
+   [
+    "Organiser — small mesh pockets",
+    1,
+    "stretchMesh",
+    184.97,
+    176.78,
+    172.97,
+    164.78,
+    0,
+    4
+   ]
+  ],
+  "seams": [
+   [
+    "Zipper panel ends to gusset",
+    2,
+    89.8,
+    true
+   ],
+   [
+    "Front face to gusset + zipper panel",
+    1,
+    946.88,
+    true
+   ],
+   [
+    "Back face to gusset + zipper panel",
+    1,
+    1026.62,
+    true
+   ],
+   [
+    "Zipper to panel strips (topstitch)",
+    2,
+    411.85,
+    false
+   ],
+   [
+    "Strap pad long edges",
+    2,
+    355.6,
+    true
+   ],
+   [
+    "Back pocket to back face (baste)",
+    1,
+    627.61,
+    false
+   ],
+   [
+    "Back pocket opening (binding)",
+    1,
+    330.2,
+    true
+   ],
+   [
+    "Mesh pocket zipper",
+    1,
+    184.97,
+    false
+   ],
+   [
+    "Mesh pocket to face (stitch)",
+    1,
+    459.6,
+    false
+   ],
+   [
+    "Mesh pocket facing to face (stitch)",
+    1,
+    224.97,
+    false
+   ],
+   [
+    "Small pockets to face (baste)",
+    1,
+    675.5,
+    false
+   ]
+  ],
+  "hardware": [
+   [
+    "Binding tape 22.2 mm",
+    1,
+    3540.92
+   ],
+   [
+    "#5 coil zipper — main",
+    1,
+    480.9
+   ],
+   [
+    "#5 zipper pull",
+    1,
+    null
+   ],
+   [
+    "Webbing 25.4 mm — sling strap",
+    1,
+    1429.53
+   ],
+   [
+    "Webbing 25.4 mm — buckle tab",
+    1,
+    69.85
+   ],
+   [
+    "Side-release buckle 25.4 mm",
+    1,
+    null
+   ],
+   [
+    "Strap slider (tri-glide) 25.4 mm",
+    1,
+    null
+   ],
+   [
+    "Sew-in magnet pair",
+    2,
+    null
+   ],
+   [
+    "Webbing 25.4 mm — gear loops",
+    2,
+    69.85
+   ],
+   [
+    "Shock cord 3 mm — cinch",
+    1,
+    528.6
+   ],
+   [
+    "Cord lock",
+    1,
+    null
+   ],
+   [
+    "#5 coil zipper — mesh pocket",
+    1,
+    246.97
+   ],
+   [
+    "#5 zipper pull",
+    1,
+    null
+   ]
+  ],
+  "specs": [
+   [
+    "Finished size",
+    "330.2 mm L × 139.7 mm D × 215.9 mm H"
+   ],
+   [
+    "Zipper",
+    "#5 coil, tape 30 mm, seam allowance at zipper 9 mm"
+   ],
+   [
+    "Gusset length (finished)",
+    "555 mm front edge, 594.8 mm back edge"
+   ],
+   [
+    "Gusset width",
+    "88.9 mm at the zipper, 139.7 mm at the sides, 139.7 mm at the base"
+   ],
+   [
+    "Front face",
+    "12.7 mm smaller each side than the back"
+   ],
+   [
+    "Zipper drop down each side",
+    "88.9 mm"
+   ],
+   [
+    "Zipper panel",
+    "38.9 mm strip + 12 mm zipper + 38.9 mm strip, 411.9 mm long at the zipper"
+   ],
+   [
+    "Strap anchors",
+    "108 mm below the top at each end, 20° up; caught in the back face–gusset seam"
+   ],
+   [
+    "Strap pad",
+    "355.6 mm × 50.8 mm, slides on the strap"
+   ],
+   [
+    "Strap",
+    "1270 mm max, 25.4 mm webbing; slider and side-release buckle, so it can be worn on either shoulder"
+   ],
+   [
+    "Back panel",
+    "Back face + padding + backing, basted as one"
+   ],
+   [
+    "Hidden back pocket",
+    "Opening 50.8 mm below the top; magnets 100 mm apart"
+   ],
+   [
+    "Gear loops",
+    "2 under the front, 25.4 mm long"
+   ],
+   [
+    "Interior organiser",
+    "mesh zip pocket 185 mm × 169.3 mm with 4 small pockets"
+   ],
+   [
+    "Organiser attaches to",
+    "The back panel's backing, before it is basted to the back face"
+   ],
+   [
+    "Bound seams",
+    "Sew at 9.5 mm, then bind (tape covers 11.1 mm each side)"
+   ],
+   [
+    "Volume (approx.)",
+    "8.5 L"
+   ]
+  ],
+  "warnings": [],
+  "layouts": {
+   "shell": [
+    489.43,
+    538.37
+   ],
+   "stretchMesh": [
+    176.78,
+    194.46
+   ],
+   "padding": [
+    209.9,
+    230.89
+   ]
+  }
+ },
+ {
+  "case": "tote {\"construction\":\"wrapGusset\",\"frontInset\":25,\"seamFinish\":\"lined\",\"organiser\":true}",
+  "pieces": [
+   [
+    "Back face",
+    1,
+    "shell",
+    374.65,
+    400.05,
+    355.6,
+    381,
+    3,
+    2
+   ],
+   [
+    "Front face",
+    1,
+    "shell",
+    324.65,
+    375.05,
+    305.6,
+    356,
+    3,
+    2
+   ],
+   [
+    "Side + base gusset",
+    1,
+    "shell",
+    1087.03,
+    263.72,
+    1062.93,
+    242.15,
+    6,
+    0
+   ],
+   [
+    "Lining — Back face",
+    1,
+    "lining",
+    371.65,
+    397.05,
+    352.6,
+    378,
+    3,
+    7
+   ],
+   [
+    "Lining — Front face",
+    1,
+    "lining",
+    321.65,
+    372.05,
+    302.6,
+    353,
+    3,
+    7
+   ],
+   [
+    "Lining — Side + base gusset",
+    1,
+    "lining",
+    1076.77,
+    264.01,
+    1052.53,
+    242.37,
+    6,
+    0
+   ],
+   [
+    "Organiser — stretch pocket (back face)",
+    1,
+    "stretchMesh",
+    340.6,
+    272,
+    328.6,
+    260,
+    2,
+    2
+   ],
+   [
+    "Organiser — wing (back face)",
+    2,
+    "lining",
+    58.24,
+    389.1,
+    42.72,
+    360,
+    2,
+    2
+   ],
+   [
+    "Organiser — zip pocket panel (back face)",
+    2,
+    "lining",
+    262.21,
+    173.53,
+    243.16,
+    155,
+    0,
+    2
+   ],
+   [
+    "Zipper end tab (organiser pocket) (back face)",
+    2,
+    "lining",
+    42,
+    77.15,
+    42,
+    77.15,
+    0,
+    1
+   ],
+   [
+    "Organiser — slip pocket (back face)",
+    1,
+    "lining",
+    262.21,
+    169.05,
+    243.16,
+    150,
+    0,
+    2
+   ],
+   [
+    "Organiser — stretch pocket (front face)",
+    1,
+    "stretchMesh",
+    290.6,
+    272,
+    278.6,
+    260,
+    2,
+    2
+   ],
+   [
+    "Organiser — wing (front face)",
+    2,
+    "lining",
+    51.74,
+    391.43,
+    36.22,
+    360,
+    2,
+    2
+   ],
+   [
+    "Organiser — zip pocket panel (front face)",
+    2,
+    "lining",
+    225.21,
+    173.53,
+    206.16,
+    155,
+    0,
+    2
+   ],
+   [
+    "Zipper end tab (organiser pocket) (front face)",
+    2,
+    "lining",
+    42,
+    77.15,
+    42,
+    77.15,
+    0,
+    1
+   ],
+   [
+    "Organiser — slip pocket (front face)",
+    1,
+    "lining",
+    225.21,
+    169.05,
+    206.16,
+    150,
+    0,
+    2
+   ]
+  ],
+  "seams": [
+   [
+    "Front face to gusset",
+    1,
+    1017.6,
+    false
+   ],
+   [
+    "Back face to gusset",
+    1,
+    1101.2,
+    false
+   ],
+   [
+    "Stretch pocket to face (baste)",
+    1,
+    1177.2,
+    false
+   ],
+   [
+    "Wing bottom seam",
+    2,
+    49.5,
+    false
+   ],
+   [
+    "Wing to face (stitch)",
+    2,
+    360,
+    false
+   ],
+   [
+    "Zip pocket zipper",
+    1,
+    243.16,
+    false
+   ],
+   [
+    "Zip pocket bottom",
+    1,
+    243.16,
+    false
+   ],
+   [
+    "Wings to zip pocket sides",
+    2,
+    310,
+    false
+   ],
+   [
+    "Slip pocket bottom",
+    1,
+    243.16,
+    false
+   ],
+   [
+    "Slip pocket to zip pocket (baste sides)",
+    1,
+    300,
+    false
+   ],
+   [
+    "Pen loop elastic to face (top and bottom)",
+    2,
+    56,
+    false
+   ],
+   [
+    "Stretch pocket to face (baste)",
+    1,
+    1077.2,
+    false
+   ],
+   [
+    "Wing bottom seam",
+    2,
+    44.01,
+    false
+   ],
+   [
+    "Wing to face (stitch)",
+    2,
+    360,
+    false
+   ],
+   [
+    "Zip pocket zipper",
+    1,
+    206.16,
+    false
+   ],
+   [
+    "Zip pocket bottom",
+    1,
+    206.16,
+    false
+   ],
+   [
+    "Wings to zip pocket sides",
+    2,
+    310,
+    false
+   ],
+   [
+    "Slip pocket bottom",
+    1,
+    206.16,
+    false
+   ],
+   [
+    "Slip pocket to zip pocket (baste sides)",
+    1,
+    300,
+    false
+   ],
+   [
+    "Pen loop elastic to face (top and bottom)",
+    2,
+    56,
+    false
+   ]
+  ],
+  "hardware": [
+   [
+    "Webbing 25.4 mm — handles",
+    2,
+    635
+   ],
+   [
+    "Flat elastic 12.7 mm — stretch pocket fold",
+    1,
+    328.6
+   ],
+   [
+    "#5 coil zipper — organiser pocket",
+    1,
+    225.06
+   ],
+   [
+    "#5 zipper pull",
+    1,
+    null
+   ],
+   [
+    "Flat elastic 38.1 mm — pen loop",
+    1,
+    68
+   ],
+   [
+    "Flat elastic 12.7 mm — stretch pocket fold",
+    1,
+    278.6
+   ],
+   [
+    "#5 coil zipper — organiser pocket",
+    1,
+    188.06
+   ],
+   [
+    "#5 zipper pull",
+    1,
+    null
+   ],
+   [
+    "Flat elastic 38.1 mm — pen loop",
+    1,
+    68
+   ]
+  ],
+  "specs": [
+   [
+    "Finished size",
+    "355.6 mm W × 127 mm D × 381 mm H"
+   ],
+   [
+    "Top edge",
+    "Lined — shell and lining joined at top (9.5 mm allowance)"
+   ],
+   [
+    "Gusset length (finished)",
+    "1017.6 mm front edge, 1101.2 mm back edge"
+   ],
+   [
+    "Gusset width",
+    "127 mm at the top, 127 mm at the sides, 127 mm at the base"
+   ],
+   [
+    "Front face",
+    "25 mm smaller at each side and the base than the back"
+   ],
+   [
+    "Top circumference",
+    "920.1 mm"
+   ],
+   [
+    "Turning gap",
+    "Leave ~150 mm open in a lining seam"
+   ],
+   [
+    "Handle drop (approx.)",
+    "215.9 mm"
+   ],
+   [
+    "Interior organiser — back face",
+    "stretch pocket 328.6 mm × 130 mm; zip pocket 243.2 mm × 155 mm on 42.7 mm wings; slip pocket 243.2 mm × 75 mm; pen loop (2 loops)"
+   ],
+   [
+    "Interior organiser — front face",
+    "stretch pocket 278.6 mm × 130 mm; zip pocket 206.2 mm × 155 mm on 36.2 mm wings; slip pocket 206.2 mm × 75 mm; pen loop (2 loops)"
+   ],
+   [
+    "Organiser attaches to",
+    "The lining, before it is sewn in"
+   ],
+   [
+    "Volume (approx.)",
+    "17.2 L"
+   ]
+  ],
+  "warnings": [],
+  "layouts": {
+   "shell": [
+    644.72,
+    709.19
+   ],
+   "lining": [
+    886.48,
+    975.13
+   ],
+   "stretchMesh": [
+    272,
+    299.2
+   ]
+  }
  }
 ]
