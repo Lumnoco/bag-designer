@@ -6,15 +6,25 @@ BD.render = (function () {
   const U = BD.units;
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-  function arrow(x1, y1, x2, y2, head) {
+  // Double-headed (grain) unless `single`: then the head is only at x2,y2.
+  function arrow(x1, y1, x2, y2, head, single) {
     const a = Math.atan2(y2 - y1, x2 - x1), h = head;
     const tip = (x, y, dir) => [
       { x: x - dir * h * Math.cos(a - 0.45), y: y - dir * h * Math.sin(a - 0.45) }, { x, y },
       { x: x - dir * h * Math.cos(a + 0.45), y: y - dir * h * Math.sin(a + 0.45) }];
     return [
       { t: 'poly', cls: 'grain', pts: [{ x: x1, y: y1 }, { x: x2, y: y2 }] },
-      { t: 'poly', cls: 'grain', pts: tip(x2, y2, 1) },
-      { t: 'poly', cls: 'grain', pts: tip(x1, y1, -1) }
+      { t: 'poly', cls: 'grain', pts: tip(x2, y2, 1) }
+    ].concat(single ? [] : [{ t: 'poly', cls: 'grain', pts: tip(x1, y1, -1) }]);
+  }
+
+  // Drill mark: a small ring with a crosshair, to punch through the paper.
+  function drillMark(x, y) {
+    const r = 1.5, a = 2.6;
+    return [
+      { t: 'poly', cls: 'drill', closed: true, pts: Array.from({ length: 16 }, (_, i) => ({ x: x + r * Math.cos(Math.PI * i / 8), y: y + r * Math.sin(Math.PI * i / 8) })) },
+      { t: 'poly', cls: 'drill', pts: [{ x: x - a, y }, { x: x + a, y }] },
+      { t: 'poly', cls: 'drill', pts: [{ x, y: y - a }, { x, y: y + a }] }
     ];
   }
 
@@ -25,6 +35,19 @@ BD.render = (function () {
       if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) c = !c;
     }
     return c;
+  }
+
+  // Arrows from a fold line (m.x1..y2) to where it lands: `m.to` is the offset
+  // from the crease to the line it folds onto. Two arrows, a quarter and
+  // three quarters along, as long as that offset (at most 30 mm).
+  function foldWay(m) {
+    const len = Math.hypot(m.to.x, m.to.y);
+    if (!len) return [];
+    const L = Math.min(len, 30), ux = m.to.x / len, uy = m.to.y / len;
+    return [0.25, 0.75].flatMap((fr) => {
+      const x = m.x1 + (m.x2 - m.x1) * fr, y = m.y1 + (m.y2 - m.y1) * fr;
+      return arrow(x, y, x + ux * L, y + uy * L, Math.min(3, L / 3), true);
+    });
   }
 
   // "Cut on fold" bracket along the fold edge, with a rotated label.
@@ -51,10 +74,27 @@ BD.render = (function () {
     return out;
   }
 
+  // A paper guide (BD.output.guides): the strip outline at cut length, a tick
+  // across it at each mark (a stub at both edges, so the title stays clear),
+  // the title and the cut length.
+  function guidePrims(pc, f) {
+    const out = [], w = pc.w, h = pc.h, stub = h * 0.22;
+    out.push({ t: 'poly', cls: 'guide', closed: true, pts: [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }] });
+    for (const m of pc.marks) {
+      out.push({ t: 'poly', cls: 'guide', pts: [{ x: m.x1, y: 0 }, { x: m.x1, y: stub }] }, { t: 'poly', cls: 'guide', pts: [{ x: m.x1, y: h - stub }, { x: m.x1, y: h }] });
+      if (m.label) out.push({ t: 'text', cls: 'mark', x: m.x1 + 1.2, y: stub - 0.9, s: m.label, size: Math.min(2.8, stub * 0.7) });
+    }
+    const size = Math.min(5, h * 0.2, (w * 0.9) / (pc.name.length * 0.58)), sub = `Cut length ${f(w)}${pc.qty > 1 ? ` · cut ${pc.qty}` : ''}`;
+    out.push({ t: 'text', cls: 'label', x: w / 2, y: h / 2 - size * 0.1, s: pc.name, size, bold: true, anchor: 'middle' });
+    out.push({ t: 'text', cls: 'label', x: w / 2, y: h / 2 + size * 1.2, s: sub, size: size * 0.7, anchor: 'middle' });
+    return out;
+  }
+
   // Primitives for one piece, in its own mm coordinates (cut bbox at 0,0).
   // `labels` optionally maps material ids to display names.
   function prims(pc, unit, denom, labels) {
     const f = (mm) => U.fmt(mm, unit, { denom });
+    if (pc.guide) return guidePrims(pc, f);
     const out = [];
     out.push({ t: 'poly', cls: 'cut ' + pc.material, pts: pc.cut, closed: true });
     out.push({ t: 'poly', cls: 'seam', pts: pc.finished, closed: true });
@@ -67,10 +107,21 @@ BD.render = (function () {
     for (const m of pc.marks) {
       if (m.type === 'line') {
         out.push({ t: 'poly', cls: m.style, pts: [{ x: m.x1, y: m.y1 }, { x: m.x2, y: m.y2 }] });
+        if (m.to) out.push(...foldWay(m));
         if (m.label) out.push({ t: 'text', x: Math.min(m.x1, m.x2) + 3, y: Math.min(m.y1, m.y2) - 1.2, s: m.label, size: fs * 0.55, cls: 'mark' });
+      } else if (m.type === 'pleat') {
+        // Crease, the line it lands on, and arrows between them.
+        out.push({ t: 'poly', cls: 'fold', pts: [{ x: m.x1, y: m.y1 }, { x: m.x2, y: m.y2 }] });
+        out.push({ t: 'poly', cls: 'place', pts: [{ x: m.x1 + m.to.x, y: m.y1 + m.to.y }, { x: m.x2 + m.to.x, y: m.y2 + m.to.y }] });
+        out.push(...foldWay(m));
+        const label = m.label != null ? m.label : 'pleat: fold to line';
+        if (label) out.push({ t: 'text', x: Math.min(m.x1, m.x2) + 3, y: Math.min(m.y1, m.y2) - 1.2, s: label, size: fs * 0.55, cls: 'mark' });
       } else if (m.type === 'path') {
         out.push({ t: 'poly', cls: m.style, pts: m.pts });
         if (m.label) out.push({ t: 'text', x: m.pts[0].x + 3, y: m.pts[0].y - 1.2, s: m.label, size: fs * 0.55, cls: 'mark' });
+      } else if (m.type === 'drill') {
+        out.push(...drillMark(m.x, m.y));
+        if (m.label) out.push({ t: 'text', x: m.x + 3, y: m.y - 1.2, s: m.label, size: fs * 0.55, cls: 'mark' });
       } else if (m.type === 'rect') {
         out.push({ t: 'poly', cls: m.style, closed: true, pts: [{ x: m.x, y: m.y }, { x: m.x + m.w, y: m.y }, { x: m.x + m.w, y: m.y + m.h }, { x: m.x, y: m.y + m.h }] });
         if (m.label) out.push({ t: 'text', x: m.x + m.w / 2, y: m.y + m.h / 2 + fs * 0.2, s: m.label, size: Math.min(fs * 0.55, m.w / 6), anchor: 'middle', cls: 'mark' });

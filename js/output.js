@@ -12,8 +12,14 @@ BD.output = (function () {
 
   function moveMark(m, fn) {
     const c = Object.assign({}, m);
-    if (c.type === 'line') { const a = fn({ x: c.x1, y: c.y1 }), b = fn({ x: c.x2, y: c.y2 }); Object.assign(c, { x1: a.x, y1: a.y, x2: b.x, y2: b.y }); }
+    if (c.type === 'line' || c.type === 'pleat') {
+      const a = fn({ x: c.x1, y: c.y1 }), b = fn({ x: c.x2, y: c.y2 });
+      Object.assign(c, { x1: a.x, y1: a.y, x2: b.x, y2: b.y });
+      // `to` is an offset, so it turns and flips with the piece but doesn't shift.
+      if (c.to) { const o = fn({ x: 0, y: 0 }), t = fn(c.to); c.to = { x: t.x - o.x, y: t.y - o.y }; }
+    }
     else if (c.type === 'path') c.pts = c.pts.map(fn);
+    else if (c.type === 'drill') Object.assign(c, fn({ x: c.x, y: c.y }));
     else if (c.type === 'rect') {
       const cs = [fn({ x: c.x, y: c.y }), fn({ x: c.x + c.w, y: c.y + c.h })];
       Object.assign(c, { x: Math.min(cs[0].x, cs[1].x), y: Math.min(cs[0].y, cs[1].y) });
@@ -86,6 +92,24 @@ BD.output = (function () {
     return [a, b];
   }
 
+  // Paper guides (st.paperGuides): for each roll item the design computes
+  // (zipper, webbing), a strip of its width at its cut length with ticks where
+  // the length matters, to lay beside the roll and cut to. Pieces for the PDF
+  // page plan only; they are not part of the pattern or the cut list.
+  function guides(res, st) {
+    if (!st.paperGuides) return [];
+    return (res.hardware || []).filter((h) => h.guide && h.length > 0).map((h, i) => {
+      const g = h.guide;
+      const pc = BD.parts.piece({
+        id: 'guide-' + (i + 1), name: g.label, qty: h.qty, material: 'guide', grain: 'horizontal', lineable: false,
+        shape: G.rect(h.length, g.w, 0, 0, 0, 0),
+        marks: g.marks.map((m) => ({ type: 'line', style: 'guide', x1: m.at, y1: 0, x2: m.at, y2: g.w, label: m.label }))
+      });
+      pc.guide = true;
+      return pc;
+    });
+  }
+
   // Printable pieces for display / print, honouring st.unfold and st.pairs.
   function pieces(res, st, filter) {
     const list = res.pieces.filter((pc) => pc.primary !== false && (!filter || filter(pc)));
@@ -98,5 +122,5 @@ BD.output = (function () {
     return out;
   }
 
-  return { pieces, unfold, bothHalves };
+  return { pieces, guides, unfold, bothHalves };
 })();

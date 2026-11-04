@@ -136,6 +136,17 @@ unfolding and pairs sit with the pattern PDF.
   the fit's ease table, seam checks, specs, cut list, notions, seams, yardage and a small-scale
   overview of every piece.
 - Turn off *Include plain rectangles in PDF* to print only shaped pieces.
+- Bags have three optional marks in the same settings (all off by default; designs saved before
+  them draft as they did, and they show on screen and in the projector too):
+  **Drill marks** are small rings with a crosshair, to punch through the paper, at the free end of
+  each webbing handle and the corners of each pocket (also dots on the spec-sheet overview).
+  **Relief-cut marks** are short orange snips from the cut line into the seam allowance wherever
+  the stitch line curves tighter than a radius you set (1½" to start; thick fabric wants gentler
+  curves too). They are 13–25 mm apart, under 3 mm deep and stop at least 2 mm short of the
+  stitch line (the Tech Pouch's "less than 1/8 in"). **Zipper and webbing guides** print a strip
+  at the cut length and width of each zipper (main, pocket) and each handle and loop webbing, with
+  ticks at the seam lines, tab edges, bag edge or fold, and the centre; they tile like any piece
+  and are not in the cut list.
 - Apparel: *Print fold pieces opened out* prints "cut on fold" pieces full width with the centre
   line marked, and *Pairs → Print both halves* prints a mirrored copy of every pair. Both are for
   single-layer cutting and also apply to the on-screen pattern and the projector. The fabric layout
@@ -152,6 +163,7 @@ unfolding and pairs sit with the pattern PDF.
 `js/designs/*.js` holds one generator per bag style. Each returns pieces, seams, hardware
 and specs. `js/parts.js` has shared zipper, pocket and webbing logic, and
 `js/bags/finalize.js` adds pockets, lining, binding and the seam checks from `js/bags/checks.js`.
+`js/marks.js` applies the mark settings (drops drill marks, computes relief snips).
 `js/bags/fabrics.js` holds the bag fabric roles (a piece's role is its `material`; the design's
 `pieceFabrics` and each pocket's `fabric` choose it).
 `js/bags/gusset.js` (`BD.gusset`) shapes wrap-around gussets: `profile(stations)` is the width at
@@ -166,6 +178,21 @@ binding. An edge is a name from `G.nameEdges` (every `G.rect` has top/right/bott
 `P.boxedPanel` names its sides, base and cut-outs), an edge tag, an arc-length range `[s0, s1]`, or
 the whole outline. `P.edgeLength(pieceOrShape, edge)` measures one on the current outline, so a
 generator can size a piece to another (e.g. a gusset to `edgeLength(face, 'gusset')`).
+**Piece marks** are plain objects in a piece's `marks`, in the generator's drafting coordinates
+(`P.piece` shifts them with the cut outline); `render.prims` draws them for the screen, PDF and
+projector alike, and they open out and mirror with the piece. Types: `line` (`style: 'fold'`,
+`'place'`), `path`, `rect` (placement), and
+- `P.drill(x, y, label?)`: a drill mark. Generators can always add them; the Drill marks setting
+  decides whether they show. Handle ends (`P.handleMarks`) and pockets add them already.
+- `P.pleat(x1, y1, x2, y2, dx, dy, label?)`: a pleat. The crease, the line it folds onto (the
+  crease moved by `dx, dy`) and arrows between them, labelled "pleat: fold to line". For a fold
+  with a direction but no landing line, add `to: { x, y }` to a `line` mark: arrows only.
+- Relief snips are `line` marks with `style: 'snip'`, made by `BD.marks.relief(piece, radius)`
+  for any shaped piece when the setting is on; a generator doesn't add them.
+- Paper guides: give a hardware item `guide: P.guide(label, width, [[distance, 'tick label'], …])`.
+  With the setting on, `BD.output.guides(result, state)` turns each such item with a `length`
+  into a strip for the PDF page plan.
+
 Apparel lives in `js/apparel/`
 (measurements, fit, fabrics, block, sleeve, style lines, `designs/top.js`, calibration).
 `js/engine.js` runs the category, the seam checks and yardage. `js/render.js` renders SVG,

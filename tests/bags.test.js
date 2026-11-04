@@ -104,6 +104,23 @@ module.exports = ({ load, test, assert, snapshot }) => {
     }
   });
 
+  // Drill marks, relief snips and paper guides only add marks and print pieces; the draft stays as it was.
+  test(`bags: marks settings leave the draft alone (${MATRIX.length} cases)`, () => {
+    const draft = (r) => JSON.stringify([r.pieces.map((pc) => [pc.id, pc.name, pc.qty, pc.material, pc.cut, pc.finished, pc.notches]), r.seams, r.hardware.map((h) => [h.item, h.qty, h.length, h.note]), r.specs, r.warnings, r.checks, r.fabrics,
+      Object.entries(r.layouts).map(([k, L]) => [k, L.length, L.buy, L.placed.map((pl) => [pl.x, pl.y, pl.rot])])]);
+    let snips = 0, drills = 0;
+    for (const [style, o] of MATRIX) {
+      const tag = style + ' ' + JSON.stringify(o), a = run(style, o).r, b = run(style, Object.assign({}, o, { drillMarks: true, reliefCuts: true, paperGuides: true })).r;
+      assert.equal(draft(a), draft(b), tag + ': draft changed');
+      b.pieces.forEach((pc, i) => {
+        const extra = pc.marks.filter((m) => !a.pieces[i].marks.some((n) => JSON.stringify(n) === JSON.stringify(m)));
+        assert.ok(extra.every((m) => m.type === 'drill' || m.style === 'snip'), `${tag}: ${pc.name} gained ${extra.map((m) => m.type + '/' + m.style).join()}`);
+        snips += extra.filter((m) => m.style === 'snip').length; drills += extra.filter((m) => m.type === 'drill').length;
+      });
+    }
+    assert.ok(snips > 0 && drills > 0, `marks were added (${snips} snips, ${drills} drill marks)`);
+  });
+
   test('bags: a mismatched seam fails its check and warns', () => {
     const orig = BD.designs.tote;
     try {
