@@ -38,7 +38,7 @@ BD.categories.bags = {
 
     // Lining: rerun the generator with slightly smaller dims.
     const lined = p.seamFinish === 'lined';
-    let liningSeams = [];
+    let liningSeams = [], faces = shell.inside || [];   // the faces an interior organiser can go on
     if (lined) {
       const e = p.liningEase || 0;
       const q = Object.assign({}, p, {
@@ -52,7 +52,16 @@ BD.categories.bags = {
         pieces.push(x);
       });
       liningSeams = BD.bags.checks.lining(lin.seams);
+      faces = (lin.inside || []).map((h) => Object.assign({}, h, { piece: 'L-' + h.piece }));
     }
+
+    // Interior organiser: sewn to the lining's (or the shell's) inside, after the pockets.
+    const org = BD.organiser.build(p, faces, pieces);
+    pieces.push(...org.pieces);
+    seams = seams.concat(org.seams);
+    hardware.push(...org.hardware);
+    specs.push(...org.specs);
+    warnings.push(...org.warnings);
 
     // Binding tape.
     const bound = p.seamFinish === 'bound';

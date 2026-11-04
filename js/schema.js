@@ -21,20 +21,25 @@ BD.schema = (function () {
     shellFabric: 'bagShell', liningFabric: 'bagLining', fabricWidth: 56 * IN, liningWidth: 56 * IN,
     contrastFabric: '', meshFabric: '', paddingFabric: '', pieceFabrics: {}, allowRotate: true, cutGap: 0.25 * IN, waste: 10,
     paper: 'letter', printRects: true, rollLength: 0, unfold: false, pairs: 'mirror',
-    drillMarks: false, reliefCuts: false, reliefRadius: 1.5 * IN, paperGuides: false
+    drillMarks: false, reliefCuts: false, reliefRadius: 1.5 * IN, paperGuides: false,
+    // Interior organiser (BD.organiser): off until asked for; the parts are the Tech Pouch's.
+    organiser: false, orgStretch: true, orgElastic: true, orgZip: 'wings', orgCells: 4, orgSlip: true, orgSlipFuse: false, orgPen: true, orgFabric: 'auto'
   };
 
   // Loaded when switching style (unless that style was used before this session).
   const plainWrap = { cornerRadius: DEFAULTS.cornerRadius, gussetTop: 0, gussetSide: 0, gussetBase: 0, frontInset: 0 };
+  // Which organiser parts a type starts with: the Tech Pouch's kit, or the sling's mesh zip pocket.
+  const kit = { orgStretch: true, orgZip: 'wings', orgSlip: true, orgPen: true };
   const PRESETS = {
     // The gusset shape, corner radius and zipper drop are in each preset so the
     // sling's don't carry over when switching type (each type remembers its own).
-    pouch: { W: 10 * IN, H: 5 * IN, D: 4 * IN, construction: 'endPanels', zipEnds: 'intoSeam', ...plainWrap, zipDrop: 0 },
-    tote: { W: 14 * IN, H: 15 * IN, D: 5 * IN, construction: 'boxedCorners', ...plainWrap },
+    pouch: { W: 10 * IN, H: 5 * IN, D: 4 * IN, construction: 'endPanels', zipEnds: 'intoSeam', ...plainWrap, zipDrop: 0, ...kit },
+    tote: { W: 14 * IN, H: 15 * IN, D: 5 * IN, construction: 'boxedCorners', ...plainWrap, ...kit },
     // Peak Design Outdoor Sling 7L: 13 × 8.5 × 5.5 in, tapered, zipper over the top and down the sides.
     sling: { W: 13 * IN, H: 8.5 * IN, D: 5.5 * IN, construction: 'wrapGusset', zipEnds: 'intoSeam', ...plainWrap,
-      cornerRadius: 1.5 * IN, zipDrop: 3.5 * IN, frontInset: 0.5 * IN, gussetTop: 3.5 * IN },
-    rolltop: { H: 14 * IN, baseShape: 'round', baseDiameter: 7 * IN, closure: 'rolltop', cornerRadius: DEFAULTS.cornerRadius }
+      cornerRadius: 1.5 * IN, zipDrop: 3.5 * IN, frontInset: 0.5 * IN, gussetTop: 3.5 * IN,
+      orgStretch: false, orgZip: 'mesh', orgSlip: false, orgPen: false },
+    rolltop: { H: 14 * IN, baseShape: 'round', baseDiameter: 7 * IN, closure: 'rolltop', cornerRadius: DEFAULTS.cornerRadius, ...kit }
   };
 
   const is = (k, ...v) => (p) => v.includes(p[k]);
@@ -149,6 +154,21 @@ BD.schema = (function () {
       { key: 'backPocket', label: 'Hidden back pocket (magnets)', type: 'bool' },
       { key: 'backPocketTop', label: 'Pocket opening below top', type: 'len', show: (p) => p.backPocket },
       { key: 'gearLoops', label: 'Gear loops under the bag', type: 'int' }
+    ] },
+    // Interior organiser (BD.organiser): sewn to the lining, or inside an unlined bag.
+    { title: 'Interior organiser', cat: 'bags', group: 'hardware', show: (p) => BD.organiser.available(p),
+      summary: (p) => (!p.organiser ? 'Off' : [p.orgStretch ? 'stretch pocket' : '', { wings: 'wings + zip pocket', mesh: 'mesh zip pocket' }[p.orgZip] || '', p.orgZip === 'wings' && p.orgSlip ? 'slip pocket' : '',
+        p.orgPen ? 'pen loop' : ''].filter(Boolean).join(', ') || 'No parts chosen'), fields: [
+      { key: 'organiser', label: 'Interior organiser', type: 'bool',
+        help: (p) => (p.seamFinish === 'lined' ? 'Sewn to the lining before it goes in' : isSling(p) && p.backPadding === 'foam' ? 'Sewn to the back panel\'s backing' : 'Sewn inside the shell: the stitching shows on the outside') },
+      { key: 'orgStretch', label: 'Stretch mesh pocket', type: 'bool', show: (p) => p.organiser },
+      { key: 'orgElastic', label: 'Elastic in the pocket fold', type: 'bool', show: (p) => p.organiser && p.orgStretch },
+      { key: 'orgZip', label: 'Zip pocket', type: 'select', show: (p) => p.organiser, options: [['none', 'None'], ['wings', 'On accordion wings'], ['mesh', 'Mesh with small pockets']] },
+      { key: 'orgCells', label: 'Small pockets inside it', type: 'int', show: (p) => p.organiser && p.orgZip === 'mesh' },
+      { key: 'orgSlip', label: 'Slip pocket on the zip pocket', type: 'bool', show: (p) => p.organiser && p.orgZip === 'wings' },
+      { key: 'orgSlipFuse', label: 'Fusible web in the slip pocket', type: 'bool', show: (p) => p.organiser && p.orgZip === 'wings' && p.orgSlip },
+      { key: 'orgPen', label: 'Pen loop', type: 'bool', show: (p) => p.organiser },
+      { key: 'orgFabric', label: 'Pocket fabric', type: 'select', show: (p) => p.organiser, options: [['auto', 'Lining (shell if unlined)'], ['shell', 'Shell'], ['contrast', 'Contrast']] }
     ] },
     { title: 'Pockets', cat: 'bags', group: 'hardware', custom: 'pockets',
       summary: (p) => { const n = (p.pockets || []).length; return n ? `${n} pocket${n > 1 ? 's' : ''}` : 'No pockets'; } },

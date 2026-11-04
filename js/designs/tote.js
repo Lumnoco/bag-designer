@@ -11,6 +11,8 @@ BD.designs.tote = function (p, lining) {
   // a, b: the two sides the seam joins (see BD.parts.edgePath); b is null for binding.
   const seam = (name, length, count, bound, a, b) => out.seams.push({ name, length, count, bound, a, b });
   const E = P.edge, Rv = P.rev;
+  // A face the interior organiser can be sewn to (BD.organiser): its piece, centre line and size.
+  const inside = (piece, cx, top, dir, w, h, rr, faces, name) => ({ piece, cx, top, dir, w, h, rr, faces, name });
 
   const lined = p.seamFinish === 'lined';
   const hem = !lined && p.topFinish === 'hem';
@@ -50,6 +52,8 @@ BD.designs.tote = function (p, lining) {
       notches: [{ x: wt / 2, y: hp - c }, ...(fold ? [] : [{ x: wt / 2, y: hp }])] }));
     out.hosts.front = { pieceId: 'panel', cx: wt / 2, top: 0, dir: 1 };
     out.hosts.back = fold ? { pieceId: 'panel', cx: wt / 2, top: 2 * hp, dir: -1 } : out.hosts.front;
+    out.inside = fold ? [inside('panel', wt / 2, 0, 1, W, H, 0, 1, 'front face'), inside('panel', wt / 2, 2 * hp, -1, W, H, 0, 1, 'back face')]
+      : [inside('panel', wt / 2, 0, 1, W, H, 0, 2, 'front and back faces')];
     mock3d = { ids: { front: 'panel', back: 'panel', left: 'panel', right: 'panel', base: 'panel' } };
     topCirc = 2 * wt;
     out.specs.push(['Boxed-corner cut-out', `${f(c)} square (from raw edges)`]);
@@ -87,6 +91,7 @@ BD.designs.tote = function (p, lining) {
         marks: [...hemLinesV(0, 0, D, 1), ...hemLinesV(Lg, 0, D, -1)] }));
       out.hosts.front = { pieceId: 'face', cx: W / 2, top: 0, dir: 1 };
       out.hosts.back = out.hosts.front;
+      out.inside = [inside('face', W / 2, 0, 1, W, H, r, 2, 'front and back faces')];
       wrapIn = { back: { run: P.edgePath(face, 'gusset'), close: P.edgePath(face, 'top') }, front: null, widths: [[0, D], [0.5, D]] };
       topCirc = 2 * (W + D);
       out.specs.push(['Gusset length (finished)', f(Lg)]);
@@ -125,6 +130,8 @@ BD.designs.tote = function (p, lining) {
         marks: [...hemEnd(g.top[0], g.bot[0], m), ...hemEnd(g.top[n], g.bot[g.bot.length - 1], m)] }));
       out.hosts.front = { pieceId: ff ? 'front' : 'face', cx: Wf / 2, top: 0, dir: 1 };
       out.hosts.back = { pieceId: 'face', cx: W / 2, top: 0, dir: 1 };
+      out.inside = ff ? [inside('face', W / 2, 0, 1, W, H, r, 1, 'back face'), inside('front', Wf / 2, 0, 1, Wf, Hf, rf, 1, 'front face')]
+        : [inside('face', W / 2, 0, 1, W, H, r, 2, 'front and back faces')];
       topCirc = W + Wf + g.ends[0] + g.ends[1];
       out.specs.push(['Gusset length (finished)', ff ? `${f(Lf)} front edge, ${f(Lb)} back edge` : f(Lb)]);
       out.specs.push(['Gusset width', `${f(widths[0][1])} at the top, ${f(widths[1][1])} at the sides, ${f(widths[2][1])} at the base`]);
@@ -157,6 +164,7 @@ BD.designs.tote = function (p, lining) {
       marks: hemLines(0, D, 0, 1), notches: [{ x: D / 2, y: H }] }));
     out.hosts.front = { pieceId: 'body', cx: W / 2, top: 0, dir: 1 };
     out.hosts.back = { pieceId: 'body', cx: W / 2, top: L, dir: -1 };
+    out.inside = [inside('body', W / 2, 0, 1, W, H, 0, 1, 'front face'), inside('body', W / 2, L, -1, W, H, 0, 1, 'back face')];
     mock3d = { ids: { front: 'body', back: 'body', base: 'body', left: 'end', right: 'end' } };
     topCirc = 2 * (W + D);
     topEdges = [E('body', 'top'), E('end', 'top'), E('body', 'bottom'), E('end', 'top')];

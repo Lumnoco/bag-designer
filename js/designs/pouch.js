@@ -16,6 +16,8 @@ BD.designs.pouch = function (p, lining, opts) {
   // a, b: the two sides the seam joins (see BD.parts.edgePath).
   const seam = (name, length, count, bound, a, b) => out.seams.push({ name, length, count, bound, a, b });
   const E = P.edge, Rv = P.rev, zip = { len: z.exposed, label: 'zipper' };
+  // A face the interior organiser can be sewn to (BD.organiser): its piece, centre line and size.
+  const inside = (piece, cx, top, dir, w, h, rr, faces, name) => ({ piece, cx, top, dir, w, h, rr, faces, name });
 
   out.specs.push(['Finished size', `${f(W)} L × ${f(D)} D × ${f(H)} H`]);
   out.specs.push(['Zipper', `${z.size} coil, tape ${f(z.tape)}, seam allowance at zipper ${f(z.zipSA)}`]);
@@ -49,6 +51,7 @@ BD.designs.pouch = function (p, lining, opts) {
       }));
       out.hosts.front = { pieceId: 'body', cx: W / 2, top: 0, dir: 1 };
       out.hosts.back = { pieceId: 'body', cx: W / 2, top: L, dir: -1 };
+      out.inside = [inside('body', W / 2, 0, 1, W, H, 0, 1, 'front face'), inside('body', W / 2, L, -1, W, H, 0, 1, 'back face')];
       mock3d = { ids: { front: 'body', back: 'body', base: 'body', left: 'end', right: 'end', top: 'zstrip' } };
       seam('Zipper panel to body', W, 2, true, E('zstrip', 'bottom'), Rv('body', 'top'));
       // The whole end panel, from its zipper edge round: zipper panel end, then down the body's side.
@@ -161,6 +164,10 @@ BD.designs.pouch = function (p, lining, opts) {
         if (t > 0) out.specs.push(['Front face', `${f(t)} smaller each side than the back`]);
         out.faces = { W, H, r, t, Wf, Hf: H - 2 * t, rf, Pf, Pa, sb: zipStripLen / 2, sf: a / 2 };
       }
+      const fk = out.faces;
+      out.inside = fk.t > 0
+        ? [inside('face', W / 2, 0, 1, W, H, r, 1, 'back face'), inside('front', fk.Wf / 2, 0, 1, fk.Wf, fk.Hf, fk.rf, 1, 'front face')]
+        : [inside('face', W / 2, 0, 1, W, H, r, 2, 'front and back faces')];
       if (drop > 0) out.specs.push(['Zipper drop down each side', f(drop)]);
     }
 
@@ -216,6 +223,9 @@ BD.designs.pouch = function (p, lining, opts) {
     add(P.piece({ id: 'panel', name: fold ? 'Body (folded at base)' : 'Front / back panel', qty: fold ? 1 : 2, shape, notches, marks }));
     out.hosts.front = { pieceId: 'panel', cx: wt / 2, top: 0, dir: 1 };
     out.hosts.back = fold ? { pieceId: 'panel', cx: wt / 2, top: 2 * hp, dir: -1 } : out.hosts.front;
+    // Only the middle W of the panel is flat; the outer D/2 each side folds into the box's sides.
+    out.inside = fold ? [inside('panel', wt / 2, 0, 1, W, H, 0, 1, 'front face'), inside('panel', wt / 2, 2 * hp, -1, W, H, 0, 1, 'back face')]
+      : [inside('panel', wt / 2, 0, 1, W, H, 0, 2, 'front and back faces')];
     mock3d = { ids: { front: 'panel', back: 'panel', left: 'panel', right: 'panel', base: 'panel', top: 'panel' } };
     zipSpan = wt;
     out.specs.push(['Boxed-corner cut-out', `${f(c)} square (from raw edges)`]);

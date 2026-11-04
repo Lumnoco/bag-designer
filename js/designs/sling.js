@@ -32,6 +32,8 @@ BD.designs.sling = function (p, lining) {
     if (out.mockup.wrap) out.mockup.wrap.ids = Object.assign({}, out.mockup.wrap.ids, { front: 'front' });
   }
   face.name = 'Back face';
+  // Interior organiser: the back face only (the biggest flat face, held against the body).
+  out.inside = [{ piece: 'face', cx: k.W / 2, top: 0, dir: 1, w: k.W, h: k.H, rr: k.r, faces: 1, name: 'back face' }];
   // Volume: the faces' mean area times the gusset's mean width (its area over its length).
   const area = (pc) => Math.abs(G.signedArea(pc.finished)), g0 = get('gusset');
   const volume = (area(face) + area(front)) / 2 * area(g0) / ((P.edgeLength(g0, 'top') + P.edgeLength(g0, 'bottom')) / 2);
@@ -104,6 +106,8 @@ BD.designs.sling = function (p, lining) {
     out.pieces.push(P.piece({ id: 'backing', name: 'Back panel backing', shape: faceShape(), lineable: false,
       note: 'Padding between this and the back face; baste the layers together inside the seam allowance.' }));
     out.specs.push(['Back panel', 'Back face + padding + backing, basted as one']);
+    // The backing is the face's outline in the face's cut coordinates: the organiser is sewn to it before it is basted on.
+    Object.assign(out.inside[0], { piece: 'backing', cx: k.W / 2 + face.tx, top: face.ty });
   }
 
   // ---- Hidden back pocket: the back face below an opening, magnets in its hem ----

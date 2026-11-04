@@ -53,13 +53,14 @@ BD.bagFabrics = (function () {
 
   // Whether the design's pieces or pockets use a role right now.
   function uses(p, role) {
-    return (p.pockets || []).some((pk) => pocketRole(pk) === role) || own(p).some((pc) => pc.role === role);
+    return (p.pockets || []).some((pk) => pocketRole(pk) === role) || BD.organiser.roles(p).includes(role) || own(p).some((pc) => pc.role === role);
   }
   // Every role the design points at, current pieces or not (for Library usage and files).
   function referenced(p) {
     const out = new Set(['shell', 'lining']);
     Object.keys(p.pieceFabrics || {}).forEach((id) => out.add(pieceRole(p, id)));
     (p.pockets || []).forEach((pk) => out.add(pocketRole(pk)));
+    BD.organiser.roles(p).forEach((r) => out.add(r));
     own(p).forEach((pc) => out.add(pc.role));
     return ROLES.filter((r) => out.has(r.id)).map((r) => r.id);
   }
