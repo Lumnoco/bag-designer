@@ -96,6 +96,25 @@ shape between them. On a pouch the zipper panel then sits on the top's straight 
 and a front inset past the corner radius makes its two strips trapezoids. Checked against the
 LearnMYOG Tech Pouch's Gusset A (see `docs/tech-pouch-gusset.md`).
 
+**Front face split** (wrap-around gusset; under *Size*, after the LearnMYOG Tech Pouch's Front A /
+Front B): a seam across the front face cuts it into **Front A** (the top) and **Front B** (the main
+face). **Seam below the top** sets its height at the centre (0 = a third of the height). Two kinds:
+- **Colour block** (pouch, sling, tote): a straight seam, tilted by **Seam angle**. The panels are
+  the face cut in two, so the gusset doesn't change.
+- **Shouldered** (pouch and sling): the top of the face tilts onto the top of the bag. A dart at
+  each top corner, its apex **Shoulder dart width** in from the side and its legs **Shoulder dart
+  angle** apart on the side, is taken out of the face. Front A's edge runs up each upper leg and
+  Front B's down each lower leg (its angled shoulders), both the same length. Front B pivots at
+  each apex, where a relief snip (`P` snip mark, labelled *pivot*) goes into its allowance. The
+  face's run round the gusset is shorter by the two dart openings, and the gusset (and a clamshell's
+  zipper gusset) is drafted to that run. A lined bag's front lining is one piece that sews the two
+  darts (legs drawn, notched at the stitch line, drill mark at the apex). The darts need the
+  straight of the sides; if they don't fit, the bag warns and drafts the front whole.
+Front A and Front B appear under *Fabric per piece* (shell or contrast), the seam checks cover the
+split seam and the face–gusset seams, pockets and an unlined organiser go on Front B, and the 3D
+preview draws both panels in their fabrics (on a shouldered front the top sits lower by the dart
+openings). Not yet checked against the Tech Pouch pattern itself.
+
 **Sling** (after the Peak Design Outdoor Sling 7L: 13 × 8½ × 5½ in): the pouch's faces and wrap-around
 gusset, with the back face ½ in bigger all round than the front, the gusset narrower at the zipper
 ends, and the zipper over the top and 3½ in down each side. With a taper the zipper panel bends
@@ -249,6 +268,14 @@ the face; `build` returns the pieces, seams, notions and specs and adds the plac
 host. Its seams pair real edges (wing slant against wing slant, wing inner edge against the zip
 pocket's two sides, a pocket's zipper edges) or a piece's outline against `{ len, label }` for the
 stretch of face it is stitched to, so `BD.bags.checks` measures them like any other.
+`js/bags/split.js` (`BD.faceSplit`) splits the front face. `shoulder(p, w, h, r)` plans the darts on
+a pouch face (`cut`: the dart openings as arc ranges; `skip(s0, s1)` the stitch-line ranges between
+them; `run(s0, s1)` the front's run as the gusset meets it, Front A moved down onto Front B; `key(q)`
+the same for a key point); the pouch draws the gusset's front run through it and records `out.split`.
+`apply(p, out)` then cuts the shell's front (`front`, or a shared `face`, which becomes the back face)
+with `G.splitShape` into `frontA` and `frontB` (the seam tagged `split`), remaps every seam side on the
+front by arc length, and moves notches, marks, pocket hosts and organiser faces; finalize and *Fabric
+per piece* call it after the generator. The lining run is never split.
 `js/bags/gusset.js` (`BD.gusset`) shapes wrap-around gussets: `profile(stations)` is the width at
 fraction `t` of the length (`[[t, w], …]`, t from 0 at an end to 0.5 at the centre); `match`
 pairs points on the front and back face runs; `unroll(a, b)` lays the ruled surface between two
