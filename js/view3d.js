@@ -166,6 +166,8 @@ BD.view3d = (function () {
   // The selected piece changed elsewhere (the pattern, the inspector's ×).
   function mark(id) { sel = id; if (model && svg) schedule(); }
   const reset = () => { view = Object.assign({}, HOME); schedule(); };
+  // A garment's flat sketch replaces the card's contents: forget the bag.
+  const clear = () => { model = null; svg = null; };
 
-  return { attach, show, mark, reset, camera, tone };
+  return { attach, show, mark, reset, clear, camera, tone };
 })();

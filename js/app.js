@@ -125,7 +125,7 @@
     // Garments show a flat sketch; bags a 3D preview (the old isometric mockup if a style gives no 3D shape).
     const flat = result.mockup && result.mockup.type === 'flat';
     $('mockup').classList.toggle('flat', !!flat);
-    if (flat) $('mockup').innerHTML = BD.flats.render(result.mockup);
+    if (flat) { BD.view3d.clear(); $('mockup').innerHTML = BD.flats.render(result.mockup); }
     else if (!BD.view3d.show(result, R.mockupView(result.mockup))) $('mockup').classList.add('flat');
     $('stats').innerHTML = stats();
     $('warnings').innerHTML = result.warnings.map((w) => `<div class="warn">${esc(w)}</div>`).join('');
@@ -410,6 +410,7 @@
     Object.assign(st(), { units: ST.settings.units, denom: ST.settings.denom });
     zoom = null;
     BD.handles.select(null, true);
+    BD.view3d.reset();
     shaped = null; probeKey = null;
     document.body.dataset.view = 'design';
     if ($('sheet').open) $('sheet').close();
