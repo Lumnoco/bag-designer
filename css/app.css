@@ -206,7 +206,9 @@ p.note { margin: 0; color: var(--ink-2); font-size: 12px; }
 #tab-pattern > .toolbar, #tab-pattern > .editbar, #tab-fabric > .layoutbar { flex: none; }
 .stage { flex: 1; min-height: 0; display: flex; gap: 10px; }
 .canvas-wrap { flex: 1; min-width: 0; position: relative; }
-.preview { position: absolute; bottom: 12px; right: 22px; width: 180px; height: 140px; display: flex; align-items: center; justify-content: center; padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 14px var(--shadow); pointer-events: none; }
+.preview { position: absolute; bottom: 12px; right: 22px; width: 300px; height: 250px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 14px var(--shadow); }
+.preview.flat { width: 180px; height: 140px; display: flex; align-items: center; justify-content: center; padding: 8px; pointer-events: none; }
+.preview.big { inset: 0; width: auto; height: auto; box-shadow: none; background: var(--canvas); z-index: 2; }
 .preview[hidden] { display: none; }
 .preview svg { width: 100%; height: 100%; }
 .layoutbar { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; padding: 0 0 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
@@ -222,6 +224,35 @@ p.note { margin: 0; color: var(--ink-2); font-size: 12px; }
 .canvas { position: absolute; inset: 0; overflow: auto; background: var(--canvas); border-radius: 8px; border: 1px solid var(--line);
   background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 24px 24px; }
 .canvas > svg.pattern[width="100%"] { height: 100%; }
+
+/* 3D preview: panels take their piece's fabric colours, shaded per triangle (--c, set in JS) */
+svg.m3 { display: block; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+svg.m3:active { cursor: grabbing; }
+svg.m3:focus { outline: none; }
+svg.m3:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.m3 .shell, .m3-sw.shell { --f: var(--shell-fill); --s: var(--shell-stroke); }
+.m3 .lining, .m3-sw.lining { --f: var(--lining-fill); --s: var(--lining-stroke); }
+.m3 .contrast, .m3-sw.contrast { --f: var(--contrast-fill); --s: var(--contrast-stroke); }
+.m3 .stretchMesh, .m3-sw.stretchMesh { --f: var(--mesh-fill); --s: var(--mesh-stroke); }
+.m3 .padding, .m3-sw.padding { --f: var(--padding-fill); --s: var(--padding-stroke); }
+.m3 .zip { --f: color-mix(in srgb, var(--ink) 62%, var(--panel)); --s: var(--ink-2); }
+.m3 .handle { --f: var(--ink-2); --s: var(--ink-2); }
+.m3 .t { fill: var(--c); stroke: var(--c); stroke-width: .8px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.m3 .t[data-id] { cursor: pointer; }
+.m3 .t:not([data-id]) { pointer-events: none; }
+.m3 .t.hov { fill: color-mix(in srgb, var(--c) 78%, var(--accent)); stroke: color-mix(in srgb, var(--c) 78%, var(--accent)); }
+.m3.has-sel .t:not(.sel) { fill: color-mix(in srgb, var(--c) 42%, var(--panel)); stroke: color-mix(in srgb, var(--c) 42%, var(--panel)); }
+.m3 .e { fill: none; stroke: var(--s); stroke-width: 1.2px; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+.m3 .e.roll { stroke-dasharray: 5 3; stroke-width: 1px; }
+.m3.has-sel .e:not(.sel) { opacity: .45; }
+.m3 .e.sel { stroke: var(--accent); stroke-width: 2.4px; opacity: 1; }
+.m3-key { position: absolute; top: 6px; left: 8px; max-width: calc(100% - 150px); display: flex; flex-wrap: wrap; gap: 4px; font-size: 11px; color: var(--ink-2); }
+.m3-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel); }
+.m3-sw { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--f); border: 1.5px solid var(--s); }
+.m3-btns { position: absolute; top: 4px; right: 4px; display: flex; gap: 2px; }
+.m3-btns .btn.sm { font-size: 11px; padding: 2px 7px; background: var(--panel); }
+.m3-cap { position: absolute; left: 8px; right: 8px; bottom: 6px; font-size: 11px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.m3-cap.on { color: var(--ink); font-weight: 600; }
 
 /* SVG pattern styling */
 svg text { font-family: var(--font); fill: var(--ink); }
@@ -386,13 +417,13 @@ h3 { margin: 6px 0 8px; font-size: 15px; }
 @keyframes flash { from { background: var(--accent-soft); box-shadow: 0 0 0 4px var(--accent-soft); } to { background: transparent; box-shadow: 0 0 0 4px transparent; } }
 @media (prefers-reduced-motion: reduce) { .fld.flash, .row.flash { animation: none; } }
 .in-facts .nw { white-space: nowrap; }
-/* Medium windows: a narrower panel with labels over values, and the 3D preview steps aside */
+/* Medium windows: a narrower panel with labels over values, and a smaller 3D preview */
 @media (max-width: 1180px) {
   .inspector { width: 236px; }
   .in-facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .in-facts dt { font-size: 12px; margin-top: 6px; }
   .in-facts dt:first-child { margin-top: 0; }
-  .stage:has(.inspector:not([hidden])) .preview { display: none; }
+  .preview:not(.flat):not(.big) { width: 240px; height: 200px; }
 }
 /* Narrow windows: the panel runs full width under the canvas */
 @media (max-width: 860px) {

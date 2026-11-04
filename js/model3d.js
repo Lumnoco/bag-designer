@@ -1,0 +1,272 @@
+// The 3D form of a bag, built from the same geometry as its pieces. A welded
+// triangle mesh in mm (X across, Y up, Z toward the viewer who faces the front),
+// centred on the origin, in panels: each panel belongs to one piece (its id, so
+// a click finds the piece) and takes that piece's fabric role for its colour.
+//
+// A style gives its 3D shape through result.mockup:
+//   - mockup.wrap  (BD.gusset.form): the back and front face outlines with the
+//     gusset's paired points between them (pouch and tote wrap gussets, and
+//     any style built on the same representation);
+//   - or its size: type 'box' (W, D, H, optional corner radius r), 'cyl'
+//     (rx, ry, H) or 'boxedTop' (W, D, H),
+//     with mockup.ids naming the piece for each side (front, back, left,
+//     right, base, top; or side) and, for a closed top, zip + zipW.
+// Anything else returns null and the old flat mockup is shown.
+window.BD = window.BD || {};
+
+BD.model3d = (function () {
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const norm = (a) => Math.hypot(a[0], a[1], a[2]);
+  const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const mean = (pts) => pts.reduce((s, q) => [s[0] + q[0] / pts.length, s[1] + q[1] / pts.length, s[2] + q[2] / pts.length], [0, 0, 0]);
+
+  // Triangles join into a mesh by position, so panels share their edge vertices.
+  function Mesh() {
+    const verts = [], at = new Map(), panels = [], tris = [];
+    const vert = (p) => {
+      const k = p.map((c) => Math.round(c * 1000)).join(',');
+      if (!at.has(k)) { at.set(k, verts.length); verts.push(p.slice()); }
+      return at.get(k);
+    };
+    // A triangle wound so its normal points away from `ref`, a point inside the bag.
+    function tri(pi, a, b, c, ref) {
+      let [ia, ib, ic] = [vert(a), vert(b), vert(c)];
+      if (ia === ib || ib === ic || ia === ic) return;
+      const n = cross(sub(verts[ib], verts[ia]), sub(verts[ic], verts[ia]));
+      if (norm(n) < 1e-9) return;
+      if (dot(n, sub(mean([a, b, c]), ref)) < 0) [ib, ic] = [ic, ib];
+      panels[pi].tris.push(tris.length);
+      tris.push({ v: [ia, ib, ic], panel: pi });
+    }
+    const quad = (pi, a, b, c, d, ref) => { tri(pi, a, b, c, ref); tri(pi, a, c, d, ref); };
+    const fan = (pi, ring, c, ref) => ring.forEach((q, i) => tri(pi, q, ring[(i + 1) % ring.length], c, ref));
+    const panel = (o) => panels.push(Object.assign({ tris: [] }, o)) - 1;
+    return { verts, tris, panels, tri, quad, fan, panel };
+  }
+
+  // Normals, the edges worth drawing (open edges, joins between panels, creases,
+  // the roll line) and the mesh recentred on its middle.
+  function finish(M, closed) {
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    M.verts.forEach((q) => q.forEach((c, k) => { lo[k] = Math.min(lo[k], c); hi[k] = Math.max(hi[k], c); }));
+    const mid = lo.map((c, k) => (c + hi[k]) / 2);
+    M.verts.forEach((q) => { q[0] -= mid[0]; q[1] -= mid[1]; q[2] -= mid[2]; });
+    const edges = new Map();
+    M.tris.forEach((t, i) => {
+      const [a, b, c] = t.v.map((k) => M.verts[k]), n = cross(sub(b, a), sub(c, a)), L = norm(n);
+      t.n = n.map((x) => x / L);
+      const sh = M.panels[t.panel].shade;
+      if (sh) { const k = Math.sign(dot(sh, t.n)) / norm(sh); t.sn = sh.map((x) => x * k); }
+      [[t.v[0], t.v[1]], [t.v[1], t.v[2]], [t.v[2], t.v[0]]].forEach(([p, q]) => {
+        const k = p < q ? p + '-' + q : q + '-' + p;
+        if (!edges.has(k)) edges.set(k, { v: [Math.min(p, q), Math.max(p, q)], tris: [] });
+        edges.get(k).tris.push(i);
+      });
+    });
+    // The triangles around each vertex: an edge is drawn after all of them, so none paints over it.
+    const around = M.verts.map(() => []);
+    M.tris.forEach((t, i) => t.v.forEach((k) => around[k].push(i)));
+    let open = 0;
+    const feature = [];
+    edges.forEach((e) => {
+      let cls = '';
+      if (e.tris.length === 1) { cls = 'rim'; if (M.panels[M.tris[e.tris[0]].panel].id != null) open++; }   // zipper and webbing float, by design
+      else {
+        const [a, b] = e.tris.map((i) => M.tris[i]), pa = M.panels[a.panel], pb = M.panels[b.panel];
+        if ((pa.band || '') !== (pb.band || '')) cls = 'roll';
+        else if (a.panel !== b.panel || (!pa.shade && dot(a.n, b.n) < 0.88)) cls = 'seam';   // a face is one sheet, however its edge bows
+      }
+      if (cls) feature.push({ v: e.v, cls, tris: e.tris, near: [...new Set(around[e.v[0]].concat(around[e.v[1]]))] });
+    });
+    M.tris.forEach((t) => { if (!t.sn) t.sn = t.n; });
+    const radius = Math.max(...M.verts.map(norm));
+    return { verts: M.verts, tris: M.tris, panels: M.panels, edges: feature, closed, open, radius };
+  }
+
+  // ---- Wrap-around gusset (BD.gusset.form) ----
+
+  // Least-squares plane z = a + b x + c y through points; returns (x, y) → z.
+  function plane(pts) {
+    let n = 0, sx = 0, sy = 0, sz = 0, sxx = 0, sxy = 0, syy = 0, sxz = 0, syz = 0;
+    pts.forEach(([x, y, z]) => { n++; sx += x; sy += y; sz += z; sxx += x * x; sxy += x * y; syy += y * y; sxz += x * z; syz += y * z; });
+    const det = (m) => m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6]);
+    const A = [n, sx, sy, sx, sxx, sxy, sy, sxy, syy], D = det(A);
+    let a = sz / n, b = 0, c = 0;
+    if (Math.abs(D) >= 1e-6) {
+      const col = (k, v) => A.map((x, i) => (i % 3 === k ? v[Math.floor(i / 3)] : x));
+      const v = [sz, sxz, syz];
+      a = det(col(0, v)) / D; b = det(col(1, v)) / D; c = det(col(2, v)) / D;
+    }
+    const at = (x, y) => a + b * x + c * y;
+    at.normal = [-b, -c, 1];
+    return at;
+  }
+
+  function wrap(M, mk, f, m, handles) {
+    const prof = BD.gusset.profile(f.widths), n = f.a.length, ids = f.ids;
+    // At most ~90 rulings: plenty for the shape, light enough to redraw while dragging.
+    const stride = Math.max(1, Math.ceil((n - 1) / 90)), idx = [];
+    for (let i = 0; i < n - 1; i += stride) idx.push(i);
+    idx.push(n - 1);
+    const z0 = prof(0);
+    const A = idx.map((i) => [f.a[i].x, -f.a[i].y, prof(f.t[i])]), B = idx.map((i) => [f.b[i].x, -f.b[i].y, 0]);
+    const close = (c, z) => (c ? c.map((q) => [q.x, -q.y, z]) : []);
+    const fc = close(f.frontClose, z0), bc = close(f.backClose, 0);
+    const inner = (c) => c.slice(1, -1);
+    const frontRing = A.concat(inner(fc)), backRing = B.concat(inner(bc));
+    const cb = mean(backRing), cf = mean(frontRing), zAt = plane(frontRing);
+    const front = [cf[0], cf[1], zAt(cf[0], cf[1])], back = [cb[0], cb[1], 0];
+    const inside = [cb[0], cb[1], front[2] / 2];
+    // A face is one sheet: shaded by its fitted plane, though its edge follows the gusset's width.
+    M.fan(mk(ids.back, { key: 'back', shade: [0, 0, -1] }), backRing, back, inside);
+    M.fan(mk(ids.front, { key: 'front', shade: zAt.normal }), frontRing, front, inside);
+    const g = mk(ids.gusset, { key: 'gusset' }), zipped = f.top === 'zip' && fc.length > 1 && bc.length > 1;
+    // Where the zipper panel meets a gusset end, that end gets the panel's three divisions (strip, zipper, strip) so the mesh stays closed.
+    const rung = (a, b) => { const L = norm(sub(a, b)), v1 = (1 - Math.min(f.zip || 0, L * 0.9) / L) / 2; return [lerp(b, a, v1), lerp(b, a, 1 - v1)]; };
+    for (let i = 0; i < A.length - 1; i++) {
+      const ref = [cb[0], cb[1], (A[i][2] + A[i + 1][2]) / 4], poly = [A[i], A[i + 1], B[i + 1], B[i]];
+      if (zipped && i === A.length - 2) poly.splice(2, 0, ...rung(A[i + 1], B[i + 1]).reverse());
+      if (zipped && i === 0) poly.push(...rung(A[0], B[0]));
+      if (poly.length > 4) M.fan(g, poly, mean(poly), ref); else M.quad(g, ...poly, ref);
+    }
+    if (zipped) {
+      // Zipper panel: a ruled strip between the closing edges, the zipper down its middle.
+      const c2 = (c) => c.map((q) => ({ x: q[0], y: -q[1] }));
+      const pr = BD.gusset.match(c2(fc), [0, polyLen(fc)], c2(bc), [0, polyLen(bc)], 1e9);
+      const F = pr.a.map((q) => [q.x, -q.y, z0]), K = pr.b.map((q) => [q.x, -q.y, 0]);
+      const tb = mk(ids.topBack, { key: 'topBack' }), tz = mk(null, { key: 'zip', role: 'zip' }), tf = mk(ids.topFront, { key: 'topFront' });
+      const up = [cb[0], cb[1], z0 / 2];
+      for (let j = 0; j < F.length - 1; j++) {
+        const rail = [j, j + 1].map((k) => {
+          const L = norm(sub(F[k], K[k])), e = Math.min(f.zip || 0, L * 0.9), v1 = (1 - e / L) / 2;
+          return [K[k], lerp(K[k], F[k], v1), lerp(K[k], F[k], 1 - v1), F[k]];
+        });
+        M.quad(tb, rail[0][0], rail[1][0], rail[1][1], rail[0][1], up);
+        M.quad(tz, rail[0][1], rail[1][1], rail[1][2], rail[0][2], up);
+        M.quad(tf, rail[0][2], rail[1][2], rail[1][3], rail[0][3], up);
+      }
+    }
+    const xs = frontRing.map((q) => q[0]), top = Math.max(...frontRing.map((q) => q[1]));
+    if (handles) handles(M, { xc: (Math.min(...xs) + Math.max(...xs)) / 2, top, zf: z0, zb: 0 });
+    return f.top === 'zip';
+  }
+  const polyLen = (pts) => pts.reduce((s, q, i) => s + (i ? norm(sub(q, pts[i - 1])) : 0), 0);
+
+  // ---- Boxes, cylinders and tents, from their size ----
+
+  function ringOf(m) {
+    if (m.type === 'cyl') {
+      return Array.from({ length: 72 }, (_, i) => { const a = i / 72 * 2 * Math.PI; return { x: m.rx * Math.cos(a), z: m.ry * Math.sin(a), side: 'side' }; });
+    }
+    const hw = m.W / 2, hd = m.D / 2, r = Math.max(0, Math.min(m.r || 0, hw - 0.01, hd - 0.01)), N = r > 0 ? 6 : 0;
+    const out = [];
+    [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([sx, sz], k) => {
+      for (let i = 0; i <= N; i++) {
+        const a = (k + (N ? i / N : 0)) * Math.PI / 2;
+        out.push({ x: sx * (hw - r) + r * Math.cos(a), z: sz * (hd - r) + r * Math.sin(a) });
+      }
+    });
+    // The side each stretch of the outline belongs to: where it faces.
+    return out.map((q, i) => {
+      const o = out[(i + 1) % out.length], mx = (q.x + o.x) / 2, mz = (q.z + o.z) / 2;
+      return Object.assign(q, { side: Math.abs(mx) / hw > Math.abs(mz) / hd ? (mx > 0 ? 'right' : 'left') : (mz > 0 ? 'front' : 'back') });
+    });
+  }
+
+  function prism(M, mk, m, handles) {
+    m = Object.assign({}, m, { open: m.open || m.type === 'cyl' });   // a cylinder is a roll-top: open at the top
+    const ids = m.ids || {}, ring = ringOf(m), H = m.H, roll = m.open && m.roll > 0 ? Math.min(m.roll, H * 0.8) : 0;
+    const bands = roll ? [[0, H - roll, ''], [H - roll, H, 'roll']] : [[0, H, '']];
+    const sides = {};
+    const side = (label, band) => sides[label + band] = sides[label + band] || mk(ids[label] || ids.side || ids.front, { key: label, band });
+    ring.forEach((q, i) => {
+      const o = ring[(i + 1) % ring.length];
+      bands.forEach(([y0, y1, band]) => {
+        const poly = [[q.x, y0, q.z], [o.x, y0, o.z], [o.x, y1, o.z], [q.x, y1, q.z]], ref = [0, (y0 + y1) / 2, 0];
+        // A closed top is split along the zipper: the end sides take its two corners so the mesh stays closed.
+        if (!m.open && m.zip && Math.abs(q.x - o.x) < 1e-9 && y1 === H) {
+          const e = Math.min(m.zipW || 0, m.D * 0.9);
+          poly.splice(3, 0, ...[-e / 2, e / 2].filter((z) => (z - q.z) * (z - o.z) < 0).sort((a, b) => Math.abs(a - o.z) - Math.abs(b - o.z)).map((z) => [q.x, H, z]));
+        }
+        if (poly.length > 4) M.fan(side(q.side, band), poly, mean(poly), ref); else M.quad(side(q.side, band), ...poly, ref);
+      });
+    });
+    M.fan(mk(ids.base || ids.side, { key: 'base' }), ring.map((q) => [q.x, 0, q.z]), [0, 0, 0], [0, H / 2, 0]);
+    if (!m.open) {
+      const hw = m.W / 2, hd = m.D / 2, up = [0, H / 2, 0];
+      if (m.zip) {
+        const e = Math.min(m.zipW || 0, m.D * 0.9), t = ids.top || ids.front;
+        const tb = mk(t, { key: 'topBack' }), tz = mk(null, { key: 'zip', role: 'zip' }), tf = mk(t, { key: 'topFront' });
+        M.quad(tb, [-hw, H, -hd], [hw, H, -hd], [hw, H, -e / 2], [-hw, H, -e / 2], up);
+        M.quad(tz, [-hw, H, -e / 2], [hw, H, -e / 2], [hw, H, e / 2], [-hw, H, e / 2], up);
+        M.quad(tf, [-hw, H, e / 2], [hw, H, e / 2], [hw, H, hd], [-hw, H, hd], up);
+      } else M.fan(mk(ids.top || ids.side, { key: 'top' }), ring.map((q) => [q.x, H, q.z]), [0, H, 0], up);
+    }
+    if (handles) handles(M, { xc: 0, top: H, zf: m.D / 2, zb: -m.D / 2 });
+    return !m.open;
+  }
+
+  // A boxed-corner pouch closed along its top: base W × D, the zipper along a
+  // ridge W + D long, the sides gathered to it.
+  function tent(M, mk, m) {
+    const ids = m.ids || {}, hw = m.W / 2, hd = m.D / 2, rx = (m.W + m.D) / 2, H = m.H, ref = [0, H / 3, 0];
+    M.quad(mk(ids.front, { key: 'front' }), [-hw, 0, hd], [hw, 0, hd], [rx, H, 0], [-rx, H, 0], ref);
+    M.quad(mk(ids.back, { key: 'back' }), [-hw, 0, -hd], [hw, 0, -hd], [rx, H, 0], [-rx, H, 0], ref);
+    M.tri(mk(ids.right, { key: 'right' }), [hw, 0, hd], [hw, 0, -hd], [rx, H, 0], ref);
+    M.tri(mk(ids.left, { key: 'left' }), [-hw, 0, hd], [-hw, 0, -hd], [-rx, H, 0], ref);
+    M.quad(mk(ids.base, { key: 'base' }), [-hw, 0, -hd], [hw, 0, -hd], [hw, 0, hd], [-hw, 0, hd], [0, H / 2, 0]);
+    const e = Math.min(m.zipW || 0, m.D * 0.9);
+    if (e > 0) M.quad(mk(null, { key: 'zip', role: 'zip' }), [-rx, H, -e / 2], [rx, H, -e / 2], [rx, H, e / 2], [-rx, H, e / 2], ref);
+    return true;
+  }
+
+  // Webbing handles standing up from the top edge of the front (and back) face.
+  function handlesOf(m, mk) {
+    const count = m.handleCount != null ? m.handleCount : (m.handles ? 2 : 0);
+    if (!(count > 0) || !m.handleSpacing) return null;
+    return (M, at) => {
+      const s = m.handleSpacing, drop = Math.max(10, (m.handleLength - s) / 2), w = Math.max(6, Math.min(40, m.handleWidth || 25));
+      const pi = mk(null, { key: 'handle', role: 'handle', flat: true });
+      [at.zf, at.zb].slice(0, Math.min(2, count)).forEach((z) => {
+        const path = Array.from({ length: 13 }, (_, i) => {
+          const t = i / 12, u = 1 - t;
+          return [at.xc + (-s / 2) * (u * u) + (s / 2) * (t * t), at.top + 2 * u * t * 1.8 * drop];
+        });
+        for (let i = 0; i < path.length - 1; i++) {
+          M.quad(pi, [path[i][0], path[i][1], z - w / 2], [path[i + 1][0], path[i + 1][1], z - w / 2], [path[i + 1][0], path[i + 1][1], z + w / 2], [path[i][0], path[i][1], z + w / 2], [at.xc, at.top / 2, 0]);
+        }
+      });
+    };
+  }
+
+  // result: a bag's result ({ mockup, pieces, fabrics }). Returns
+  // { verts, tris, panels, edges, closed, open, radius, roles }, or null if the
+  // style gives no 3D shape. Each tri is { v: [i, j, k], panel, n (outward), sn
+  // (for shading) }; each panel { id (piece id or null), role, inId, inRole (the
+  // side facing in), band, key, tris }; each edge worth drawing { v, cls ('rim',
+  // 'seam', 'roll'), tris (that touch it), near (all around its ends) }.
+  function build(result) {
+    const m = result && result.mockup;
+    if (!m || !(m.wrap || m.type === 'box' || m.type === 'cyl' || m.type === 'boxedTop') || !result.pieces || !result.pieces.length) return null;
+    const byId = Object.fromEntries(result.pieces.map((pc) => [pc.id, pc]));
+    const fallback = result.pieces[0].id;
+    const M = Mesh();
+    // A panel for piece `id`: its fabric role, and, for a lined bag, the lining piece on the inside.
+    const mk = (id, o) => {
+      o = o || {};
+      // Zipper and webbing (given a role) are hardware, not pieces.
+      if (o.role != null) id = null; else if (id == null || !byId[id]) id = fallback;
+      const inId = id != null && byId['L-' + id] ? 'L-' + id : id;
+      return M.panel(Object.assign({ id, role: id != null ? byId[id].material : 'shell', inId, inRole: inId != null ? byId[inId].material : 'shell' }, o));
+    };
+    const handles = handlesOf(m, mk);
+    const closed = m.wrap ? wrap(M, mk, m.wrap, m, handles) : m.type === 'boxedTop' ? tent(M, mk, m) : prism(M, mk, m, handles);
+    const model = finish(M, closed);
+    model.roles = [...new Set(model.panels.filter((p) => p.id != null).flatMap((p) => (closed ? [p.role] : [p.role, p.inRole])))];
+    return model;
+  }
+
+  return { build, plane };
+})();

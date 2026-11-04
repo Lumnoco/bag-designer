@@ -122,7 +122,11 @@
       $('warnings').innerHTML = `<div class="warn">${esc(result.error)}</div>`;
       return;
     }
-    $('mockup').innerHTML = result.mockup && result.mockup.type === 'flat' ? BD.flats.render(result.mockup) : R.mockupView(result.mockup);
+    // Garments show a flat sketch; bags a 3D preview (the old isometric mockup if a style gives no 3D shape).
+    const flat = result.mockup && result.mockup.type === 'flat';
+    $('mockup').classList.toggle('flat', !!flat);
+    if (flat) $('mockup').innerHTML = BD.flats.render(result.mockup);
+    else if (!BD.view3d.show(result, R.mockupView(result.mockup))) $('mockup').classList.add('flat');
     $('stats').innerHTML = stats();
     $('warnings').innerHTML = result.warnings.map((w) => `<div class="warn">${esc(w)}</div>`).join('');
     if (tab === 'pattern') renderPattern();
@@ -162,6 +166,7 @@
     // Fit fills the canvas from the top-left, leaving the preview's corner free.
     if (!zoom) $('pattern').querySelector('svg').setAttribute('preserveAspectRatio', 'xMinYMin meet');
     BD.handles.after(v);
+    BD.view3d.mark(BD.handles.selectedId());
     renderInspector(pieces);
   }
 
@@ -317,6 +322,7 @@
   };
   const formHandlers = { get: st, changed: update, style: changeStyle, sheet: openSheet, person: pickPerson, step };
   ['rail', 'sidebar', 'sheetBody', 'makeFields', 'layoutFields'].forEach((id) => BD.ui.bind($(id), formHandlers));
+  BD.view3d.attach($('mockup'), { select: (id) => BD.handles.select(id) });
   BD.handles.attach({ el: $('pattern'), bar: $('editbar'), get: st, result: () => result, recompute, render: renderPattern, fmt: f });
 
   // Units are an app setting; the open design follows them.
