@@ -21,6 +21,19 @@ bags and tops alike) and **Fits**. A design points at library items instead of k
 editing one changes every design that uses it; each editor lists those designs. Items in use can't
 be deleted.
 
+The Library's **Maker profile** says who is sewing: skill level, the machine (domestic or
+industrial, how many layers it sews through, the model), notions on hand (coil zipper sizes bought
+by the yard, webbing widths, anything else) and preferred units (the same setting as the header's
+in/mm switch). Each design's **Make** panel ends with **How did it turn out?**: build notes for
+what worked and what to change next time. They save with the design, show on its Home card and go
+along in Save as file; a duplicate keeps them.
+
+For an agent or anything else without a DOM, `BD.store` reads these back as plain data:
+`maker()` (the profile plus `units` and `denom`), `buildNotes(idOrState)` (`{ worked, change,
+updated }`, or null when empty) and `builds()` (every design with notes, newest first:
+`{ id, name, category, type, worked, change, updated }`). `setMaker(o)` and `setBuildNotes(state, o)`
+write them.
+
 In a design, **File → Open file…** adds a saved `.json` design (its fabrics, fit and person join
 the Library, reusing equal ones), and **Save as file** writes a `.json` that carries copies of what
 the design uses, so it opens in any browser. The header switches between inches and millimetres
@@ -54,7 +67,8 @@ select its piece and open the piece inspector (the rest dims); selecting a piece
 lights it in 3D too. Tops show their flat sketch instead.
 
 Browser storage keys all start with `bagDesigner.`: `designs` (the list) and `design.<id>`,
-`profiles` (people), `fabrics`, `fits`, `settings` and `projector`. Before multi-design storage the
+`profiles` (people), `fabrics`, `fits`, `settings`, `maker` (the maker profile) and `projector`. Build
+notes are a `buildNotes` key inside each design; designs and files without one open as before. Before multi-design storage the
 app kept one autosave in `bagDesigner.v1`; the first start moves it into the list (plus the other
 family's settings if those were edited) and leaves it in place. It keeps holding the open design in
 the old shape, so an older copy of the app still opens your latest work.
