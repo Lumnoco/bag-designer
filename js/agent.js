@@ -47,14 +47,20 @@ BD.agent = (function () {
     const st = library();
     if (isState(raw)) return raw;
     const d = raw && raw.design && typeof raw.design === 'object' ? raw.design : (raw || {});
-    return st.attach(st.importDesign(clone(d)));
+    return own(st.attach(st.importDesign(clone(d))));
+  }
+  // In the app a design edits the Library's person in place; here each design
+  // keeps its own copy, so changing one never changes another.
+  function own(s) {
+    if (s.ap && s.ap.profile) s.ap.profile = clone(s.ap.profile);
+    return s;
   }
   // A new design of a type (pouch, tote, rolltop, sling; jersey, vest,
   // thermal), as Home's New makes it: the type's preset sizes.
   function create(type) {
     const st = library(), cat = S.TYPE_NAMES[type] && !S.PRESETS[type] ? 'apparel' : 'bags';
     if (cat === 'bags' && !S.PRESETS[type]) throw new Error(`Unknown type "${type}". Bags: ${Object.keys(S.PRESETS).join(', ')}; tops: jersey, vest, thermal.`);
-    const id = st.create(cat, type), s = st.attach(st.load(id));
+    const id = st.create(cat, type), s = own(st.attach(st.load(id)));
     st.remove(id);
     return s;
   }
@@ -378,8 +384,9 @@ BD.agent = (function () {
     if (bad) {
       const k = (bad.match(/^"([^"]+)"/) || [])[1];
       const m = BD.apparel.measure.FIELDS.find((x) => bad.startsWith(x[1] + ' '));
-      add(errors, k || (m ? `ap.profile.m.${m[0]}` : null), bad, k ? `Set "${k}" to a length above 0 (mm).` : m ? `Enter the ${m[1].toLowerCase()} in mm.` : 'Fix the body measurements.');
-      return { ok: false, errors, warnings, seams: null };
+      const field = k || (m ? `ap.profile.m.${m[0]}` : null);
+      add(errors, field, bad, k ? `Set "${k}" to a length above 0 (mm).` : m ? `Enter the ${m[1].toLowerCase()} in mm.` : 'Fix the body measurements.');
+      return { ok: false, errors, warnings: warnings.filter((w) => w.field !== field), seams: null };
     }
     const r = run(p);
     if (r.error) {
