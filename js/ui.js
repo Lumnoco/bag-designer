@@ -31,9 +31,12 @@ BD.ui = (function () {
   const idOf = (key) => 'f-' + key.replace(/\./g, '-');
 
   // Length fields carry the unit as a suffix inside the box; `unit` adds one to other fields.
+  // Phones get the number pad only where it has every key the field takes: it has
+  // no "/" for inch fractions, and the iPhone's has no minus sign.
   function box(key, type, value, attrs, unit) {
     const u = unit || (LEN.has(type) ? unitNow : '');
-    const el = `<input type="text"${attrs} data-key="${key}" data-type="${type}" value="${esc(value)}" inputmode="decimal" autocomplete="off" spellcheck="false">`;
+    const pad = !/Signed$/.test(type) && !(LEN.has(type) && unitNow !== 'mm');
+    const el = `<input type="text"${attrs} data-key="${key}" data-type="${type}" value="${esc(value)}"${pad ? ' inputmode="decimal"' : ''} autocomplete="off" spellcheck="false">`;
     return u ? `<span class="inp">${el}<span class="unit" aria-hidden="true">${esc(u)}</span></span>` : el;
   }
   function input(key, type, value, label, extra, placeholder, unit) {
