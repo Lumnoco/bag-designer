@@ -7,21 +7,10 @@
 //   node examples/ornot-alpha-vest/build.js
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
+const { load } = require('../../tools/load');
 
-const ROOT = path.join(__dirname, '..', '..');
 const OUT = __dirname;
 const IN = 25.4;
-
-function load() {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const ctx = { console, Math, Blob, Date, JSON };
-  ctx.window = ctx;
-  vm.createContext(ctx);
-  for (const f of [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]).filter((s) => !/ui\.js|app\.js|handles\.js|projector\.js/.test(s)))
-    vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
-  return ctx.BD;
-}
 
 // Garment targets: chest = 2 × B (Ornot). Ornot doesn't publish waist or hem
 // girths, so those are estimated from the product photos (a straight-ish

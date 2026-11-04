@@ -1,32 +1,16 @@
 #!/usr/bin/env node
-// Dependency-free test runner. Loads the app's scripts (the same list
-// index.html uses, minus DOM glue) into a VM context and runs tests.
+// Dependency-free test runner. Loads the app's scripts (tools/load.js: the
+// list index.html uses, minus DOM glue) into a VM context and runs tests.
 //   node tests/run.js            run all tests
 //   node tests/run.js --update   rewrite snapshots
 //   node tests/run.js apparel    run tests whose name contains "apparel"
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
+const { load } = require('../tools/load');
 
-const ROOT = path.join(__dirname, '..');
 const args = process.argv.slice(2);
 const UPDATE = args.includes('--update');
 const FILTER = args.find((a) => !a.startsWith('--')) || '';
-const DOM_ONLY = new Set(['js/ui.js', 'js/home.js', 'js/app.js', 'js/handles.js', 'js/projector.js']);
-
-function scriptList() {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  return [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]).filter((s) => !DOM_ONLY.has(s));
-}
-
-function load() {
-  const ctx = { console, Math, Blob, Date, JSON, setTimeout, clearTimeout };
-  ctx.window = ctx;
-  vm.createContext(ctx);
-  for (const f of scriptList()) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
-  return ctx.BD;
-}
-
 const tests = [];
 function test(name, fn) { tests.push({ name, fn }); }
 
