@@ -301,7 +301,7 @@ window.BD = window.BD || {};
       const ctr = tf({ x: pc.w / 2, y: pc.h / 2 });
       w.pg.fill(0.1, 0.1, 0.1).text(ctr.x, ctr.y, name, size, { anchor: 'middle' });
       // Drill marks as dots (the rings would be a speck at this scale).
-      const dot = Math.max(0.35, 1.5 * s);
+      const dot = Math.max(0.5, 1.5 * s);
       pc.marks.filter((m) => m.type === 'drill').forEach((m) => { const q = tf(m); w.pg.fill(0.8, 0.25, 0.1).rect(q.x - dot / 2, q.y - dot / 2, dot, dot, 'fill'); });
     });
     w.y += packed.length * s + 6;
