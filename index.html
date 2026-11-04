@@ -60,15 +60,16 @@
     <aside id="sidebar" class="sidebar" aria-label="Step settings"></aside>
 
     <main class="main">
+      <h1 class="vh" id="designHeading">Design</h1>
       <div id="warnings" class="warnings" role="status"></div>
 
       <nav class="tabs" role="tablist">
-        <button type="button" role="tab" data-tab="pattern" class="on">Pattern pieces</button>
-        <button type="button" role="tab" data-tab="cutlist">Cut list &amp; notions</button>
-        <button type="button" role="tab" data-tab="fabric">Fabric layout</button>
+        <button type="button" role="tab" data-tab="pattern" class="on" id="tabbtn-pattern" aria-controls="tab-pattern" aria-selected="true">Pattern pieces</button>
+        <button type="button" role="tab" data-tab="cutlist" id="tabbtn-cutlist" aria-controls="tab-cutlist" aria-selected="false">Cut list &amp; notions</button>
+        <button type="button" role="tab" data-tab="fabric" id="tabbtn-fabric" aria-controls="tab-fabric" aria-selected="false">Fabric layout</button>
       </nav>
 
-      <section class="tab" id="tab-pattern">
+      <section class="tab" id="tab-pattern" role="tabpanel" aria-labelledby="tabbtn-pattern">
         <div class="toolbar">
           <span class="legend"><i class="lg cut"></i>cut line <i class="lg seam"></i>seam line <i class="lg fold"></i>fold <i class="lg place"></i>placement <i class="lg notch"></i>notch</span>
           <span class="zoom">
@@ -82,15 +83,15 @@
         <div class="stage">
           <div class="canvas-wrap">
             <div class="canvas" id="pattern"></div>
-            <div class="preview" id="mockup" aria-label="3D preview"></div>
+            <div class="preview" id="mockup" role="group" aria-label="3D preview"></div>
             <p class="canvas-tip" aria-hidden="true">Click a piece for its details</p>
           </div>
           <!-- Piece inspector: the clicked piece and the settings that shape it. -->
           <aside class="inspector" id="inspector" aria-label="Selected piece" hidden></aside>
         </div>
       </section>
-      <section class="tab" id="tab-cutlist" hidden></section>
-      <section class="tab" id="tab-fabric" hidden>
+      <section class="tab" id="tab-cutlist" role="tabpanel" aria-labelledby="tabbtn-cutlist" hidden></section>
+      <section class="tab" id="tab-fabric" role="tabpanel" aria-labelledby="tabbtn-fabric" hidden>
         <div class="layoutbar" id="layoutFields" aria-label="Layout settings"></div>
         <div id="fabricView"></div>
       </section>
