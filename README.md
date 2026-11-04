@@ -365,5 +365,14 @@ torso block and sleeve with FreeSewing's Brian and Bibi, and lists two armhole i
   combinations, calibration, curve handles, unfolding, every paper size, the spec sheet, the piece
   inspector, and storage: migrating the old autosave and opening old `.json` files must draft
   identically.
+- **Browser smoke pass** (dev only, not run by `node tests/run.js`): `node tools/smoke.js` serves the
+  repo and drives Home, the Library, a pouch, a sling (clamshell + organiser) and a jersey through
+  the piece inspector (click, Enter, Space, Escape), the 3D preview (drag, arrow keys), a sheet,
+  the Make dialog, PDF export (the download must be a PDF) and the projector, at 1280, 1024, 760
+  and 390 px. It reports page errors, sideways scrolling and failed checks, and saves screenshots.
+  `--browser all` (or `chromium,firefox,webkit`) for Firefox and WebKit (Safari's engine),
+  `--widths 390`, `--scheme dark`, `--out <dir>`. With `axe-core` installed where Node finds it (or
+  `--axe path/to/axe.min.js`) it also lists accessibility violations. Needs Playwright and its
+  browsers (`npm i -g playwright && npx playwright install`); nothing of it loads in the app.
 - **Example**: `examples/ornot-alpha-vest/` rebuilds an Ornot Alpha-style vest (men's XL, women's
   XS) calibrated to the published garment measurements: `node examples/ornot-alpha-vest/build.js`.
