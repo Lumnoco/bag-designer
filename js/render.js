@@ -223,32 +223,34 @@ BD.render = (function () {
   }
 
   // Fabric cutting layout, drawn with fabric length running left→right.
-  function fabricView(L, unit, title) {
+  // opts (optional, the Fabric layout tab): { edit: true makes each copy a
+  // draggable, focusable group (data-k = copy key), selected: copy key,
+  // id: fabric id }. Overlapping copies are outlined.
+  function fabricView(L, unit, title, opts) {
+    opts = opts || {};
     const Wf = L.width, len = Math.max(L.length, 50);
     const pad = 12;
     // Long layouts run left→right; short cuts show the fabric width across.
     const across = len <= Wf;
+    const bad = new Set((L.overlaps || []).flat().concat((L.againstNap || []).map((r) => r.key)));
     const body = L.placed.map((pl) => {
-      const pc = pl.ref.piece;
-      // Single-layer cutting: every second copy of a pair is the mirror image.
-      const flip = pc.pair && pl.ref.n % 2 === 0;
-      const cutPts = flip ? pc.cut.map((q) => ({ x: pc.w - q.x, y: q.y })) : pc.cut;
+      const pc = pl.ref.piece, k = pl.ref.key;
       const sx = across ? pl.x + pl.w / 2 : pl.y + pl.h / 2;
       const sy = across ? pl.y + pl.h / 2 : Wf - (pl.x + pl.w / 2);
-      const poly = pc.fold
-        ? `<polygon class="cut ${pc.material}" points="${ptsAttr(pc.cut.map((q) => ({ x: pc.w + q.x, y: q.y })))}"/><polygon class="cut ${pc.material}" points="${ptsAttr(pc.cut.map((q) => ({ x: pc.w - q.x, y: q.y })))}"/>`
-        : `<polygon class="cut ${pc.material}" points="${ptsAttr(cutPts)}"/>`;
-      const inner2 = pl.rot ? `translate(0,${pc.fold ? pc.w * 2 : pc.w}) rotate(-90)` : '';
-      return { g: `<g transform="translate(${pl.x},${pl.y}) ${inner2}">${poly}</g>`,
-        t: `<text class="label" x="${sx}" y="${sy}" font-size="${Math.max(9, Math.min(22, Math.min(pl.w, pl.h) / 7))}" text-anchor="middle">${esc(pc.name.replace(/^Lining — /, ''))}${pc.qty > 1 ? ' (' + pl.ref.n + ')' : ''}</text>` };
+      const poly = BD.layout.outlines(pc, pl.ref.n).map((pts) => `<polygon class="cut ${pc.material}" points="${ptsAttr(pts)}"/>`).join('');
+      const name = esc(pc.name.replace(/^Lining — /, '')) + (pc.qty > 1 ? ' (' + pl.ref.n + ')' : '');
+      const cls = `lay-pc${opts.selected === k ? ' sel' : ''}${bad.has(k) ? ' bad' : ''}`;
+      const attrs = opts.edit ? ` class="${cls}" data-k="${esc(k)}" tabindex="0" role="button" aria-label="${name}${opts.selected === k ? ', selected' : ''}"` : (bad.has(k) ? ' class="lay-pc bad"' : '');
+      return { g: `<g transform="${BD.layout.svgTransform(pl)}"${attrs}>${opts.edit ? `<title>${name} — drag to move; R turns 90°</title>` : ''}${poly}</g>`,
+        t: `<text class="label" x="${sx}" y="${sy}" font-size="${Math.max(9, Math.min(22, Math.min(pl.w, pl.h) / 7))}" text-anchor="middle" data-for="${esc(k)}">${name}</text>` };
     });
     const bw = across ? Wf : len, bh = across ? len : Wf;
     const fs = Math.max(14, Math.min(28, bw / 40));
     const vbW = bw + pad * 2, vbH = bh + pad * 2 + fs * 1.8;
-    return `<svg class="fabric" xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad - fs * 1.8} ${vbW} ${vbH}">` +
+    return `<svg class="fabric${opts.edit ? ' editing' : ''}" xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad - fs * 1.8} ${vbW} ${vbH}"${opts.id ? ` data-fabric="${esc(opts.id)}"` : ''}>` +
       `<text class="label b" x="0" y="${-fs * 0.7}" font-size="${fs}">${esc(title)} — ${U.fmt(Wf, unit, { denom: 8 })} wide (${across ? 'selvedges left & right' : 'selvedges top & bottom'}), uses ${U.fmt(L.length, unit, { denom: 8 })}</text>` +
       `<rect class="bolt" x="0" y="0" width="${bw}" height="${bh}"/>` +
-      `<g${across ? '' : ` transform="translate(0,${Wf}) rotate(-90)"`}>${body.map((b) => b.g).join('')}</g>${body.map((b) => b.t).join('')}</svg>`;
+      `<g class="lay-fabric"${across ? '' : ` transform="translate(0,${Wf}) rotate(-90)"`}>${body.map((b) => b.g).join('')}</g><g class="lay-labels">${body.map((b) => b.t).join('')}</g></svg>`;
   }
 
   // Rough isometric mockup.
