@@ -50,7 +50,7 @@ BD.organiser = (function () {
     const L = { m, Wu, Hu, warnings: [] };
     if (Wu < 70 || Hu < 45) { L.small = true; return L; }
     const z = P.zipper(p), zip = zipKind(p), sa = p.sa;
-    const skip = (what, why) => L.warnings.push(`${what} left out of the ${h.name}: ${why}.`);
+    const skip = (what, why) => L.warnings.push(`${what} left out of {faces}: ${why}.`);
     let vz = 0;
     if (p.orgPen) {
       L.pen = { u: -Wu / 2, v: 0, w: Math.min(PEN.loops * PEN.loopW, Wu / 2), h: PEN.h };
@@ -238,9 +238,10 @@ BD.organiser = (function () {
       const key = JSON.stringify([L.pen && r2(L.pen.w), L.stretch && [r2(L.stretch.w), r2(L.stretch.h)], L.wings && [L.wings.hO, L.wings.hP, L.wings.ww, L.wings.wz].map(r2),
         L.slip && r2(L.slip.shp), L.mesh && [L.mesh.w, L.mesh.h, L.mesh.body, L.mesh.n, L.mesh.Wc, L.mesh.hc].map(r2)]);
       let g = groups.find((x) => x.key === key);
-      if (!g) { g = groups[groups.push({ key, L, hosts: [], F: 0 }) - 1]; L.warnings.forEach((w) => out.warnings.push(w)); }   // the same size says it once
+      if (!g) g = groups[groups.push({ key, L, hosts: [], F: 0 }) - 1];   // faces of the same size share their pieces and warnings
       g.hosts.push(h); g.F += h.faces || 1;
     });
+    groups.forEach((g) => g.L.warnings.forEach((w) => out.warnings.push(w.replace('{faces}', 'the ' + g.hosts.map((h) => h.name).join(' and ')))));
     groups.forEach((g, i) => {
       const role = fabricRole(p);
       const tag = groups.length > 1 ? ` (${g.hosts.map((h) => h.name).join(', ')})` : '';

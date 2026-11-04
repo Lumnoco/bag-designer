@@ -113,7 +113,31 @@ length at its ends; a strong taper warns when the strips are more than 2% off th
   gusset seam, with two magnet marks (place squares and drill marks) on the pocket and back face.
 - **Gear loops**: webbing loops in the front face–gusset seam under the bag, with a shock cord and
   cord lock to cinch a jacket.
-Interior organiser pockets (KEV-383) and a clamshell zipper (KEV-381) are separate.
+A clamshell zipper (KEV-381) is separate.
+
+**Interior organiser** (after the LearnMYOG Tech Pouch and the sling's inside pocket): under *Hardware
+& pockets*, tick **Add an organiser inside** on a pouch, tote or sling (not the roll-top, which has no
+flat inside face). Everything is sewn flat inside each face's outline, 12 mm or more in from the stitch
+line (more round a big corner radius), so none of it is caught in a seam of the bag. Sizes come from the
+face. The parts, each on or off:
+- **Stretch mesh pocket**: mesh folded in half with ½ in flat elastic in the fold (optional), basted
+  down and stitched up the middle into two pockets. It sits at the bottom of the face.
+- **Zip pocket on accordion wings**: two trapezoid wings, each folded in half and sewn along the slanted
+  edge, hold a zip pocket between them like a page; the wings' outer edges are stitched to the face.
+  The pocket zipper has end tabs and a paper guide. The wing shows its fold and an accordion crease
+  (`P.pleat`). It hangs in front of the stretch pocket.
+- **Slip pocket** on the zip pocket, 20 mm above its bottom edge and divided in the middle (fusible web
+  in it, optional). It needs a face about 6¼ in (155 mm) high with the pen loop, 4¼ in (110 mm) without.
+- **Mesh zip pocket** instead of the wings (the sling's start): a patch pocket of mesh with a zipper and
+  a facing, holding 2–6 small mesh pockets.
+- **Pen loop**: 1½ in elastic across the top left, stitched into two loops (drill marks at the stitch
+  positions).
+Where it attaches: a lined bag's lining (before it goes in); the sling's back-panel backing when it has
+foam (the back face when spacer or plain); an unlined pouch or tote's shell, where the stitching shows
+on the outside (the setting says so). A face too small for a part leaves it out and warns. The pieces
+use the fabric roles: mesh is `stretchMesh`; the rest are lining (shell on an unlined bag), or shell or
+contrast by *Pocket fabric*. They show in the cut list, fabric layouts, PDF, spec sheet, projector and
+piece inspector; the 3D preview does not draw them.
 
 ## Key formulas
 
@@ -195,6 +219,15 @@ and specs. `js/parts.js` has shared zipper, pocket and webbing logic, and
 `js/marks.js` applies the mark settings (drops drill marks, computes relief snips).
 `js/bags/fabrics.js` holds the bag fabric roles (a piece's role is its `material`; the design's
 `pieceFabrics` and each pocket's `fabric` choose it).
+`js/bags/organiser.js` (`BD.organiser`) builds the interior organiser. A generator lists the faces it
+offers in `out.inside` (`{ piece, cx, top, dir, w, h, rr, faces, name }`: the host piece's id and centre
+line in drafting coordinates, `dir` -1 for the upside-down half of a folded piece, the face's finished
+size and corner radius, and how many cut copies carry it); the sling points it at `backing` when it has
+foam, and a lined bag gets the lining run's list with `L-` ids. `layout(p, host)` sizes every part from
+the face; `build` returns the pieces, seams, notions and specs and adds the placement marks to the
+host. Its seams pair real edges (wing slant against wing slant, wing inner edge against the zip
+pocket's two sides, a pocket's zipper edges) or a piece's outline against `{ len, label }` for the
+stretch of face it is stitched to, so `BD.bags.checks` measures them like any other.
 `js/bags/gusset.js` (`BD.gusset`) shapes wrap-around gussets: `profile(stations)` is the width at
 fraction `t` of the length (`[[t, w], …]`, t from 0 at an end to 0.5 at the centre); `match`
 pairs points on the front and back face runs; `unroll(a, b)` lays the ruled surface between two

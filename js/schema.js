@@ -159,7 +159,7 @@ BD.schema = (function () {
     { title: 'Interior organiser', cat: 'bags', group: 'hardware', show: (p) => BD.organiser.available(p),
       summary: (p) => (!p.organiser ? 'Off' : [p.orgStretch ? 'stretch pocket' : '', { wings: 'wings + zip pocket', mesh: 'mesh zip pocket' }[p.orgZip] || '', p.orgZip === 'wings' && p.orgSlip ? 'slip pocket' : '',
         p.orgPen ? 'pen loop' : ''].filter(Boolean).join(', ') || 'No parts chosen'), fields: [
-      { key: 'organiser', label: 'Interior organiser', type: 'bool',
+      { key: 'organiser', label: 'Add an organiser inside', type: 'bool',
         help: (p) => (p.seamFinish === 'lined' ? 'Sewn to the lining before it goes in' : isSling(p) && p.backPadding === 'foam' ? 'Sewn to the back panel\'s backing' : 'Sewn inside the shell: the stitching shows on the outside') },
       { key: 'orgStretch', label: 'Stretch mesh pocket', type: 'bool', show: (p) => p.organiser },
       { key: 'orgElastic', label: 'Elastic in the pocket fold', type: 'bool', show: (p) => p.organiser && p.orgStretch },

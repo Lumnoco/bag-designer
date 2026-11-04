@@ -189,7 +189,7 @@ module.exports = ({ load, test, assert }) => {
   test('organiser: a face too small says what it left out and still drafts', () => {
     // The default pouch's 5 in face has no room for the slip pocket.
     const a = run('pouch', KIT);
-    assert.ok(!a.r.error && a.r.warnings.some((w) => /slip pocket left out/.test(w)), a.r.warnings.join(' | '));
+    assert.ok(!a.r.error && a.r.warnings.some((w) => /slip pocket left out of the front face and back face/.test(w)), a.r.warnings.join(' | '));
     assert.ok(a.r.pieces.some((pc) => pc.id === 'org-zip') && !a.r.pieces.some((pc) => pc.id === 'org-slip'));
     assert.equal(a.r.warnings.filter((w) => /slip pocket/.test(w)).length, 1, 'said once for both faces');
     assert.ok(a.r.checks.every((c) => c.ok));
