@@ -155,10 +155,25 @@ BD.gusset = (function () {
     return atBend((lo + hi) / 2);
   }
 
+  // An open polyline made L long by extending or trimming it at both ends.
+  function stretch(r, L) {
+    const n = r.length, len = G.polyLength(r), d = (L - len) / 2;
+    if (Math.abs(d) < 1e-9) return r;
+    if (d < 0) return G.subPath(r, -d, len + d);
+    const ext = (q, i, step) => {
+      let j = i + step;
+      while (j > 0 && j < n - 1 && Math.hypot(r[j].x - q.x, r[j].y - q.y) < 1e-6) j += step;
+      const o = r[j], l = Math.hypot(q.x - o.x, q.y - o.y) || 1;
+      return { x: q.x + (q.x - o.x) / l * d, y: q.y + (q.y - o.y) / l * d };
+    };
+    return [ext(r[0], 0, 1)].concat(r.slice(1, n - 1), [ext(r[n - 1], n - 1, -1)]);
+  }
+
   // A gusset laid flat. o: { widths (stations, see profile), sa: { top, right,
   // bottom, left }, and either length (both faces the same: each edge's length)
   // or front, back, t (matched runs from `match`, front placed over the back
-  // face)}. The top edge sews to the front face and the bottom edge to the
+  // face), optionally with lengths: [top, bottom] to fit the edges to instead
+  // of the runs' own lengths}. The top edge sews to the front face and the bottom edge to the
   // back, both left to right; the ends close the band (left = t 0).
   // Returns { shape, top, bot, ends: [left, right], notches(front, back) }.
   function band(o) {
@@ -174,8 +189,13 @@ BD.gusset = (function () {
       // The ruled surface between the faces, front lifted by the gusset width.
       const A = o.front.map((q, i) => ({ x: q.x, y: q.y, z: w(o.t[i]) })), B = o.back.map((q) => ({ x: q.x, y: q.y, z: 0 }));
       const flat = unroll(A, B);
-      if (uniform(o.widths)) ({ a: top, b: bot } = flat);
-      else {
+      if (uniform(o.widths)) {
+        ({ a: top, b: bot } = flat);
+        // Edges held to set lengths (zipper panel strips): the difference is
+        // added or trimmed half at each end, along the edge, so the shape and
+        // the ends' lengths stay (to second order).
+        if (o.lengths) [top, bot] = [top, bot].map((r, i) => stretch(r, o.lengths[i]));
+      } else {
         // A width that changes lifts the front run off its face's plane, so
         // the unrolled front edge comes out long. Keep the unrolled band's bend
         // and re-solve its length and bend so both edges fit their faces. The
@@ -190,7 +210,7 @@ BD.gusset = (function () {
           if (i) turn.push(d(i + 1, i - 1) / 2);
         }
         turn.push(0);
-        ({ top, bot } = fit(seg, turn, A.map((q, i) => dist(q, B[i]) / 2), G.polyLength(o.front), G.polyLength(o.back)));
+        ({ top, bot } = fit(seg, turn, A.map((q, i) => dist(q, B[i]) / 2), ...(o.lengths || [G.polyLength(o.front), G.polyLength(o.back)])));
       }
       // Lay the band level: its ends at the same height.
       const m0 = { x: (top[0].x + bot[0].x) / 2, y: (top[0].y + bot[0].y) / 2 };
@@ -223,5 +243,29 @@ BD.gusset = (function () {
     return band({ front: m.a, back: m.b, t: m.t, widths, sa });
   }
 
-  return { profile, stations, uniform, plain, along, match, unroll, lay, fit, band, join };
+  // A zipper panel over the top of a tapered bag (front face smaller than the
+  // back): the band between the faces' top runs (back, front as for join; the
+  // front lifted by the gusset's end width h), cut along its rulings into a
+  // front strip, the zipper (`zip` wide) and a back strip. The zipper's two
+  // tapes are the same length, the band's centre line (lz): each strip is laid
+  // flat exactly, then its zipper edge lengthened or trimmed to lz at its ends
+  // (the strips' own zipper lines differ from lz by about 1% for a modest
+  // taper; `ease` reports the larger difference as a fraction).
+  // sa: { face, zip, ends }. Returns { front, back (as band(); the front
+  // strip's top and the back strip's bottom sew to the faces), lz, ws (strip
+  // width at the ends) }.
+  function zipPanel(back, front, h, zip, sa) {
+    const keys = (side) => side.keys.map((q, i, all) => (i === all.length - 1 ? G.polyLength(side.run) : i ? along(side.run, q) : 0));
+    const m = match(front.run, keys(front), back.run, keys(back), 4), A = m.a, B = m.b, T = m.t;
+    const end = Math.hypot(h, A[0].x - B[0].x, A[0].y - B[0].y), u = Math.max(0, (end - zip) / 2) / end;
+    const at = (f) => A.map((q, i) => ({ x: q.x + (B[i].x - q.x) * f, y: q.y + (B[i].y - q.y) * f }));
+    const lz = G.polyLength(at(0.5)), w = [[0, h * u], [0.5, h * u]];
+    return {
+      front: band({ front: A, back: at(u), t: T, widths: w, sa: { top: sa.face, right: sa.ends, bottom: sa.zip, left: sa.ends }, lengths: [G.polyLength(A), lz] }),
+      back: band({ front: at(1 - u), back: B, t: T, widths: w, sa: { top: sa.zip, right: sa.ends, bottom: sa.face, left: sa.ends }, lengths: [lz, G.polyLength(B)] }),
+      lz, ws: u * end, ease: Math.max(Math.abs(G.polyLength(at(u)) - lz), Math.abs(G.polyLength(at(1 - u)) - lz)) / lz
+    };
+  }
+
+  return { profile, stations, uniform, plain, along, match, unroll, lay, fit, band, join, zipPanel };
 })();

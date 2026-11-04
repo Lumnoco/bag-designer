@@ -70,7 +70,7 @@ BD.categories.bags = {
 
     if (shell.mockup && shell.mockup.type !== 'cyl' && p.style !== 'rolltop') {
       const m = shell.mockup;
-      const v = m.W * m.D * m.H * (m.type === 'boxedTop' ? 0.7 : 1) / 1e6;
+      const v = (m.volume || m.W * m.D * m.H * (m.type === 'boxedTop' ? 0.7 : 1)) / 1e6;
       specs.push(['Volume (approx.)', `${v.toFixed(1)} L`]);
     }
 

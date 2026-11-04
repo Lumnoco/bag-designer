@@ -1,9 +1,12 @@
 // Zippered box pouch (dopp kit / packing cube).
 // Finished dims: W = length along zipper, D = depth (front-to-back), H = height.
+// opts.taperDrop (the sling): let the zipper drop down the sides of a tapered
+// bag too; the pouch keeps drop 0 when tapered, so its saved designs draft as before.
 window.BD = window.BD || {};
 BD.designs = BD.designs || {};
 
-BD.designs.pouch = function (p, lining) {
+BD.designs.pouch = function (p, lining, opts) {
+  opts = opts || {};
   const G = BD.geom, P = BD.parts;
   const f = (mm) => BD.units.fmt(mm, BD.state.units);
   const { W, H, D, sa } = p;
@@ -23,7 +26,7 @@ BD.designs.pouch = function (p, lining) {
   if (p.construction === 'endPanels' || p.construction === 'wrapGusset') {
     // Shaped or tapered gusset (BD.gusset): the zipper panel takes the gusset end's width.
     const shaped = p.construction === 'wrapGusset' && !BD.gusset.plain(p, D);
-    let ws = (D - z.exposed) / 2, zipW = D, trap = null;
+    let ws = (D - z.exposed) / 2, zipW = D, trap = null, zp = null;
     if (!shaped && ws < 8) out.warnings.push(`Zipper panel strips are only ${f(ws)} wide — increase depth or use a smaller zipper.`);
 
     if (p.construction === 'endPanels') {
@@ -59,12 +62,15 @@ BD.designs.pouch = function (p, lining) {
       // A tapered front is the face inset all round; the zipper then stays on the top's straight.
       const t = shaped ? Math.max(0, Math.min(p.frontInset || 0, Math.min(W, H) / 2 - 15)) : 0;
       const maxDrop = Math.max(0, (Pf / 2 - lz0) / 2 - 10);
-      const drop = t > 0 ? 0 : Math.max(0, Math.min(p.zipDrop || 0, maxDrop));
+      const drop = t > 0 && !opts.taperDrop ? 0 : Math.max(0, Math.min(p.zipDrop || 0, maxDrop));
       zipSpan = zipStripLen = lz0 + 2 * drop;
       const Lg = Pf - zipStripLen;
       // Notches: top centre, zipper panel ends, bottom corners and base centre.
       const sCorner = (w, h, rr) => w / 2 - rr + Math.PI * rr / 2 + (h - 2 * rr) + Math.PI * rr / 4;
       const sBR = sCorner(W, H, r);
+      // Arc lengths from the top centre, clockwise, to the key points on a face's
+      // right half: top straight end, side top, side bottom, base corner end, base centre.
+      const kpos = (w, h, rr) => { const q = Math.PI * rr / 2, k0 = w / 2 - rr; return [k0, k0 + q, k0 + q + h - 2 * rr, k0 + 2 * q + h - 2 * rr, w + h - 4 * rr + 2 * q]; };
       const sBL = Pf - sBR;
       add(P.piece({
         id: 'face', name: t > 0 ? 'Back face' : 'Front / back face', qty: t > 0 ? 1 : 2, shape: face,
@@ -85,20 +91,31 @@ BD.designs.pouch = function (p, lining) {
         seam('Face to gusset + zipper panel', Pf, 2, true, E('face', [zipStripLen / 2, zipStripLen / 2 + Pf]),
           [E('gusset', 'top'), E('zstrip', 'bottom')]);
         out.specs.push(['Gusset length (finished)', f(Lg)]);
+        out.wrap = { W, H, r, t: 0, Wf: W, Hf: H, rf: r, Pf, Pa: Pf, sb: zipStripLen / 2, sf: zipStripLen / 2 };
       } else {
         // Corners and base centre on a face's gusset run, from the zipper panel round.
         const keys = (w, h, rr, d) => [[w - rr, 0], [w, rr], [w, h - rr], [w - rr, h], [w / 2, h], [rr, h], [0, h - rr], [0, rr], [rr, 0]]
           .map(([x, y]) => ({ x: x + d, y: y + d }));
         const back = { run: P.edgePath(face, [zipStripLen / 2, Pf - zipStripLen / 2]), keys: keys(W, H, r, 0) };
-        let front = null, ff = null, a = zipStripLen, Pa = Pf, sa1 = sBR, Wf = W, rf = r;
+        let front = null, ff = null, a = zipStripLen, Pa = Pf, sa1 = sBR, Wf = W, rf = r, seg = 0;
         if (t > 0) {
           Wf = W - 2 * t; rf = Math.max(0, r - t);
           ff = G.roundedRect(Wf, H - 2 * t, rf, sa4);
           Pa = G.perimeter(ff.pts); a = Wf - 2 * rf; sa1 = sCorner(Wf, H - 2 * t, rf);
+          if (drop > 0) {
+            // A zipper down the sides ends on the front where the back's end maps
+            // to: the same fraction of the way between the same two key points.
+            const Kb = kpos(W, H, r), Kf = kpos(Wf, H - 2 * t, rf), sb = zipStripLen / 2;
+            while (seg < 3 && sb > Kb[seg + 1]) seg++;
+            const span = Kb[seg + 1] - Kb[seg];
+            a = 2 * (Kf[seg] + (span > 1e-9 ? (sb - Kb[seg]) / span : 0) * (Kf[seg + 1] - Kf[seg]));
+          }
           front = { run: G.translate(P.edgePath(ff, [a / 2, Pa - a / 2]), t, t), keys: keys(Wf, H - 2 * t, rf, t) };
           add(P.piece({ id: 'front', name: 'Front face', qty: 1, shape: ff,
             notches: [0, a / 2, Pa - a / 2, sa1, Pa / 2, Pa - sa1].map((s) => ({ s })), isRect: rf === 0 }));
         }
+        // Below a zipper drop, the gusset's key points start after the drop's segment.
+        if (front && drop > 0) [back, front].forEach((x) => { x.keys = [x.run[0], ...x.keys.slice(seg + 1, 8 - seg), x.run[x.run.length - 1]]; });
         const tSide = BD.gusset.along(back.run, { x: W, y: H / 2 }) / Lg;
         const widths = BD.gusset.stations(p, D, tSide, z.exposed + 6);
         const g = BD.gusset.join(back, front, widths, sa4);
@@ -110,29 +127,52 @@ BD.designs.pouch = function (p, lining) {
         // straight top (inset past the corner radius) makes its strips trapezoids.
         zipW = g.ends[0];
         ws = (zipW - z.exposed) / 2;
-        if (Math.abs(zipStripLen - a) > 1e-6) {
+        if (front && drop > 0) {
+          // Tapered with a drop: the zipper panel bends round the top corners, so
+          // its strips are cut from the band over the top (BD.gusset.zipPanel).
+          const over = (run, kk, cx, cy) => ({ run, keys: [run[0], ...kk.slice(8 - seg), { x: cx, y: cy }, ...kk.slice(0, seg + 1), run[run.length - 1]] });
+          zp = BD.gusset.zipPanel(over(P.edgePath(face, [Pf - zipStripLen / 2, Pf + zipStripLen / 2]), keys(W, H, r, 0), W / 2, 0),
+            over(G.translate(P.edgePath(ff, [Pa - a / 2, Pa + a / 2]), t, t), keys(Wf, H - 2 * t, rf, t), t + Wf / 2, t),
+            widths[0][1], z.exposed, { face: sa, zip: z.zipSA, ends: sa });
+          ws = zp.ws;
+          zipSpan = zp.lz;
+          if (zp.ease > 0.02) out.warnings.push(`The taper puts the zipper on a cone: its strips' edges are ${Math.round(zp.ease * 100)}% off the zipper's length — ease them on, or taper less at the zipper.`);
+        } else if (Math.abs(zipStripLen - a) > 1e-6) {
           const lz = (a + zipStripLen) / 2, dx = (zipStripLen - a) / 4;
           ws = Math.sqrt(Math.max(0, ws * ws - dx * dx));
           trap = { a, b: zipStripLen, lz, dx };
           zipSpan = lz;
         }
         if (ws < 8) out.warnings.push(`Zipper panel strips are only ${f(ws)} wide — widen the gusset at the zipper or use a smaller zipper.`);
-        const zF = trap ? 'zstripF' : 'zstrip', zB = trap ? 'zstripB' : 'zstrip';
-        seam('Zipper panel ends to gusset', zipW, 2, true, E('gusset', 'left'), [E(zF, 'right'), zip, E(zB, 'left')]);
+        const zF = trap || zp ? 'zstripF' : 'zstrip', zB = trap || zp ? 'zstripB' : 'zstrip';
+        seam('Zipper panel ends to gusset', zipW, 2, true, E('gusset', 'left'), [E(zF, 'right'), zip, E(zB, zp ? 'right' : 'left')]);
         if (front) {
-          seam('Front face to gusset + zipper panel', Pa, 1, true, E('front', [a / 2, a / 2 + Pa]), [E('gusset', 'top'), E(zF, 'bottom')]);
-          seam('Back face to gusset + zipper panel', Pf, 1, true, E('face', [zipStripLen / 2, zipStripLen / 2 + Pf]), [Rv('gusset', 'bottom'), E(zB, 'bottom')]);
+          seam('Front face to gusset + zipper panel', Pa, 1, true, E('front', [a / 2, a / 2 + Pa]), [E('gusset', 'top'), E(zF, zp ? 'top' : 'bottom')]);
+          seam('Back face to gusset + zipper panel', Pf, 1, true, E('face', [zipStripLen / 2, zipStripLen / 2 + Pf]), [Rv('gusset', 'bottom'), zp ? Rv(zB, 'bottom') : E(zB, 'bottom')]);
         } else {
           seam('Face to gusset + zipper panel', Pf, 2, true, E('face', [zipStripLen / 2, zipStripLen / 2 + Pf]), [E('gusset', 'top'), E('zstrip', 'bottom')]);
         }
         out.specs.push(['Gusset length (finished)', front ? `${f(Pa - a)} front edge, ${f(Lg)} back edge` : f(Lg)]);
         out.specs.push(['Gusset width', `${f(widths[0][1])} at the zipper, ${f(widths[1][1])} at the sides, ${f(widths[2][1])} at the base`]);
         if (t > 0) out.specs.push(['Front face', `${f(t)} smaller each side than the back`]);
+        out.wrap = { W, H, r, t, Wf, Hf: H - 2 * t, rf, Pf, Pa, sb: zipStripLen / 2, sf: a / 2 };
       }
       if (drop > 0) out.specs.push(['Zipper drop down each side', f(drop)]);
     }
 
-    if (trap) {
+    if (zp) {
+      // Bent strips: the front strip's top sews to the front face and the back
+      // strip's bottom to the back face; the zipper runs between them.
+      const strip = (id, name, b, zipEdge) => {
+        const lt = G.polyLength(b.top), lb = G.polyLength(b.bot);
+        add(P.piece({ id, name, qty: 1, grain: 'horizontal', shape: b.shape, notches: b.notches([lt / 2], [lb / 2]),
+          note: `Zipper edge is the ${zipEdge} (smaller allowance).` }));
+      };
+      strip('zstripF', 'Zipper panel strip — front', zp.front, 'bottom');
+      strip('zstripB', 'Zipper panel strip — back', zp.back, 'top');
+      out.specs.push(['Zipper panel', `${f(ws)} strip + ${f(z.exposed)} zipper + ${f(ws)} strip, ${f(zp.lz)} long at the zipper`]);
+      seam('Zipper to panel strips (topstitch)', zp.lz, 2, false, Rv('zstripF', 'bottom'), E('zstripB', 'top'));
+    } else if (trap) {
       // Front and back strips: zipper edge lz on top, face edge a (front) or b (back) below.
       const strip = (id, name, edge) => {
         const d = (trap.lz - edge) / 2;
