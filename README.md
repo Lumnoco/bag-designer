@@ -113,7 +113,25 @@ length at its ends; a strong taper warns when the strips are more than 2% off th
   gusset seam, with two magnet marks (place squares and drill marks) on the pocket and back face.
 - **Gear loops**: webbing loops in the front face–gusset seam under the bag, with a shock cord and
   cord lock to cinch a jacket.
-Interior organiser pockets (KEV-383) and a clamshell zipper (KEV-381) are separate.
+Interior organiser pockets (KEV-383) are separate.
+
+**Clamshell zipper** (wrap-around gusset pouch and the sling; under *Closure*, **Clamshell**): the
+zipper runs over the top, down both sides and round the bottom corners, so the bag opens flat, as
+in the LearnMYOG Tech Pouch. The gusset under the zipper (the *zipper gusset*, the Tech Pouch's
+Gusset A) is drafted as one band and cut in half lengthwise for the zipper, the zipper's seam
+allowance on each cut edge; a short *base gusset* (Gusset B) closes the loop, notched to the face's
+base centre and joined to the zipper gusset's ends. **Base gusset length** is 0 for the base
+between the bottom corners (25 mm up to half the way round). In clamshell mode the gusset widths
+run round the whole bag: **Width at top** (the zipper's middle), at the sides and at the base
+centre, so a narrow top and a deep base give a wedge. With equal faces the band is straight, its
+halves are one piece (cut 2) with a straight zipper edge, and the zipper is the centre line's
+length, shorter than the curved face edges. With a smaller front the band bends, so there are a
+front and a back half, each zipper edge held to the zipper's length at its ends (over 2% off
+warns). The zipper and its paper guide are sized to the zipper line; set **Pulls** to 2 to open
+from either side. On the sling the strap tabs move into the back face–zipper gusset seam (notched
+on the back half) and the gear loops stay on the base gusset. The tote has no main zipper, so it
+has no clamshell. Checked against the Tech Pouch's Gusset A halves and Gusset B (see
+`docs/tech-pouch-gusset.md`).
 
 ## Key formulas
 
@@ -139,6 +157,11 @@ overrides the current unit, so you can type `10mm` while working in inches.
   its length and bend are re-solved so both edges still fit.
 - **Tapered zipper panel**: strips are `(gusset end − zipper) / 2`; when the front's top straight
   is shorter than the back's, each strip is a trapezoid from its face's straight to their average.
+- **Clamshell**: the zipper gusset spans the face perimeter less the base gusset `Lb`; one width
+  profile `W(T)` runs round the loop (`T` = fraction of the back face's perimeter from the top
+  centre), the base gusset taking `T ∈ [c, 1 − c]` and the zipper gusset the rest (`c` = half the
+  zipper gusset's share). The zipper gusset band is cut along the middle of its rulings, `zipper / 2`
+  either side taken out, so each half is `(w − zipper) / 2` wide plus the zipper allowance.
 - **Round/oval bases**: the body circumference is `πd` or Ramanujan's ellipse perimeter.
   Notches sit at the quarter points on both the base and the body.
 - **Coil zipper, ends caught in seams**: span + 2 × SA + 50 mm to trim.
@@ -202,7 +225,10 @@ matched 3D polylines flat; `join(back, front, stations, sa)` returns the gusset 
 front face, `bottom` to the back, `left`/`right` ends) and `notches(frontS, backS)` by arc length.
 `pairs(back, front)` gives the matched points and `form(back, front, stations, opts)` the 3D form of
 the bag for the preview (below). `zipPanel(back, front, h, zip, sa)` cuts a tapered zipper panel
-into front strip, zipper and back strip. `js/designs/sling.js` builds on
+into front strip, zipper and back strip. For a clamshell, `loop(stations)` is the width round the
+whole bag, `zipGusset(back, front, widths, zip, sa)` lays the zipper gusset flat as one band
+(`widths` stations or a function of `t`) and cuts it into a front and a back half, and
+`loopForm(base, zip, opts)` gives the 3D form of the whole loop. `js/designs/sling.js` builds on
 `BD.designs.pouch(p, lining, { taperDrop: true })` (the pouch itself keeps no zipper drop when
 tapered), so a sling has the same face, front, gusset and zipper strip pieces and the same 3D form;
 the pouch result's `faces` has the faces' sizes and the zipper ends.
@@ -240,7 +266,10 @@ It reads `result.mockup`, which a style fills in one of two ways:
   drawn at height 0, the front face at the gusset width `w(t)`, and each pair of matched points
   is a ruling of the gusset surface between them, so a shaped or tapered gusset needs nothing more.
   Pouch and tote use it for every wrap-gusset design, plain or shaped, and any style that calls
-  `join` can pass the same arguments to `form`;
+  `join` can pass the same arguments to `form`. A clamshell uses
+  `BD.gusset.loopForm(base, zip, opts)` instead (`top: 'clam'`): the pairs run round the whole
+  loop, `h[i]` is the width at pair `i`, and pairs from `zipAt` on are the zipper gusset, drawn as
+  half, zipper, half;
 - or **dimensions**: `type: 'box'` (`W, D, H`, optional corner radius `r`, `open`, or `zip` + `zipW`
   for a zippered top), `'cyl'` (`rx, ry, H`) or `'boxedTop'` (`W, D, H`), with `ids` naming the
   piece for `front`, `back`, `left`, `right`, `base`, `top` (or one `side`), plus optional `roll`
