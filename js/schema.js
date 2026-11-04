@@ -9,6 +9,8 @@ BD.schema = (function () {
     W: 10 * IN, H: 5 * IN, D: 4 * IN,
     construction: 'endPanels', bottomFold: false, cornerRadius: 0.75 * IN,
     gussetTop: 0, gussetSide: 0, gussetBase: 0, frontInset: 0,
+    // Front face split (BD.faceSplit, KEV-382): off until asked for.
+    faceSplit: 'none', splitAt: 0, splitAngle: 0, splitShoulder: 1 * IN, splitTilt: 20,
     sa: 0.375 * IN, seamFinish: 'bound', bindTape: 0.875 * IN, bindOverlap: 0.5 * IN, liningEase: 3,
     zipSize: '#5', zipTape: 0, zipReveal: 3, zipEnds: 'intoSeam', tabLength: 0.75 * IN, zipPulls: 1, zipDrop: 0, clamshell: false, baseGusset: 0,
     topFinish: 'hem', hemDepth: 1 * IN, hemTurn: 0.375 * IN,
@@ -27,7 +29,7 @@ BD.schema = (function () {
   };
 
   // Loaded when switching style (unless that style was used before this session).
-  const plainWrap = { cornerRadius: DEFAULTS.cornerRadius, gussetTop: 0, gussetSide: 0, gussetBase: 0, frontInset: 0, clamshell: false, baseGusset: 0 };
+  const plainWrap = { cornerRadius: DEFAULTS.cornerRadius, gussetTop: 0, gussetSide: 0, gussetBase: 0, frontInset: 0, clamshell: false, baseGusset: 0, faceSplit: 'none' };
   // Which organiser parts a type starts with: the Tech Pouch's kit, or the sling's mesh zip pocket.
   const kit = { orgStretch: true, orgZip: 'wings', orgSlip: true, orgPen: true };
   const PRESETS = {
@@ -49,6 +51,8 @@ BD.schema = (function () {
   // A zippered wrap gusset can open clamshell-style (KEV-381).
   const clamOk = (p) => isSling(p) || (isPouch(p) && p.construction === 'wrapGusset');
   const clam = (p) => clamOk(p) && !!p.clamshell;
+  const splitOn = (p) => wrap(p) && (p.faceSplit === 'block' || (p.faceSplit === 'shoulder' && zipped(p)));
+  const splitSh = (p) => splitOn(p) && p.faceSplit === 'shoulder';
   const boxed = (p) => (p.style !== 'rolltop' && p.construction === 'boxedCorners') || (isRoll(p) && p.baseShape === 'boxedCorners');
   const hasZip = (p) => zipped(p) || (p.pockets || []).some((k) => k.type === 'zip');
   const fabricName = (p, id) => BD.apparel.fabrics.get(p.ap, id).name;
@@ -103,6 +107,16 @@ BD.schema = (function () {
       { key: 'gussetSide', label: 'Width at sides', type: 'len', help: '0 = the depth' },
       { key: 'gussetBase', label: 'Width at base centre', type: 'len', help: '0 = the depth' },
       { key: 'frontInset', label: 'Front face smaller by', type: 'len', help: 'Each side; tapers the bag thinner at the front' }
+    ] },
+    // Front face split (BD.faceSplit): a colour block, or a top that tilts onto the bag (zippered bags).
+    { title: 'Front face split', cat: 'bags', group: 'size', show: wrap,
+      summary: (p, f) => (splitOn(p) ? `${p.faceSplit === 'shoulder' ? 'Shouldered' : 'Colour block'}, ${p.splitAt > 0 ? f(p.splitAt) + ' below the top' : 'a third down'}` : 'None'), fields: [
+      { key: 'faceSplit', label: 'Split the front face', type: 'select',
+        options: (p) => [['none', 'No split'], ['block', 'Colour block (straight seam)']].concat(zipped(p) ? [['shoulder', 'Shouldered: top tilts onto the bag']] : []) },
+      { key: 'splitAt', label: 'Seam below the top', type: 'len', show: splitOn, help: '0 = a third of the height, at the centre' },
+      { key: 'splitAngle', label: 'Seam angle', type: 'num', unit: '°', show: is('faceSplit', 'block'), help: '+ rises to the right' },
+      { key: 'splitShoulder', label: 'Shoulder dart width', type: 'len', show: splitSh, help: 'From each side to where Front B pivots' },
+      { key: 'splitTilt', label: 'Shoulder dart angle', type: 'num', unit: '°', show: splitSh, help: 'Bigger tilts the top further onto the bag; the lining sews these as darts' }
     ] },
     { title: 'Seams', cat: 'bags', group: 'seams',
       summary: (p, f) => `${{ bound: 'Bound', raw: 'Raw edge', lined: 'Lined' }[p.seamFinish]}, ${f(p.sa)} SA`, fields: [
