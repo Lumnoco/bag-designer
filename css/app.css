@@ -528,3 +528,18 @@ body[data-view="design"] .only-hub, body:not([data-view="design"]) .only-design 
   .shelves, .split { grid-template-columns: minmax(0, 1fr); }
   .editor .row, .fabgrid .pocket .row { grid-template-columns: 1fr 150px; }
 }
+
+/* KEV-392: maker profile and build notes */
+.ta { display: grid; gap: 4px; }
+.ta > span { color: var(--ink); }
+.ta textarea { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font: inherit; font-size: 13px; resize: vertical; }
+.ta textarea:focus, .maker .row input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.maker { display: grid; gap: 10px; max-width: 620px; }
+.maker h2 { margin-top: 8px; }
+.maker .row input[type=number] { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font-family: var(--mono); font-size: 13px; }
+.mkc.notes { grid-column: 1 / -1; }
+.mkc .bn { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.dnotes { padding: 0 14px 8px 58px; font-size: 12px; color: var(--ink-2); display: grid; gap: 2px; }
+.dnotes p { margin: 0; overflow-wrap: anywhere; }
+.dnotes b { color: var(--ink); font-weight: 600; }
+@media (max-width: 720px) { .mkc .bn { grid-template-columns: minmax(0, 1fr); } }
