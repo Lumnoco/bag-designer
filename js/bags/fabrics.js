@@ -45,7 +45,7 @@ BD.bagFabrics = (function () {
   // The style's own pieces (no pockets or lining), with the roles they are cut from.
   function own(p) {
     try {
-      return BD.designs[p.style](p, false).pieces.map((pc) => ({ id: pc.id, name: pc.name, fixed: pc.material !== 'shell', role: pc.material === 'shell' ? pieceRole(p, pc.id) : pc.material }));
+      return BD.faceSplit.apply(p, BD.designs[p.style](p, false)).pieces.map((pc) => ({ id: pc.id, name: pc.name, fixed: pc.material !== 'shell', role: pc.material === 'shell' ? pieceRole(p, pc.id) : pc.material }));
     } catch (e) { return []; }
   }
   // The pieces whose role the design may choose: [{ id, name, role }].

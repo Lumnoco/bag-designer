@@ -17,7 +17,8 @@ BD.categories.bags = {
   build(p) {
     const f = (mm) => BD.units.fmt(mm, BD.state.units);
     const gen = BD.designs[p.style];
-    const shell = gen(p, false);
+    // The shell's front face cut in two when the design splits it (BD.faceSplit); the lining's stays one piece.
+    const shell = BD.faceSplit.apply(p, gen(p, false));
     BD.bagFabrics.assign(p, shell.pieces);
     const pieces = shell.pieces.slice();
     let seams = shell.seams.slice();
