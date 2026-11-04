@@ -77,6 +77,15 @@ Bound edges are checked against the binding tape planned for them, and lined bag
 lining's seams too. Results show in the stats bar, the cut list and the spec sheet, and any
 failure appears as a warning.
 
+**Shaped and tapered gussets** (wrap-around gusset, pouch and tote): under *Size*, **Gusset shape**
+sets the gusset's width at the zipper ends (the top, on a tote), at the sides and at the base centre
+(0 = the depth), and how much smaller the front face is at each side. A width profile gives curved
+gusset edges, sized so each still meets its face. A smaller front tapers the bag thinner at the front:
+the front and back become separate pieces, and the gusset becomes a curved band laid flat from the 3D
+shape between them. On a pouch the zipper panel then sits on the top's straight (no zipper drop),
+and a front inset past the corner radius makes its two strips trapezoids. Checked against the
+LearnMYOG Tech Pouch's Gusset A (see `docs/tech-pouch-gusset.md`).
+
 ## Key formulas
 
 All values are stored in mm. Inch fields accept `3 5/8`, `3-5/8`, `3.625`. A unit suffix
@@ -89,6 +98,18 @@ overrides the current unit, so you can type `10mm` while working in inches.
   `D/2` square measured from the raw edges. The cut-out size doesn't depend on seam allowance.
 - **Wrap gusset**: the gusset length is the face perimeter (rounded corners use `2πr`)
   minus the zipper panel length.
+- **Gusset width profile**: a monotone cubic through the station widths (ends, sides at mid-side,
+  base centre), mirrored about the centre and flat at the ends and centre, so the edge never bulges
+  past a width you set. The centre line is solved (by bisection, like the sleeve-cap height) so each
+  curved edge, `∫ √(1 + (w′/2)²)`, equals the face run it joins.
+- **Tapered gusset**: the front face is the back inset by `t` (corner radius `r − t`, or square past
+  it). Points on the two face runs are matched by how far along they are between corners; the front
+  run sits `w` above the back. The strip of triangles between them is laid flat one triangle at a
+  time, keeping every side length, so the flat edges measure exactly the front and back runs and
+  each end measures `√(w² + offset²)`. With a width profile too, the flat band keeps that bend and
+  its length and bend are re-solved so both edges still fit.
+- **Tapered zipper panel**: strips are `(gusset end − zipper) / 2`; when the front's top straight
+  is shorter than the back's, each strip is a trapezoid from its face's straight to their average.
 - **Round/oval bases**: the body circumference is `πd` or Ramanujan's ellipse perimeter.
   Notches sit at the quarter points on both the base and the body.
 - **Coil zipper, ends caught in seams**: span + 2 × SA + 50 mm to trim.
@@ -133,6 +154,11 @@ and specs. `js/parts.js` has shared zipper, pocket and webbing logic, and
 `js/bags/finalize.js` adds pockets, lining, binding and the seam checks from `js/bags/checks.js`.
 `js/bags/fabrics.js` holds the bag fabric roles (a piece's role is its `material`; the design's
 `pieceFabrics` and each pocket's `fabric` choose it).
+`js/bags/gusset.js` (`BD.gusset`) shapes wrap-around gussets: `profile(stations)` is the width at
+fraction `t` of the length (`[[t, w], …]`, t from 0 at an end to 0.5 at the centre); `match`
+pairs points on the front and back face runs; `unroll(a, b)` lays the ruled surface between two
+matched 3D polylines flat; `join(back, front, stations, sa)` returns the gusset (`top` edge to the
+front face, `bottom` to the back, `left`/`right` ends) and `notches(frontS, backS)` by arc length.
 A bag seam is `{ name, length, count, bound, a, b }`: `a` and `b` are the sides it joins, each
 `P.edge(pieceId, edge)` (or `P.rev(…)` to run against the outline), a list of those sewn end to end,
 or `{ len, label }` for a span that isn't a piece (the zipper between two strips); `b` is null for
