@@ -96,6 +96,16 @@ module.exports = ({ load, test, assert, snapshot }) => {
     { cornerRadius: 0, zipDrop: 150, gearLoops: 3, backPocketTop: 120, backPadding: 'none' }, EXTRAS];
   for (const seamFinish of ['bound', 'raw', 'lined']) for (const o of SLINGS) MATRIX.push(['sling', Object.assign({ seamFinish }, o)]);
 
+  // Clamshell zipper (KEV-381): plain, shaped, tapered, both with sharp
+  // corners, a set base gusset with end tabs, on the pouch and the sling.
+  const CLAMS = [{}, { gussetTop: 60, gussetBase: 110 }, { frontInset: 12 }, { frontInset: 15, gussetTop: 70, gussetBase: 120, cornerRadius: 0 },
+    { baseGusset: 150, zipEnds: 'tabs', zipPulls: 2 }];
+  for (const seamFinish of ['bound', 'raw', 'lined']) {
+    for (const o of CLAMS) MATRIX.push(['pouch', Object.assign({ construction: 'wrapGusset', clamshell: true, seamFinish }, o)]);
+    for (const o of [{}, { frontInset: 0 }, { cornerRadius: 20, gearLoops: 3, baseGusset: 120 }]) MATRIX.push(['sling', Object.assign({ clamshell: true, seamFinish }, o)]);
+  }
+  MATRIX.push(['pouch', Object.assign({ construction: 'wrapGusset', clamshell: true }, EXTRAS)]);
+
   test(`bags: every seam is paired and its checks pass (${MATRIX.length} cases)`, () => {
     for (const [style, o] of MATRIX) {
       const { p, r } = run(style, o);

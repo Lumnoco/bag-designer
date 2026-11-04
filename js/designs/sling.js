@@ -31,10 +31,32 @@ BD.designs.sling = function (p, lining) {
     out.hosts.front = Object.assign({}, out.hosts.front, { pieceId: 'front' });
     if (out.mockup.wrap) out.mockup.wrap.ids = Object.assign({}, out.mockup.wrap.ids, { front: 'front' });
   }
+  // A clamshell's zipper gusset halves likewise: the back half carries the
+  // strap tabs, so an untapered body's shared half (cut 2) becomes a front and a back half.
+  const zh = k.clam && get('zstrip');
+  if (zh) {
+    const zf = Object.assign({}, zh, { id: 'zstripF', name: 'Zipper gusset — front half', qty: 1, notches: zh.notches.slice(), marks: zh.marks.slice() });
+    Object.assign(zh, { id: 'zstripB', name: 'Zipper gusset — back half', qty: 1 });
+    out.pieces.splice(out.pieces.indexOf(zh), 0, zf);
+    const sm = (name) => out.seams.find((x) => x.name === name), ends = sm('Zipper panel ends to gusset');
+    ends.b = [E('zstripF', 'right'), ends.b[1], E('zstripB', 'left')];
+    Object.assign(sm('Zipper to gusset halves (topstitch)'), { a: E('zstripF', 'top'), b: Rv('zstripB', 'top') });
+    const fs = sm('Front face to gusset + zipper panel'), bs = sm('Back face to gusset + zipper panel');
+    fs.b = [fs.b[0], E('zstripF', 'bottom')];
+    bs.b = [bs.b[0], E('zstripB', 'bottom')];
+    if (out.mockup.wrap) out.mockup.wrap.ids = Object.assign({}, out.mockup.wrap.ids, { topFront: 'zstripF', topBack: 'zstripB' });
+  }
   face.name = 'Back face';
   // Volume: the faces' mean area times the gusset's mean width (its area over its length).
   const area = (pc) => Math.abs(G.signedArea(pc.finished)), g0 = get('gusset');
-  const volume = (area(face) + area(front)) / 2 * area(g0) / ((P.edgeLength(g0, 'top') + P.edgeLength(g0, 'bottom')) / 2);
+  let gArea = area(g0), gLen = (P.edgeLength(g0, 'top') + P.edgeLength(g0, 'bottom')) / 2;
+  if (k.clam) {
+    // Round the whole loop: base gusset, zipper gusset halves and the zipper between them.
+    const zB = get('zstripB');
+    gArea += area(get('zstripF')) + area(zB) + P.zipper(p).exposed * P.edgeLength(zB, 'top');
+    gLen = (k.Pf + k.Pa) / 2;
+  }
+  const volume = (area(face) + area(front)) / 2 * gArea / gLen;
   out.mockup = Object.assign({}, out.mockup, { sling: true, volume });
   if (lining) return out;
 
@@ -44,15 +66,26 @@ BD.designs.sling = function (p, lining) {
   const notch = (pc, s) => { const at = G.pointAt(pc.finished, s); pc.notches.push({ x: at.x, y: at.y, nx: at.nx, ny: at.ny, sa: pc.saList[at.edge] }); };
   // The gusset's back edge runs from its left end; s along the back face's run from the zipper end.
   const gl = (e) => P.edgeLength(gusset, e), backAt = (s) => gl('top') + gl('right') + gl('bottom') - s;
+  // Notch the gusset where it meets a face at s (arc length from the face's top
+  // centre): the base gusset, or on a clamshell above the zipper's ends, the
+  // zipper gusset's half on that face (its face edge runs from its left end).
+  const { Pa, sf } = k, zF = get('zstripF'), zB = get('zstripB');
+  const mod = (x, L) => ((x % L) + L) % L;
+  const notchBack = (s) => {
+    if (!k.clam || (s > sb && s < Pf - sb)) return notch(gusset, backAt(s - sb));
+    const l = (e) => P.edgeLength(zB, e);
+    notch(zB, l('top') + l('right') + l('bottom') - mod(s - (Pf - sb), Pf));
+  };
+  const notchFront = (s) => (!k.clam || (s > sf && s < Pa - sf) ? notch(gusset, s - sf) : notch(zF, mod(s - (Pa - sf), Pa)));
   const K1 = W / 2 - r + Math.PI * r / 2, K2 = K1 + H - 2 * r;   // back face: top and bottom of its right side
   const sBR = K2 + Math.PI * r / 4;
 
-  // ---- Strap anchors: a tab each end, in the back face-to-gusset seam ----
+  // ---- Strap anchors: a tab each end, in the back face-to-gusset seam (a clamshell's zipper gusset) ----
   const ang = Math.max(0, Math.min(60, p.anchorAngle || 0)), th = ang * Math.PI / 180;
   const yWant = p.anchorDrop > 0 ? p.anchorDrop : H / 2;
   let sA = K1 + Math.max(web / 2, Math.min(H - 2 * r - web / 2, yWant - r));
   const lo = sb + web / 2 + 8;
-  if (sA < lo) {
+  if (!k.clam && sA < lo) {
     if (lo > K2 - web / 2) out.warnings.push('No room for the strap tabs below the zipper — shorten the zipper drop.');
     sA = lo;
   }
@@ -60,7 +93,7 @@ BD.designs.sling = function (p, lining) {
   const tabOut = Math.max(25, web);   // webbing showing past the seam: buckle tab, strap end
   [sA, Pf - sA].forEach((s, i) => {
     notch(face, s);
-    notch(gusset, backAt(s - sb));
+    notchBack(s);
     // Basted on the face's right side pointing in (tilted up), raw ends in the
     // allowance; after turning it points out of the seam at the same tilt.
     const at = G.pointAt(face.finished, s), dx = i ? Math.cos(th) : -Math.cos(th), dy = -Math.sin(th);
@@ -70,7 +103,7 @@ BD.designs.sling = function (p, lining) {
       pts: [{ x: c0.x + ex, y: c0.y + ey }, { x: c1.x + ex, y: c1.y + ey }, { x: c1.x - ex, y: c1.y - ey }, { x: c0.x - ex, y: c0.y - ey }, { x: c0.x + ex, y: c0.y + ey }] },
     P.drill(c1.x + ex, c1.y + ey), P.drill(c1.x - ex, c1.y - ey));
   });
-  out.specs.push(['Strap anchors', `${f(yA)} below the top at each end, ${ang}° up; caught in the back face–gusset seam`]);
+  out.specs.push(['Strap anchors', `${f(yA)} below the top at each end, ${ang}° up; caught in the back face–${k.clam && sA < sb ? 'zipper ' : ''}gusset seam`]);
 
   // ---- Strap: one adjustable strap, slider at one end, buckle at the other ----
   const tabLen = 2 * (tabOut + sa);
@@ -133,14 +166,14 @@ BD.designs.sling = function (p, lining) {
   // ---- Gear loops under the bag, in the front face-to-gusset seam ----
   const n = Math.max(0, p.gearLoops | 0);
   if (n) {
-    const { Wf, Hf, rf, sf } = k, span = Math.max(0, Wf - 2 * rf - web);
+    const { Wf, Hf, rf } = k, span = Math.max(0, Wf - 2 * rf - web);
     const K3 = Wf / 2 - rf + Math.PI * rf + Hf - 2 * rf;   // front face: right end of its base
     const xs = Array.from({ length: n }, (_, j) => rf + web / 2 + span * (j + 0.5) / n);
     const L = p.loopLength;
     xs.forEach((x) => {
       const s = K3 + (Wf - rf - x);
       notch(front, s);
-      notch(gusset, s - sf);   // the gusset's front edge runs from its left end
+      notchFront(s);
       const at = G.pointAt(front.finished, s);
       front.marks.push({ type: 'rect', x: at.x - web / 2, y: at.y - L, w: web, h: L, style: 'place', label: 'loop' });
     });

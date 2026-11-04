@@ -10,7 +10,7 @@ BD.schema = (function () {
     construction: 'endPanels', bottomFold: false, cornerRadius: 0.75 * IN,
     gussetTop: 0, gussetSide: 0, gussetBase: 0, frontInset: 0,
     sa: 0.375 * IN, seamFinish: 'bound', bindTape: 0.875 * IN, bindOverlap: 0.5 * IN, liningEase: 3,
-    zipSize: '#5', zipTape: 0, zipReveal: 3, zipEnds: 'intoSeam', tabLength: 0.75 * IN, zipPulls: 1, zipDrop: 0,
+    zipSize: '#5', zipTape: 0, zipReveal: 3, zipEnds: 'intoSeam', tabLength: 0.75 * IN, zipPulls: 1, zipDrop: 0, clamshell: false, baseGusset: 0,
     topFinish: 'hem', hemDepth: 1 * IN, hemTurn: 0.375 * IN,
     webWidth: 1 * IN, handleCount: 2, handleLength: 22 * IN, handleAttach: 1.5 * IN, handleSpacing: 5 * IN,
     loopCount: 0, loopLength: 1 * IN, loopDring: false, strap: false, strapLength: 50 * IN,
@@ -25,7 +25,7 @@ BD.schema = (function () {
   };
 
   // Loaded when switching style (unless that style was used before this session).
-  const plainWrap = { cornerRadius: DEFAULTS.cornerRadius, gussetTop: 0, gussetSide: 0, gussetBase: 0, frontInset: 0 };
+  const plainWrap = { cornerRadius: DEFAULTS.cornerRadius, gussetTop: 0, gussetSide: 0, gussetBase: 0, frontInset: 0, clamshell: false, baseGusset: 0 };
   const PRESETS = {
     // The gusset shape, corner radius and zipper drop are in each preset so the
     // sling's don't carry over when switching type (each type remembers its own).
@@ -41,6 +41,9 @@ BD.schema = (function () {
   const isPouch = is('style', 'pouch'), isTote = is('style', 'tote'), isRoll = is('style', 'rolltop'), isSling = is('style', 'sling');
   const zipped = (p) => isPouch(p) || isSling(p);
   const wrap = (p) => isSling(p) || (!isRoll(p) && p.construction === 'wrapGusset');
+  // A zippered wrap gusset can open clamshell-style (KEV-381).
+  const clamOk = (p) => isSling(p) || (isPouch(p) && p.construction === 'wrapGusset');
+  const clam = (p) => clamOk(p) && !!p.clamshell;
   const boxed = (p) => (p.style !== 'rolltop' && p.construction === 'boxedCorners') || (isRoll(p) && p.baseShape === 'boxedCorners');
   const hasZip = (p) => zipped(p) || (p.pockets || []).some((k) => k.type === 'zip');
   const fabricName = (p, id) => BD.apparel.fabrics.get(p.ap, id).name;
@@ -91,7 +94,7 @@ BD.schema = (function () {
         const shape = w.every((v) => v === w[0]) ? `${f(w[0])} wide` : w.map(f).join(' / ') + ' wide';
         return shape + (p.frontInset > 0 ? `, front ${f(p.frontInset)} smaller` : '');
       }, fields: [
-      { key: 'gussetTop', label: (p) => zipped(p) ? 'Width at zipper ends' : 'Width at top', type: 'len', help: '0 = the depth' },
+      { key: 'gussetTop', label: (p) => zipped(p) && !clam(p) ? 'Width at zipper ends' : 'Width at top', type: 'len', help: '0 = the depth' },
       { key: 'gussetSide', label: 'Width at sides', type: 'len', help: '0 = the depth' },
       { key: 'gussetBase', label: 'Width at base centre', type: 'len', help: '0 = the depth' },
       { key: 'frontInset', label: 'Front face smaller by', type: 'len', help: 'Each side; tapers the bag thinner at the front' }
@@ -105,14 +108,17 @@ BD.schema = (function () {
       { key: 'liningEase', label: 'Lining reduction', type: 'len', show: is('seamFinish', 'lined'), help: 'Lining dims are this much smaller than shell' }
     ] },
     { title: 'Zipper', cat: 'bags', group: 'closure', show: hasZip,
-      summary: (p) => `${p.zipSize} coil` + (zipped(p) ? `, ${p.zipEnds === 'tabs' ? 'end tabs' : 'ends in seams'}` : ''), fields: [
+      summary: (p) => `${p.zipSize} coil` + (zipped(p) ? `, ${p.zipEnds === 'tabs' ? 'end tabs' : 'ends in seams'}` : '') + (clam(p) ? ', clamshell' : ''), fields: [
       { key: 'zipSize', label: 'Coil size', type: 'select', options: [['#3', '#3'], ['#5', '#5'], ['#8', '#8'], ['#10', '#10']] },
       { key: 'zipTape', label: 'Tape width (0 = typical)', type: 'len' },
       { key: 'zipReveal', label: 'Tape showing beside coil', type: 'len', help: 'Sets the seam allowance at the zipper' },
       { key: 'zipEnds', label: 'Zipper ends', type: 'select', show: zipped, options: [['intoSeam', 'Caught in seams'], ['tabs', 'Fabric end tabs']] },
       { key: 'tabLength', label: 'End tab length', type: 'len', show: (p) => zipped(p) && p.zipEnds === 'tabs' },
       { key: 'zipPulls', label: 'Pulls', type: 'select', show: zipped, options: [[1, '1'], [2, '2 (double)']], num: true },
-      { key: 'zipDrop', label: 'Extend zipper down sides', type: 'len', show: (p) => isSling(p) || (isPouch(p) && p.construction === 'wrapGusset' && !(p.frontInset > 0)) }
+      { key: 'zipDrop', label: 'Extend zipper down sides', type: 'len', show: (p) => !clam(p) && (isSling(p) || (isPouch(p) && p.construction === 'wrapGusset' && !(p.frontInset > 0))) },
+      { key: 'clamshell', label: 'Clamshell: zipper round the bottom corners', type: 'bool', show: clamOk,
+        help: 'Opens flat; the gusset under the zipper is cut in half lengthwise. Two pulls let it open from either side.' },
+      { key: 'baseGusset', label: 'Base gusset length', type: 'len', show: clam, help: '0 = the base between the corners' }
     ] },
     { title: 'Top edge', cat: 'bags', group: 'closure', show: (p) => !zipped(p),
       summary: (p, f) => (isRoll(p) ? (p.closure === 'rolltop' ? `${f(p.rollAllowance)} roll zone` : `${f(p.channelWidth)} drawcord channel`)

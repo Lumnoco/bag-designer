@@ -19,6 +19,7 @@ module.exports = ({ load, test, assert }) => {
     ['pouch', { construction: 'boxedCorners', bottomFold: true }], ['pouch', { construction: 'wrapGusset', zipDrop: 30 }],
     ['pouch', { construction: 'wrapGusset', frontInset: 10 }], ['pouch', { construction: 'wrapGusset', frontInset: 25, cornerRadius: 0, gussetBase: 120 }],
     ['pouch', { construction: 'wrapGusset', gussetTop: 90, gussetSide: 60, gussetBase: 120 }],
+    ['pouch', { construction: 'wrapGusset', clamshell: true }], ['pouch', { construction: 'wrapGusset', clamshell: true, frontInset: 12, gussetTop: 70 }],
     ['tote', { construction: 'endPanels' }], ['tote', { construction: 'boxedCorners' }], ['tote', { construction: 'wrapGusset' }],
     ['tote', { construction: 'wrapGusset', gussetTop: 90, gussetSide: 140, frontInset: 20 }], ['tote', { construction: 'wrapGusset', seamFinish: 'lined' }],
     ['rolltop', { baseShape: 'round' }], ['rolltop', { baseShape: 'oval' }], ['rolltop', { baseShape: 'rect' }], ['rolltop', { baseShape: 'boxedCorners' }]

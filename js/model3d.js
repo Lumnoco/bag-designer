@@ -105,13 +105,16 @@ BD.model3d = (function () {
   }
 
   function wrap(M, mk, f, m, handles) {
-    const prof = BD.gusset.profile(f.widths), n = f.a.length, ids = f.ids;
+    const n = f.a.length, ids = f.ids, h = f.h || f.t.map(BD.gusset.profile(f.widths));
     // At most ~90 rulings: plenty for the shape, light enough to redraw while dragging.
+    // A clamshell (top 'clam') runs round the whole loop; its zipper gusset starts at pair zipAt.
     const stride = Math.max(1, Math.ceil((n - 1) / 90)), idx = [];
     for (let i = 0; i < n - 1; i += stride) idx.push(i);
     idx.push(n - 1);
-    const z0 = prof(0);
-    const A = idx.map((i) => [f.a[i].x, -f.a[i].y, prof(f.t[i])]), B = idx.map((i) => [f.b[i].x, -f.b[i].y, 0]);
+    const clam = f.top === 'clam' && f.zipAt > 0;
+    if (clam && !idx.includes(f.zipAt)) { idx.push(f.zipAt); idx.sort((x, y) => x - y); }
+    const kz = clam ? idx.indexOf(f.zipAt) : -1, z0 = h[0];
+    const A = idx.map((i) => [f.a[i].x, -f.a[i].y, h[i]]), B = idx.map((i) => [f.b[i].x, -f.b[i].y, 0]);
     const close = (c, z) => (c ? c.map((q) => [q.x, -q.y, z]) : []);
     const fc = close(f.frontClose, z0), bc = close(f.backClose, 0);
     const inner = (c) => c.slice(1, -1);
@@ -125,10 +128,21 @@ BD.model3d = (function () {
     const g = mk(ids.gusset, { key: 'gusset' }), zipped = f.top === 'zip' && fc.length > 1 && bc.length > 1;
     // Where the zipper panel meets a gusset end, that end gets the panel's three divisions (strip, zipper, strip) so the mesh stays closed.
     const rung = (a, b) => { const L = norm(sub(a, b)), v1 = (1 - Math.min(f.zip || 0, L * 0.9) / L) / 2; return [lerp(b, a, v1), lerp(b, a, 1 - v1)]; };
+    const split = (j) => (zipped && (j === 0 || j === A.length - 1)) || (clam && (j === 0 || j === kz));
+    // A clamshell's zipper gusset: from the ruling at kz round to the last, each ruling cut into half, zipper, half.
+    const zg = clam && { tb: mk(ids.topBack, { key: 'topBack' }), tz: mk(null, { key: 'zip', role: 'zip' }), tf: mk(ids.topFront, { key: 'topFront' }) };
     for (let i = 0; i < A.length - 1; i++) {
-      const ref = [cb[0], cb[1], (A[i][2] + A[i + 1][2]) / 4], poly = [A[i], A[i + 1], B[i + 1], B[i]];
-      if (zipped && i === A.length - 2) poly.splice(2, 0, ...rung(A[i + 1], B[i + 1]).reverse());
-      if (zipped && i === 0) poly.push(...rung(A[0], B[0]));
+      const ref = [cb[0], cb[1], (A[i][2] + A[i + 1][2]) / 4];
+      if (clam && i >= kz) {
+        const rail = [i, i + 1].map((k) => { const [p, q] = rung(A[k], B[k]); return [B[k], p, q, A[k]]; });
+        M.quad(zg.tb, rail[0][0], rail[1][0], rail[1][1], rail[0][1], ref);
+        M.quad(zg.tz, rail[0][1], rail[1][1], rail[1][2], rail[0][2], ref);
+        M.quad(zg.tf, rail[0][2], rail[1][2], rail[1][3], rail[0][3], ref);
+        continue;
+      }
+      const poly = [A[i], A[i + 1], B[i + 1], B[i]];
+      if (split(i + 1)) poly.splice(2, 0, ...rung(A[i + 1], B[i + 1]).reverse());
+      if (split(i)) poly.push(...rung(A[i], B[i]));
       if (poly.length > 4) M.fan(g, poly, mean(poly), ref); else M.quad(g, ...poly, ref);
     }
     if (zipped) {
@@ -150,7 +164,7 @@ BD.model3d = (function () {
     }
     const xs = frontRing.map((q) => q[0]), top = Math.max(...frontRing.map((q) => q[1]));
     if (handles) handles(M, { xc: (Math.min(...xs) + Math.max(...xs)) / 2, top, zf: z0, zb: 0 });
-    return f.top === 'zip';
+    return f.top === 'zip' || clam;
   }
   const polyLen = (pts) => pts.reduce((s, q, i) => s + (i ? norm(sub(q, pts[i - 1])) : 0), 0);
 
