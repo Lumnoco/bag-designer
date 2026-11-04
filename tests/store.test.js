@@ -208,4 +208,66 @@ module.exports = ({ load, test, assert }) => {
     assert.equal(draft(t), before, 'reopens identically elsewhere');
     assert.equal(ST.lib.fabrics.find((f) => f.id === t.contrastFabric).name, 'X-Pac VX21');
   });
+
+  // KEV-392: a maker profile in the Library and build notes on each design.
+  test('store: maker profile saves under bagDesigner.maker and reads back clean', () => {
+    const db = storage({});
+    ST.init(db);
+    const m0 = ST.maker();
+    assert.equal(m0.skill, '', 'blank to start');
+    assert.equal(m0.units, ST.settings.units, 'preferred units are the app units');
+    assert.ok(ST.setMaker({ skill: 'intermediate', machine: { kind: 'domestic', layers: '6' }, notions: { zippers: ['#5', '#3'], webbing: [25, '20'] }, units: 'mm' }));
+    ST.setMaker({ machine: { model: 'Juki TL-2010Q' } });
+    const saved = JSON.parse(db.getItem('bagDesigner.maker'));
+    assert.equal(saved.machine.layers, 6);
+    assert.equal(saved.machine.model, 'Juki TL-2010Q', 'machine merges');
+    assert.equal(saved.notions.webbing.join(), '25,20');
+    assert.ok(!('units' in saved), 'units stay in settings');
+    assert.equal(JSON.parse(db.getItem('bagDesigner.settings')).units, 'mm');
+    // A fresh start reads it; junk is dropped.
+    ST.init(db);
+    const m = ST.maker();
+    assert.equal(m.skill + m.machine.kind + m.units, 'intermediatedomesticmm');
+    m.skill = 'advanced';
+    assert.equal(ST.maker().skill, 'intermediate', 'maker() is a copy');
+    db.setItem('bagDesigner.maker', JSON.stringify({ skill: 'wizard', machine: 'x', notions: { zippers: [3, '#8'] } }));
+    ST.init(db);
+    assert.equal(JSON.stringify(ST.maker().notions), JSON.stringify({ zippers: ['#8'], webbing: [], other: '' }));
+    assert.equal(ST.maker().skill, '');
+    ST.setSettings({ units: 'in' });
+  });
+
+  test('store: build notes live on the design, travel in files and leave the draft alone', () => {
+    ST.init(storage({}));
+    const id = ST.create('bags', 'pouch'), other = ST.create('bags', 'tote');
+    const before = draft(ST.attach(ST.load(id)));
+    assert.equal(ST.buildNotes(id), null, 'none yet');
+    assert.equal(ST.builds().length, 0);
+    const s = ST.attach(ST.load(id));
+    ST.setBuildNotes(s, { worked: 'Gusset lined up first try.' });
+    ST.setBuildNotes(s, { change: ' Add 3 mm to the zipper tabs. ' });
+    ST.put(id, s);
+    const n = ST.buildNotes(id);
+    assert.equal(n.worked + '|' + n.change, 'Gusset lined up first try.|Add 3 mm to the zipper tabs.');
+    assert.ok(n.updated > 0);
+    assert.equal(draft(ST.attach(ST.load(id))), before, 'notes do not change the draft');
+    const b = ST.builds();
+    assert.equal(b.length, 1);
+    assert.equal(b[0].id + b[0].type, id + 'pouch');
+    assert.equal(ST.buildNotes(other), null);
+    // Save as file carries them; a fresh browser opens them.
+    const file = JSON.parse(JSON.stringify(ST.exportDesign(ST.attach(ST.load(id)))));
+    assert.equal(file.buildNotes.worked, 'Gusset lined up first try.');
+    ST.init(storage({}));
+    const t = ST.load(ST.importFile(file));
+    assert.equal(ST.buildNotes(t).change, 'Add 3 mm to the zipper tabs.');
+    assert.equal(draft(ST.attach(t)), before);
+    // Empty notes count as none; other keys on the design (layout placements, say) are kept.
+    const u = ST.attach(ST.load(ST.designs()[0].id));
+    u.placements = { x: 1 };
+    ST.setBuildNotes(u, { worked: ' ', change: '' });
+    assert.equal(ST.buildNotes(u), null);
+    ST.put(ST.designs()[0].id, u);
+    assert.equal(ST.load(ST.designs()[0].id).placements.x, 1, 'unknown keys survive');
+  });
 };

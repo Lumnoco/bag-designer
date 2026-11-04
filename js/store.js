@@ -6,14 +6,16 @@
 // Keys stay under bagDesigner.*: v1 (the single autosave before step 2; read
 // once to migrate, then kept holding the open design in the old shape),
 // fabrics, fits and profiles (people) in their old shapes, plus designs (the
-// index), design.<id> and settings.
+// index), design.<id>, settings and maker (the maker profile). A design's
+// build notes ("How did it turn out?") live in the design as `buildNotes`.
 window.BD = window.BD || {};
 
 BD.store = (function () {
   const S = BD.schema, A = BD.apparel, U = BD.units;
   const K = {
     v1: 'bagDesigner.v1', index: 'bagDesigner.designs', design: 'bagDesigner.design.',
-    fabrics: 'bagDesigner.fabrics', fits: 'bagDesigner.fits', people: 'bagDesigner.profiles', settings: 'bagDesigner.settings'
+    fabrics: 'bagDesigner.fabrics', fits: 'bagDesigner.fits', people: 'bagDesigner.profiles', settings: 'bagDesigner.settings',
+    maker: 'bagDesigner.maker'
   };
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const uid = (pre) => pre + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -299,6 +301,62 @@ BD.store = (function () {
     return [];
   }
 
+  // ---- Maker profile and build notes (KEV-392) ----
+  // Who is sewing: plain data, no DOM, so an agent can read it (maker(), builds()).
+  const SKILLS = ['beginner', 'intermediate', 'advanced'];
+  const ZIPPERS = ['#3', '#4.5', '#5', '#8', '#10'];            // coil zipper sizes bought by the yard
+  const WEBBING = [10, 15, 20, 25, 38, 50];                      // webbing widths, mm (3/8" … 2")
+  const MAKER_DEF = { skill: '', machine: { kind: '', layers: 0, model: '' }, notions: { zippers: [], webbing: [], other: '' }, notes: '' };
+  let makerData = clone(MAKER_DEF);
+  const str = (v) => (typeof v === 'string' ? v : '');
+  function cleanMaker(m) {
+    m = m && typeof m === 'object' ? m : {};
+    const mc = m.machine && typeof m.machine === 'object' ? m.machine : {}, n = m.notions && typeof m.notions === 'object' ? m.notions : {};
+    const layers = Number(mc.layers);
+    return {
+      skill: SKILLS.includes(m.skill) ? m.skill : '',
+      machine: { kind: ['domestic', 'industrial'].includes(mc.kind) ? mc.kind : '', layers: layers > 0 ? Math.round(layers) : 0, model: str(mc.model) },
+      notions: {
+        zippers: (list(n.zippers) || []).filter((z) => typeof z === 'string' && z),
+        webbing: (list(n.webbing) || []).map(Number).filter((w) => w > 0),
+        other: str(n.other)
+      },
+      notes: str(m.notes)
+    };
+  }
+  // The maker profile, with the app's units (the preferred units) beside it. A copy.
+  function maker() { return Object.assign(clone(makerData), { units: settings.units, denom: settings.denom }); }
+  // Merge changes into the profile and save it (units go to settings, the app-wide switch).
+  function setMaker(o) {
+    o = o || {};
+    if (o.units === 'in' || o.units === 'mm') setSettings({ units: o.units });
+    const m = clone(makerData);
+    if ('skill' in o) m.skill = o.skill;
+    if (o.machine) Object.assign(m.machine, o.machine);
+    if (o.notions) Object.assign(m.notions, o.notions);
+    if ('notes' in o) m.notes = o.notes;
+    makerData = cleanMaker(m);
+    return write(K.maker, makerData);
+  }
+  // A design's build notes: { worked, change, updated } or null when there are none.
+  // Takes a design id or a state.
+  function buildNotes(d) {
+    const s = typeof d === 'string' ? load(d) : d, b = s && s.buildNotes;
+    if (!b || typeof b !== 'object') return null;
+    const n = { worked: str(b.worked).trim(), change: str(b.change).trim(), updated: Number(b.updated) || 0 };
+    return n.worked || n.change ? n : null;
+  }
+  // Set a state's build notes (the caller saves the design as usual).
+  function setBuildNotes(s, o) {
+    const b = Object.assign({ worked: '', change: '', updated: 0 }, s.buildNotes || {}, o, { updated: Date.now() });
+    s.buildNotes = { worked: str(b.worked), change: str(b.change), updated: b.updated };
+    return s.buildNotes;
+  }
+  // Every design with build notes, newest first: [{ id, name, category, type, worked, change, updated }].
+  function builds() {
+    return designs().map((e) => { const n = buildNotes(e.id); return n && Object.assign({ id: e.id, name: e.name, category: e.category, type: e.type }, n); }).filter(Boolean);
+  }
+
   // ---- Start-up and migration ----
   // The v1 autosave held a bag and a top side by side (the header switch
   // flipped between them). The family not on screen is kept too, if edited.
@@ -341,6 +399,7 @@ BD.store = (function () {
   function init(storage) {
     db = storage;
     api.current = null;
+    makerData = cleanMaker(read(K.maker));
     const idx = read(K.index);
     if (!(idx && Array.isArray(idx.designs))) { migrate(); return true; }
     index = idx.designs;
@@ -355,6 +414,7 @@ BD.store = (function () {
 
   return Object.assign(api, {
     KEYS: K, BAG_FABRICS, memory, init, hydrate, attach, detach, derive, refsOf, importDesign, importFile, exportDesign,
-    put, legacy, load, designs, entry, remove, duplicate, create, usage, addPerson, addFabric, copy, removeItem, saveLibrary, setSettings
+    put, legacy, load, designs, entry, remove, duplicate, create, usage, addPerson, addFabric, copy, removeItem, saveLibrary, setSettings,
+    MAKER: { SKILLS, ZIPPERS, WEBBING }, maker, setMaker, buildNotes, setBuildNotes, builds
   });
 })();
