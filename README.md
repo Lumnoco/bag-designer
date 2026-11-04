@@ -80,6 +80,21 @@ and non-stretch for shell, lining and contrast; mesh and knits for stretch mesh)
 yardage, cut-list colour, projector layout and spec-sheet line. Padding is used by the sling's
 back panel and strap pad.
 
+**Fabric layout**: each fabric's cutting layout is packed automatically (shelf packing by bounding box,
+with the gap, extra % and optional 90° rotation above it). To place pieces by hand, drag a piece on the
+*Fabric layout* tab, or select it and use the arrow keys (Shift moves further); R or *Turn 90°* turns it,
+Shift+R or *Turn 180°* turns it round. Pieces snap to a small grid (5 mm or ⅛ in) and to the selvedges and
+their neighbours' edges, spaced by the cut gap (hold Alt to place freely), and stay between the selvedges.
+Overlaps are checked on the real cut outlines, so a curved gusset can nest against a face; overlapping
+pieces are outlined in red and listed in the warnings. **Directional fabric** (nap or a one-way print)
+warns about any piece turned away from the grain-true direction. The first edit pins the whole layout;
+the placements are saved with the design (and in its `.json`) per fabric and per piece copy, as
+`placements: { <fabric>: { at: { "<piece id>.<copy>": { x, y, deg, w, h } }, directional } }`. When the
+pieces change, the ones whose size is unchanged keep their place, a resized one stays if it still fits,
+and the rest are packed below; the tab says which. **Reset to automatic** drops a fabric's placements.
+Yardage, the spec sheet and the projector's cutting layout follow the manual layout. Designs without
+`placements` use the automatic layout exactly as before.
+
 **Seam checks**: every bag seam knows the two piece edges it joins. Both sides are measured on
 the drafted pieces; a seam is flagged if they differ by more than 1 mm, or if a notch on one side
 doesn't meet a notch or corner on the other (where both sides carry notches along that stretch).

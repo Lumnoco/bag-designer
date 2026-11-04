@@ -241,7 +241,7 @@ BD.render = (function () {
       const name = esc(pc.name.replace(/^Lining — /, '')) + (pc.qty > 1 ? ' (' + pl.ref.n + ')' : '');
       const cls = `lay-pc${opts.selected === k ? ' sel' : ''}${bad.has(k) ? ' bad' : ''}`;
       const attrs = opts.edit ? ` class="${cls}" data-k="${esc(k)}" tabindex="0" role="button" aria-label="${name}${opts.selected === k ? ', selected' : ''}"` : (bad.has(k) ? ' class="lay-pc bad"' : '');
-      return { g: `<g transform="${BD.layout.svgTransform(pl)}"${attrs}>${opts.edit ? `<title>${name} — drag to move; R turns 90°</title>` : ''}${poly}</g>`,
+      return { sel: opts.selected === k, g: `<g transform="${BD.layout.svgTransform(pl)}"${attrs}>${opts.edit ? `<title>${name} — drag to move; R turns 90°</title>` : ''}${poly}</g>`,
         t: `<text class="label" x="${sx}" y="${sy}" font-size="${Math.max(9, Math.min(22, Math.min(pl.w, pl.h) / 7))}" text-anchor="middle" data-for="${esc(k)}">${name}</text>` };
     });
     const bw = across ? Wf : len, bh = across ? len : Wf;
@@ -250,7 +250,7 @@ BD.render = (function () {
     return `<svg class="fabric${opts.edit ? ' editing' : ''}" xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad - fs * 1.8} ${vbW} ${vbH}"${opts.id ? ` data-fabric="${esc(opts.id)}"` : ''}>` +
       `<text class="label b" x="0" y="${-fs * 0.7}" font-size="${fs}">${esc(title)} — ${U.fmt(Wf, unit, { denom: 8 })} wide (${across ? 'selvedges left & right' : 'selvedges top & bottom'}), uses ${U.fmt(L.length, unit, { denom: 8 })}</text>` +
       `<rect class="bolt" x="0" y="0" width="${bw}" height="${bh}"/>` +
-      `<g class="lay-fabric"${across ? '' : ` transform="translate(0,${Wf}) rotate(-90)"`}>${body.map((b) => b.g).join('')}</g><g class="lay-labels">${body.map((b) => b.t).join('')}</g></svg>`;
+      `<g class="lay-fabric"${across ? '' : ` transform="translate(0,${Wf}) rotate(-90)"`}>${body.filter((b) => !b.sel).concat(body.filter((b) => b.sel)).map((b) => b.g).join('')}</g><g class="lay-labels">${body.map((b) => b.t).join('')}</g></svg>`;
   }
 
   // Rough isometric mockup.

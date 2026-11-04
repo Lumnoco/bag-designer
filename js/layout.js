@@ -141,17 +141,20 @@ BD.layout = (function () {
   const NEAR = 0.5;
   function manual(pieces, width, p, saved) {
     const items = copies(pieces), at = (saved && saved.at) || {};
-    const kept = [], rest = [], repacked = [];
+    const kept = [], rest = [], repacked = [], changed = [];
+    // Unchanged copies keep their place first (overlaps and all: the user put them
+    // there); a copy whose size changed stays only if it still fits among them.
     for (const it of items) {
       const s = at[it.ref.key];
-      const deg = s && DEGS.includes(s.deg) ? s.deg : 0;
       if (!s || !isFinite(s.x) || !isFinite(s.y)) { rest.push(it); if (s) repacked.push(it.ref); continue; }
-      const sz = turnedSize(deg, it.w, it.h);
+      const deg = DEGS.includes(s.deg) ? s.deg : 0, sz = turnedSize(deg, it.w, it.h);
       const pl = { ref: it.ref, x: s.x, y: s.y, w: sz.w, h: sz.h, rot: deg % 180 !== 0, deg };
+      const inBounds = pl.x >= -E && pl.y >= -E && pl.x + pl.w <= width + E;
       const same = Math.abs((s.w || 0) - it.w) < NEAR && Math.abs((s.h || 0) - it.h) < NEAR;
-      const fits = pl.x >= -E && pl.y >= -E && pl.x + pl.w <= width + E &&
-        (same || !kept.some((o) => boxesMeet(o, pl) && overlaps([o, pl]).length));
-      if (fits) kept.push(pl); else { rest.push(it); repacked.push(it.ref); }
+      if (!inBounds) { rest.push(it); repacked.push(it.ref); } else if (same) kept.push(pl); else changed.push([it, pl]);
+    }
+    for (const [it, pl] of changed) {
+      if (kept.some((o) => boxesMeet(o, pl) && overlaps([o, pl]).length)) { rest.push(it); repacked.push(it.ref); } else kept.push(pl);
     }
     const fresh = items.filter((it) => !at[it.ref.key]).map((it) => it.ref);
     const bottom = kept.reduce((m, pl) => Math.max(m, pl.y + pl.h), 0);
