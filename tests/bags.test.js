@@ -17,7 +17,11 @@ const CASES = [
   ['rolltop', { baseShape: 'boxedCorners', closure: 'drawcord' }],
   ['sling', {}],
   ['sling', { seamFinish: 'lined', backPadding: 'spacer' }],
-  ['sling', { frontInset: 0, gussetTop: 0, zipDrop: 0, backPocket: false, gearLoops: 0, strapPadLength: 0, seamFinish: 'raw' }]
+  ['sling', { frontInset: 0, gussetTop: 0, zipDrop: 0, backPocket: false, gearLoops: 0, strapPadLength: 0, seamFinish: 'raw' }],
+  // Interior organiser (KEV-383): lined pouch with the Tech Pouch kit, unlined sling with the mesh zip pocket, tapered lined tote.
+  ['pouch', { construction: 'wrapGusset', seamFinish: 'lined', H: 8 * IN, organiser: true }],
+  ['sling', { organiser: true }],
+  ['tote', { construction: 'wrapGusset', frontInset: 25, seamFinish: 'lined', organiser: true }]
 ];
 
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -95,6 +99,21 @@ module.exports = ({ load, test, assert, snapshot }) => {
     { zipDrop: 20 }, { zipDrop: 10, frontInset: 45, cornerRadius: 20 }, { zipEnds: 'tabs', backPadding: 'spacer', anchorAngle: 45, anchorDrop: 40 },
     { cornerRadius: 0, zipDrop: 150, gearLoops: 3, backPocketTop: 120, backPadding: 'none' }, EXTRAS];
   for (const seamFinish of ['bound', 'raw', 'lined']) for (const o of SLINGS) MATRIX.push(['sling', Object.assign({ seamFinish }, o)]);
+
+  // Interior organiser (KEV-383): the Tech Pouch kit and the mesh zip pocket on every style and finish.
+  const ORG = { organiser: true, orgZip: 'wings', orgSlipFuse: true }, MESH = { organiser: true, orgZip: 'mesh', orgCells: 5 };
+  for (const seamFinish of ['bound', 'raw', 'lined']) {
+    for (const o of [ORG, MESH]) {
+      for (const construction of ['endPanels', 'wrapGusset', 'boxedCorners']) {
+        MATRIX.push(['pouch', Object.assign({ construction, seamFinish, H: 230 }, o)], ['tote', Object.assign({ construction, seamFinish, topFinish: 'bound', cornerRadius: 30 }, o)]);
+      }
+      MATRIX.push(['pouch', Object.assign({ construction: 'boxedCorners', bottomFold: true, seamFinish, H: 230 }, o)],
+        ['tote', Object.assign({ construction: 'boxedCorners', bottomFold: true, seamFinish, topFinish: 'bound' }, o)],
+        ['pouch', Object.assign({ construction: 'wrapGusset', frontInset: 20, seamFinish, H: 230, W: 300 }, o)],
+        ['tote', Object.assign({ construction: 'wrapGusset', frontInset: 25, seamFinish, topFinish: 'bound' }, o)]);
+      for (const sl of [{}, { frontInset: 0 }, { backPadding: 'spacer' }, { backPadding: 'none', orgPen: false }]) MATRIX.push(['sling', Object.assign({ seamFinish }, sl, o)]);
+    }
+  }
 
   test(`bags: every seam is paired and its checks pass (${MATRIX.length} cases)`, () => {
     for (const [style, o] of MATRIX) {
