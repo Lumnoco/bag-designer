@@ -433,6 +433,9 @@ h3 { margin: 6px 0 8px; font-size: 15px; }
 }
 
 /* Projector mode */
+.projector:focus { outline: none; }
+/* Read by screen readers only (the design view's heading). */
+.vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .projector { position: fixed; inset: 0; z-index: 100; background: #000; --pj-ink: #ffffff; --pj-dim: #9aa5ad; --pj-mark: #6cc8ff; --pj-grid: #2a2f33; }
 .projector[data-theme="yellow"] { --pj-ink: #ffe600; --pj-dim: #b3a100; --pj-mark: #ff9e3d; --pj-grid: #2e2a10; }
 .projector[data-theme="light"] { background: #ffffff; --pj-ink: #000000; --pj-dim: #555b60; --pj-mark: #1b55d1; --pj-grid: #d3d6d8; }
