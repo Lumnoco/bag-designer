@@ -11,7 +11,7 @@ a projector view.
 
 Open `index.html` in a browser. No install or build step is needed, and it works offline.
 
-**Home** has a shelf for each family (Bags: box pouch, tote, roll-top; Cycling tops: jersey,
+**Home** has a shelf for each family (Bags: box pouch, tote, roll-top, sling; Cycling tops: jersey,
 vest, thermal jacket) and your recent designs, which you can open, duplicate or delete. Every
 design autosaves in the browser on its own. A design's type can switch within its family (a pouch
 can become a tote); to go from a bag to a top, start a new design.
@@ -57,6 +57,7 @@ the old shape, so an older copy of the app still opens your latest work.
 | Zippered box pouch | Body wrap + end panels · Faces + wrap-around gusset · Boxed corners |
 | Tote / open-top | Boxed corners · Faces + wrap-around gusset · Body wrap + end panels |
 | Roll-top / stuff sack | Round, oval or rectangular base panel · Boxed corners; roll-top or drawcord |
+| Sling bag | Faces + wrap-around gusset, tapered, zipper over the top and down the sides |
 
 Seam finishes are **bound**, **unlined raw edge** and **fully lined**. Lined designs get
 lining pieces generated from the same rules, reduced by the "lining reduction" value.
@@ -67,8 +68,8 @@ strips, a roll-top base…) to contrast, and each pocket picks shell, contrast o
 design picks a Library fabric per role; a role's menu lists the fabrics that suit it first (wovens
 and non-stretch for shell, lining and contrast; mesh and knits for stretch mesh) and the rest under
 *Other Library fabrics*. Only the roles a piece uses show. Every fabric gets its own layout,
-yardage, cut-list colour, projector layout and spec-sheet line. Padding has no pieces yet; it is
-there for padded parts to come.
+yardage, cut-list colour, projector layout and spec-sheet line. Padding is used by the sling's
+back panel and strap pad.
 
 **Seam checks**: every bag seam knows the two piece edges it joins. Both sides are measured on
 the drafted pieces; a seam is flagged if they differ by more than 1 mm, or if a notch on one side
@@ -85,6 +86,25 @@ the front and back become separate pieces, and the gusset becomes a curved band 
 shape between them. On a pouch the zipper panel then sits on the top's straight (no zipper drop),
 and a front inset past the corner radius makes its two strips trapezoids. Checked against the
 LearnMYOG Tech Pouch's Gusset A (see `docs/tech-pouch-gusset.md`).
+
+**Sling** (after the Peak Design Outdoor Sling 7L: 13 × 8½ × 5½ in): the pouch's faces and wrap-around
+gusset, with the back face ½ in bigger all round than the front, the gusset narrower at the zipper
+ends, and the zipper over the top and 3½ in down each side. With a taper the zipper panel bends
+round the top corners, so its two strips are cut from that band too, each held to the zipper's
+length at its ends; a strong taper warns when the strips are more than 2% off the zipper. Under
+*Hardware & pockets*, **Strap & back panel** sets:
+- **Strap tabs**: one at each end, caught in the back face–gusset seam (halfway down by default,
+  always below the zipper), tilted up by the tab angle. The back face shows each tab's place, with
+  notches on the face and gusset. The notions list the strap webbing (max length + 150 mm), a buckle
+  tab, a side-release buckle and a slider; the strap can be worn on either shoulder.
+- **Shoulder pad**: two shell layers round a padding strip (0 = no pad).
+- **Back panel**: foam (padding role, 3 mm inside the stitch line) between the back face and a
+  backing, spacer mesh over the back face, or plain.
+- **Hidden back pocket**: the back face below an opening line, its sides and base basted into the
+  gusset seam, with two magnet marks (place squares and drill marks) on the pocket and back face.
+- **Gear loops**: webbing loops in the front face–gusset seam under the bag, with a shock cord and
+  cord lock to cinch a jacket.
+Interior organiser pockets (KEV-383) and a clamshell zipper (KEV-381) are separate.
 
 ## Key formulas
 
@@ -170,7 +190,11 @@ and specs. `js/parts.js` has shared zipper, pocket and webbing logic, and
 fraction `t` of the length (`[[t, w], …]`, t from 0 at an end to 0.5 at the centre); `match`
 pairs points on the front and back face runs; `unroll(a, b)` lays the ruled surface between two
 matched 3D polylines flat; `join(back, front, stations, sa)` returns the gusset (`top` edge to the
-front face, `bottom` to the back, `left`/`right` ends) and `notches(frontS, backS)` by arc length.
+front face, `bottom` to the back, `left`/`right` ends) and `notches(frontS, backS)` by arc length;
+`zipPanel(back, front, h, zip, sa)` cuts a tapered zipper panel into front strip, zipper and back
+strip. `js/designs/sling.js` builds on `BD.designs.pouch(p, lining, { taperDrop: true })` (the
+pouch itself keeps no zipper drop when tapered), so a sling has the same face, front, gusset and
+zipper strip pieces; the pouch result's `wrap` has the faces' sizes and the zipper ends.
 A bag seam is `{ name, length, count, bound, a, b }`: `a` and `b` are the sides it joins, each
 `P.edge(pieceId, edge)` (or `P.rev(…)` to run against the outline), a list of those sewn end to end,
 or `{ len, label }` for a span that isn't a piece (the zipper between two strips); `b` is null for

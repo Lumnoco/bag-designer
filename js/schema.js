@@ -25,13 +25,16 @@ BD.schema = (function () {
   };
 
   // Loaded when switching style (unless that style was used before this session).
+  const plainWrap = { cornerRadius: DEFAULTS.cornerRadius, gussetTop: 0, gussetSide: 0, gussetBase: 0, frontInset: 0 };
   const PRESETS = {
-    pouch: { W: 10 * IN, H: 5 * IN, D: 4 * IN, construction: 'endPanels', zipEnds: 'intoSeam' },
-    tote: { W: 14 * IN, H: 15 * IN, D: 5 * IN, construction: 'boxedCorners' },
+    // The gusset shape, corner radius and zipper drop are in each preset so the
+    // sling's don't carry over when switching type (each type remembers its own).
+    pouch: { W: 10 * IN, H: 5 * IN, D: 4 * IN, construction: 'endPanels', zipEnds: 'intoSeam', ...plainWrap, zipDrop: 0 },
+    tote: { W: 14 * IN, H: 15 * IN, D: 5 * IN, construction: 'boxedCorners', ...plainWrap },
     // Peak Design Outdoor Sling 7L: 13 × 8.5 × 5.5 in, tapered, zipper over the top and down the sides.
-    sling: { W: 13 * IN, H: 8.5 * IN, D: 5.5 * IN, construction: 'wrapGusset', cornerRadius: 1.5 * IN, zipEnds: 'intoSeam', zipDrop: 3.5 * IN,
-      frontInset: 0.5 * IN, gussetTop: 3.5 * IN, gussetSide: 0, gussetBase: 0, strapLength: 50 * IN },
-    rolltop: { H: 14 * IN, baseShape: 'round', baseDiameter: 7 * IN, closure: 'rolltop' }
+    sling: { W: 13 * IN, H: 8.5 * IN, D: 5.5 * IN, construction: 'wrapGusset', zipEnds: 'intoSeam', ...plainWrap,
+      cornerRadius: 1.5 * IN, zipDrop: 3.5 * IN, frontInset: 0.5 * IN, gussetTop: 3.5 * IN },
+    rolltop: { H: 14 * IN, baseShape: 'round', baseDiameter: 7 * IN, closure: 'rolltop', cornerRadius: DEFAULTS.cornerRadius }
   };
 
   const is = (k, ...v) => (p) => v.includes(p[k]);
