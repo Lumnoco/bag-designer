@@ -8,6 +8,7 @@ BD.schema = (function () {
     name: 'Untitled pouch', category: 'bags', style: 'pouch', units: 'in', denom: 16,
     W: 10 * IN, H: 5 * IN, D: 4 * IN,
     construction: 'endPanels', bottomFold: false, cornerRadius: 0.75 * IN,
+    gussetTop: 0, gussetSide: 0, gussetBase: 0, frontInset: 0,
     sa: 0.375 * IN, seamFinish: 'bound', bindTape: 0.875 * IN, bindOverlap: 0.5 * IN, liningEase: 3,
     zipSize: '#5', zipTape: 0, zipReveal: 3, zipEnds: 'intoSeam', tabLength: 0.75 * IN, zipPulls: 1, zipDrop: 0,
     topFinish: 'hem', hemDepth: 1 * IN, hemTurn: 0.375 * IN,
@@ -73,6 +74,18 @@ BD.schema = (function () {
       { key: 'cornerRadius', label: 'Corner radius', type: 'len',
         show: (p) => (!isRoll(p) && p.construction === 'wrapGusset') || (isRoll(p) && p.baseShape === 'rect') }
     ] },
+    // Wrap-around gusset shape (BD.gusset): widths at three stations (0 = the depth) and a smaller front face.
+    { title: 'Gusset shape', cat: 'bags', group: 'size', show: (p) => !isRoll(p) && p.construction === 'wrapGusset',
+      summary: (p, f) => {
+        const w = [p.gussetTop, p.gussetSide, p.gussetBase].map((v) => (v > 0 ? v : p.D));
+        const shape = w.every((v) => v === w[0]) ? `${f(w[0])} wide` : w.map(f).join(' / ') + ' wide';
+        return shape + (p.frontInset > 0 ? `, front ${f(p.frontInset)} smaller` : '');
+      }, fields: [
+      { key: 'gussetTop', label: (p) => isPouch(p) ? 'Width at zipper ends' : 'Width at top', type: 'len', help: '0 = the depth' },
+      { key: 'gussetSide', label: 'Width at sides', type: 'len', help: '0 = the depth' },
+      { key: 'gussetBase', label: 'Width at base centre', type: 'len', help: '0 = the depth' },
+      { key: 'frontInset', label: 'Front face smaller by', type: 'len', help: 'Each side; tapers the bag thinner at the front' }
+    ] },
     { title: 'Seams', cat: 'bags', group: 'seams',
       summary: (p, f) => `${{ bound: 'Bound', raw: 'Raw edge', lined: 'Lined' }[p.seamFinish]}, ${f(p.sa)} SA`, fields: [
       { key: 'sa', label: 'Seam allowance', type: 'len' },
@@ -89,7 +102,7 @@ BD.schema = (function () {
       { key: 'zipEnds', label: 'Zipper ends', type: 'select', show: isPouch, options: [['intoSeam', 'Caught in seams'], ['tabs', 'Fabric end tabs']] },
       { key: 'tabLength', label: 'End tab length', type: 'len', show: (p) => isPouch(p) && p.zipEnds === 'tabs' },
       { key: 'zipPulls', label: 'Pulls', type: 'select', show: isPouch, options: [[1, '1'], [2, '2 (double)']], num: true },
-      { key: 'zipDrop', label: 'Extend zipper down sides', type: 'len', show: (p) => isPouch(p) && p.construction === 'wrapGusset' }
+      { key: 'zipDrop', label: 'Extend zipper down sides', type: 'len', show: (p) => isPouch(p) && p.construction === 'wrapGusset' && !(p.frontInset > 0) }
     ] },
     { title: 'Top edge', cat: 'bags', group: 'closure', show: (p) => !isPouch(p),
       summary: (p, f) => (isRoll(p) ? (p.closure === 'rolltop' ? `${f(p.rollAllowance)} roll zone` : `${f(p.channelWidth)} drawcord channel`)

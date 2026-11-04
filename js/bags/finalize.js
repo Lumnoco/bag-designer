@@ -43,7 +43,8 @@ BD.categories.bags = {
       const e = p.liningEase || 0;
       const q = Object.assign({}, p, {
         W: p.W - e, H: p.H - e, D: p.D - e, baseDiameter: p.baseDiameter - e,
-        baseL: p.baseL - e, baseWd: p.baseWd - e, cornerRadius: Math.max(0, p.cornerRadius - e / 2)
+        baseL: p.baseL - e, baseWd: p.baseWd - e, cornerRadius: Math.max(0, p.cornerRadius - e / 2),
+        gussetTop: p.gussetTop > 0 ? p.gussetTop - e : 0, gussetSide: p.gussetSide > 0 ? p.gussetSide - e : 0, gussetBase: p.gussetBase > 0 ? p.gussetBase - e : 0
       });
       const lin = gen(q, true);
       lin.pieces.filter((x) => x.lineable).forEach((x) => {

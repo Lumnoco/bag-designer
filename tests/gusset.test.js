@@ -102,4 +102,50 @@ module.exports = ({ load, test, assert }) => {
     for (let x = 15; x <= pc.w - 15; x += 2) worst = Math.max(worst, Math.abs(cutWidth(x) - width(A.x0 + x / PT)) / 2);
     assert.ok(worst < 2, `each edge within 2 mm of the pattern's (worst ${worst.toFixed(2)} mm)`);
   });
+
+  // Bags with a shaped or tapered gusset.
+  const run = (style, o) => {
+    const p = Object.assign(JSON.parse(JSON.stringify(BD.schema.DEFAULTS)), BD.schema.PRESETS[style], { style, construction: 'wrapGusset', units: 'mm' }, o);
+    BD.state = p;
+    const r = BD.engine.compute(p);
+    assert.ok(!r.error, r.error);
+    return { p, r, pc: (id) => r.pieces.find((x) => x.id === id) };
+  };
+
+  test('gusset: a tapered pouch gets its own front and back faces, and the gusset fits both', () => {
+    const { p, r, pc } = run('pouch', { frontInset: 10 });
+    const front = pc('front'), back = pc('face'), g = pc('gusset');
+    assert.ok(front && front.qty === 1 && back.qty === 1, 'one of each face');
+    assert.near(front.finW, p.W - 20, 1e-6, 'front is inset each side');
+    const zs = r.pieces.find((x) => x.id === 'zstrip').finW;
+    assert.near(P.edgeLength(g, 'top'), G.perimeter(front.finished) - zs, 0.01, 'top edge = front face less the zipper panel');
+    assert.near(P.edgeLength(g, 'bottom'), G.perimeter(back.finished) - zs, 0.01, 'bottom edge = back face less the zipper panel');
+    assert.near(P.edgeLength(g, 'left'), Math.hypot(p.D, 10), 1e-6, 'ends slope from the back face in to the front');
+    assert.ok(r.checks.every((c) => c.ok), r.checks.filter((c) => !c.ok).map((c) => c.message).join(' | '));
+  });
+
+  test('gusset: shaped and tapered bags build their PDF', async () => {
+    for (const [style, o] of [['pouch', { frontInset: 25, cornerRadius: 0, gussetBase: 120 }], ['tote', { gussetTop: 90, gussetSide: 140, frontInset: 20 }]]) {
+      const { p, r } = run(style, Object.assign({ paper: 'letter' }, o));
+      const buf = Buffer.from(await BD.pdfExport(r, p).arrayBuffer()).toString('latin1');
+      assert.ok(buf.startsWith('%PDF-1.4') && buf.trimEnd().endsWith('%%EOF'), `${style}: malformed PDF`);
+    }
+  });
+
+  test('gusset: the piece inspector finds the gusset fields among what shapes each piece', () => {
+    const p = Object.assign(JSON.parse(JSON.stringify(BD.schema.DEFAULTS)), BD.schema.PRESETS.pouch, { style: 'pouch', construction: 'wrapGusset' });
+    BD.state = p;
+    const by = BD.inspect.shapers(p), keys = (id) => by[id].map((fd) => fd.key);
+    ['gussetTop', 'gussetSide', 'gussetBase', 'frontInset'].forEach((k) => assert.ok(keys('gusset').includes(k), `gusset shaped by ${k} (got ${keys('gusset').join(', ')})`));
+    assert.ok(keys('face').includes('frontInset') && !keys('face').includes('gussetSide'), `face: ${keys('face').join(', ')}`);
+    assert.ok(keys('zstrip').includes('gussetTop') && !keys('zstrip').includes('gussetBase'), `zipper strip: ${keys('zstrip').join(', ')}`);
+  });
+
+  test('gusset: the bag steps show the gusset fields for the wrap-around gusset only', () => {
+    const shown = (o) => BD.schema.SECTIONS.find((s) => s.title === 'Gusset shape').show(Object.assign({}, BD.schema.DEFAULTS, o));
+    assert.ok(shown({ style: 'pouch', construction: 'wrapGusset' }) && shown({ style: 'tote', construction: 'wrapGusset' }), 'wrap gusset');
+    assert.ok(!shown({ style: 'pouch', construction: 'endPanels' }) && !shown({ style: 'rolltop', construction: 'wrapGusset' }), 'others');
+    const drop = BD.schema.SECTIONS.find((s) => s.title === 'Zipper').fields.find((fd) => fd.key === 'zipDrop');
+    assert.ok(!drop.show(Object.assign({}, BD.schema.DEFAULTS, { style: 'pouch', construction: 'wrapGusset', frontInset: 10 })), 'no zipper drop on a tapered pouch');
+  });
 };

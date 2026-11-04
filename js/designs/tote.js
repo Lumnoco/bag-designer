@@ -10,7 +10,7 @@ BD.designs.tote = function (p, lining) {
   const add = (pc) => out.pieces.push(pc);
   // a, b: the two sides the seam joins (see BD.parts.edgePath); b is null for binding.
   const seam = (name, length, count, bound, a, b) => out.seams.push({ name, length, count, bound, a, b });
-  const E = P.edge;
+  const E = P.edge, Rv = P.rev;
 
   const lined = p.seamFinish === 'lined';
   const hem = !lined && p.topFinish === 'hem';
@@ -59,27 +59,81 @@ BD.designs.tote = function (p, lining) {
     seam('Boxed corners', D, 2, true, ...bx.corner);
   } else if (p.construction === 'wrapGusset') {
     const r = Math.max(0, Math.min(p.cornerRadius, W / 2 - 0.5, H - 1));
-    const b = G.builder(0, 0).line(W, 0, topAllow).line(W, H - r, sa);
-    b.arc(W - r, H - r, r, 0, 90, sa).line(r, H, sa).arc(r, H - r, r, 90, 180, sa);
-    const face = b.close(sa);
-    G.nameEdges(face, { top: [0, 1], gusset: [1, face.pts.length] });
-    const Lg = 2 * (H - r) + (W - 2 * r) + Math.PI * r;
+    // Open-top face w x h; its gusset edge runs from the top right corner round to the top left.
+    const faceShape = (w, h, rr) => {
+      const b = G.builder(0, 0).line(w, 0, topAllow).line(w, h - rr, sa);
+      b.arc(w - rr, h - rr, rr, 0, 90, sa).line(rr, h, sa).arc(rr, h - rr, rr, 90, 180, sa);
+      const shape = b.close(sa);
+      return G.nameEdges(shape, { top: [0, 1], gusset: [1, shape.pts.length] });
+    };
+    const faceMarks = (w) => {
+      const m = hemLines(0, w, 0, 1);
+      if (!lining && handleCount) m.push(...P.handleMarks(w / 2, 0, p.handleSpacing, p.webWidth, p.handleAttach, 1));
+      return m;
+    };
     const k = Math.SQRT1_2 * r;
-    const marks = hemLines(0, W, 0, 1);
-    if (!lining && handleCount) marks.push(...P.handleMarks(W / 2, 0, p.handleSpacing, p.webWidth, p.handleAttach, 1));
-    add(P.piece({ id: 'face', name: 'Front / back face', qty: 2, shape: face, marks, isRect: r === 0,
-      notches: [{ x: W / 2, y: H }, { x: W - r + k, y: H - r + k }, { x: r - k, y: H - r + k }] }));
-    const s1 = (H - r) + Math.PI * r / 4;
-    add(P.piece({ id: 'gusset', name: 'Side + base gusset', grain: 'horizontal',
-      shape: G.rect(Lg, D, sa, topAllow, sa, topAllow), isRect: true,
-      notches: [s1, Lg / 2, Lg - s1].flatMap((x) => [{ x, y: 0 }, { x, y: D }]),
-      marks: [...hemLinesV(0, 0, D, 1), ...hemLinesV(Lg, 0, D, -1)] }));
-    out.hosts.front = { pieceId: 'face', cx: W / 2, top: 0, dir: 1 };
-    out.hosts.back = out.hosts.front;
-    topCirc = 2 * (W + D);
-    out.specs.push(['Gusset length (finished)', f(Lg)]);
-    topEdges = [E('face', 'top'), E('gusset', 'right'), E('face', 'top'), E('gusset', 'left')];
-    seam('Face to gusset', Lg, 2, true, E('face', 'gusset'), E('gusset', 'top'));
+    const cornerNotches = (w, h, rr) => [{ x: w / 2, y: h }, { x: w - rr + Math.SQRT1_2 * rr, y: h - rr + Math.SQRT1_2 * rr }, { x: rr - Math.SQRT1_2 * rr, y: h - rr + Math.SQRT1_2 * rr }];
+    const face = faceShape(W, H, r);
+    const Lg = 2 * (H - r) + (W - 2 * r) + Math.PI * r;
+    if (BD.gusset.plain(p, D)) {
+      add(P.piece({ id: 'face', name: 'Front / back face', qty: 2, shape: face, marks: faceMarks(W), isRect: r === 0,
+        notches: [{ x: W / 2, y: H }, { x: W - r + k, y: H - r + k }, { x: r - k, y: H - r + k }] }));
+      const s1 = (H - r) + Math.PI * r / 4;
+      add(P.piece({ id: 'gusset', name: 'Side + base gusset', grain: 'horizontal',
+        shape: G.rect(Lg, D, sa, topAllow, sa, topAllow), isRect: true,
+        notches: [s1, Lg / 2, Lg - s1].flatMap((x) => [{ x, y: 0 }, { x, y: D }]),
+        marks: [...hemLinesV(0, 0, D, 1), ...hemLinesV(Lg, 0, D, -1)] }));
+      out.hosts.front = { pieceId: 'face', cx: W / 2, top: 0, dir: 1 };
+      out.hosts.back = out.hosts.front;
+      topCirc = 2 * (W + D);
+      out.specs.push(['Gusset length (finished)', f(Lg)]);
+      topEdges = [E('face', 'top'), E('gusset', 'right'), E('face', 'top'), E('gusset', 'left')];
+      seam('Face to gusset', Lg, 2, true, E('face', 'gusset'), E('gusset', 'top'));
+    } else {
+      // Shaped or tapered gusset (BD.gusset). A tapered front is the face inset
+      // at the sides and base; the tops stay level.
+      const t = Math.max(0, Math.min(p.frontInset || 0, W / 2 - 15, H - 15));
+      const keys = (w, h, rr, d) => [[w, 0], [w, h - rr], [w - rr, h], [w / 2, h], [rr, h], [0, h - rr], [0, 0]].map(([x, y]) => ({ x: x + d, y }));
+      const back = { run: P.edgePath(face, 'gusset'), keys: keys(W, H, r, 0) };
+      const Wf = W - 2 * t, Hf = H - t, rf = Math.max(0, Math.min(r - t, Wf / 2 - 0.5, Hf - 1));
+      const ff = t > 0 ? faceShape(Wf, Hf, rf) : null;
+      const front = ff && { run: G.translate(P.edgePath(ff, 'gusset'), t, 0), keys: keys(Wf, Hf, rf, t) };
+      const Lb = G.polyLength(back.run), Lf = ff ? P.edgeLength(ff, 'gusset') : Lb;
+      const widths = BD.gusset.stations(p, D, BD.gusset.along(back.run, { x: W, y: H / 2 }) / Lb);
+      const g = BD.gusset.join(back, front, widths, { top: sa, right: topAllow, bottom: sa, left: topAllow });
+      add(P.piece({ id: 'face', name: ff ? 'Back face' : 'Front / back face', qty: ff ? 1 : 2, shape: face, marks: faceMarks(W), isRect: r === 0,
+        notches: cornerNotches(W, H, r) }));
+      if (ff) add(P.piece({ id: 'front', name: 'Front face', qty: 1, shape: ff, marks: faceMarks(Wf), isRect: rf === 0, notches: cornerNotches(Wf, Hf, rf) }));
+      // Hem folds square to each end of the gusset, the hem lying outside it.
+      const hemEnd = (q, o, mid) => {
+        const L = Math.hypot(o.x - q.x, o.y - q.y) || 1;
+        let nx = (o.y - q.y) / L, ny = -(o.x - q.x) / L;
+        if (nx * ((q.x + o.x) / 2 - mid.x) + ny * ((q.y + o.y) / 2 - mid.y) < 0) { nx = -nx; ny = -ny; }
+        return !hem ? [] : [
+          { type: 'line', x1: q.x, y1: q.y, x2: o.x, y2: o.y, style: 'fold', label: 'hem fold' },
+          ...(p.hemTurn > 0 ? [{ type: 'line', x1: q.x + nx * p.hemDepth, y1: q.y + ny * p.hemDepth, x2: o.x + nx * p.hemDepth, y2: o.y + ny * p.hemDepth, style: 'fold', label: '' }] : [])
+        ];
+      };
+      const n = g.top.length - 1, m = g.top[Math.floor(n / 2)];
+      const s1 = (h, rr) => (h - rr) + Math.PI * rr / 4;
+      add(P.piece({ id: 'gusset', name: 'Side + base gusset', grain: 'horizontal', shape: g.shape,
+        notches: g.notches([s1(Hf, rf), Lf / 2, Lf - s1(Hf, rf)], [s1(H, r), Lb / 2, Lb - s1(H, r)]),
+        marks: [...hemEnd(g.top[0], g.bot[0], m), ...hemEnd(g.top[n], g.bot[g.bot.length - 1], m)] }));
+      out.hosts.front = { pieceId: ff ? 'front' : 'face', cx: Wf / 2, top: 0, dir: 1 };
+      out.hosts.back = { pieceId: 'face', cx: W / 2, top: 0, dir: 1 };
+      topCirc = W + Wf + g.ends[0] + g.ends[1];
+      out.specs.push(['Gusset length (finished)', ff ? `${f(Lf)} front edge, ${f(Lb)} back edge` : f(Lb)]);
+      out.specs.push(['Gusset width', `${f(widths[0][1])} at the top, ${f(widths[1][1])} at the sides, ${f(widths[2][1])} at the base`]);
+      if (ff) {
+        out.specs.push(['Front face', `${f(t)} smaller at each side and the base than the back`]);
+        topEdges = [E('front', 'top'), E('gusset', 'right'), E('face', 'top'), E('gusset', 'left')];
+        seam('Front face to gusset', Lf, 1, true, E('front', 'gusset'), E('gusset', 'top'));
+        seam('Back face to gusset', Lb, 1, true, E('face', 'gusset'), Rv('gusset', 'bottom'));
+      } else {
+        topEdges = [E('face', 'top'), E('gusset', 'right'), E('face', 'top'), E('gusset', 'left')];
+        seam('Face to gusset', Lb, 2, true, E('face', 'gusset'), E('gusset', 'top'));
+      }
+    }
   } else {
     // End panels: one body wrap (front + base + back) plus two end panels.
     const L = 2 * H + D;

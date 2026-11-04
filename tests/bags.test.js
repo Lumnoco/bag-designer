@@ -73,6 +73,19 @@ module.exports = ({ load, test, assert, snapshot }) => {
     }
   }
 
+  // Shaped and tapered wrap-around gussets (BD.gusset): profile, taper, both,
+  // and a taper past the corner radius (trapezoid zipper strips).
+  const SHAPES = [{ gussetTop: 110, gussetSide: 80, gussetBase: 120 }, { frontInset: 10 }, { frontInset: 25, cornerRadius: 0 },
+    { frontInset: 12, gussetTop: 110, gussetSide: 85, gussetBase: 125 }];
+  for (const seamFinish of ['bound', 'raw', 'lined']) {
+    for (const o of SHAPES) {
+      MATRIX.push(['pouch', Object.assign({ construction: 'wrapGusset', seamFinish }, o)],
+        ['tote', Object.assign({ construction: 'wrapGusset', seamFinish, topFinish: seamFinish === 'raw' ? 'bound' : 'hem' }, o)]);
+    }
+  }
+  MATRIX.push(['pouch', Object.assign({ construction: 'wrapGusset', zipEnds: 'tabs', zipDrop: 25, gussetSide: 70 }, EXTRAS)],
+    ['tote', Object.assign({ construction: 'wrapGusset', frontInset: 15, gussetBase: 160 }, EXTRAS)]);
+
   test(`bags: every seam is paired and its checks pass (${MATRIX.length} cases)`, () => {
     for (const [style, o] of MATRIX) {
       const { p, r } = run(style, o);
