@@ -414,10 +414,11 @@ BD.store = (function () {
     Object.assign(settings, read(K.settings) || {});
     return false;
   }
+  const opened = () => db !== null;
   function setSettings(o) { Object.assign(settings, o); return write(K.settings, settings); }
 
   return Object.assign(api, {
-    KEYS: K, BAG_FABRICS, memory, init, hydrate, attach, detach, derive, refsOf, importDesign, importFile, exportDesign,
+    KEYS: K, BAG_FABRICS, memory, init, opened, hydrate, attach, detach, derive, refsOf, importDesign, importFile, exportDesign,
     put, legacy, load, designs, entry, remove, duplicate, create, usage, addPerson, addFabric, copy, removeItem, saveLibrary, setSettings,
     MAKER: { SKILLS, ZIPPERS, WEBBING }, maker, setMaker, buildNotes, setBuildNotes, builds
   });

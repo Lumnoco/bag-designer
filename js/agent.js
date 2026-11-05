@@ -33,10 +33,11 @@ BD.agent = (function () {
 
   // ---- Designs ----
 
-  // The Library lives in BD.store; outside the app it is kept in memory.
+  // The Library lives in BD.store; outside the app it is kept in memory (in
+  // the app, js/handoff.js, the store is already open on the browser's).
   let ready = false;
   function library() {
-    if (!ready) { BD.store.init(BD.store.memory()); ready = true; }
+    if (!ready) { if (!BD.store.opened()) BD.store.init(BD.store.memory()); ready = true; }
     return BD.store;
   }
   const isState = (p) => p && p.ap && Array.isArray(p.ap.fabricLibrary) && p.ap.fabricLibrary === BD.store.lib.fabrics;
