@@ -8,6 +8,8 @@
 //   check(p)          { ok, errors, warnings, seams }, each problem { field, problem, fix }
 //   summary(p|result) pieces, finished and inside size, volume, yardage, notions, checks
 //   fits(p, items)    does each L × W × H item fit inside, and with how much room
+//   sizeFor(p, items) items (+ how snug) → inside size with room → W/H/D (BD.know)
+//   starts()          starting points by use; start(id, items) a design from one
 //   preview(p, o)     { pieces, mockup } SVG strings
 //   compare(a, b)     what changed, and which settings shape each changed piece
 //   pdf(p, kind)      Promise<ArrayBuffer>: 'pattern' (default) or 'spec'
@@ -328,7 +330,7 @@ BD.agent = (function () {
     return out;
   }
   // Keys a file may carry that aren't settings (Library copies, app state).
-  const QUIET = /^(_cache|ap\.(fabricLibrary|customFits|calib|calibReport|handles|blocks|panels|turnOfCloth|profileId|template|profile\.id)|shellFabric|liningFabric|contrastFabric|meshFabric|paddingFabric|fabricWidth|liningWidth|app|version|placements(\..*)?|buildNotes(\..*)?)$/;
+  const QUIET = /^(_cache|ap\.(fabricLibrary|customFits|calib|calibReport|handles|blocks|panels|turnOfCloth|profileId|template|profile\.id)|shellFabric|liningFabric|contrastFabric|meshFabric|paddingFabric|fabricWidth|liningWidth|app|version|placements(\..*)?|buildNotes(\..*)?|brief(\..*)?)$/;
 
   // Structured problems with a design: errors stop it drafting or sewing
   // (a seam that doesn't match is an error); warnings are worth a look.
@@ -400,6 +402,8 @@ BD.agent = (function () {
       const hit = WARN_FIELDS.find(([re]) => re.test(w));
       add(warnings, hit ? hit[1] : null, w, fixOf(w));
     });
+    // Design know-how beyond the seam maths (BD.know): contents, opening, handles, pockets, zipper, layers.
+    if (BD.know) BD.know.warnings(p, BD.store.maker()).forEach((w) => warnings.push(w));
     return { ok: !errors.length, errors, warnings, seams: { checked: r.checks.length, passed: r.checks.length - failed.length, failed: failed.length } };
   }
 
@@ -611,7 +615,7 @@ BD.agent = (function () {
       const o = BD.store.exportDesign(p), out = {};
       delete o.ap.fabricLibrary; delete o.ap.customFits; delete o.ap.calibReport; delete o.ap.handles; delete o.name;
       // Layout placements (KEV-387) and build notes (KEV-392) aren't settings.
-      delete o.placements; delete o.buildNotes;
+      delete o.placements; delete o.buildNotes; delete o.brief;
       const walk = (x, pre) => Object.entries(x).forEach(([k, v]) => {
         const key = pre ? `${pre}.${k}` : k;
         if (v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length && !['pieceFabrics', 'ap.panels'].includes(key)) walk(v, key);
@@ -702,5 +706,24 @@ BD.agent = (function () {
     return p;
   }
 
-  return { describe, design, create, file, set, check, summary, inside, fits, preview, pdf, compare, RANGES };
+  // ---- Starting points (BD.know) ----
+
+  const starts = () => BD.know.starts();
+  // A design from a starting point by use: its type's preset, the start's
+  // settings and a brief naming it. With items, sized to fit them (sizeFor).
+  function start(id, items, o) {
+    const s = BD.know.STARTS[id];
+    if (!s) throw new Error(`Unknown starting point "${id}". Starting points: ${Object.keys(BD.know.STARTS).join(', ')}.`);
+    let p = create(s.type);
+    Object.assign(p, clone(s.set), { name: s.name, brief: { start: id } });
+    if (items && items.length) {
+      const r = BD.know.sizeFor(p, items, o);
+      if (r.error) throw new Error(r.error);
+      p = r.design;
+    }
+    return p;
+  }
+  const sizeFor = (p, items, o) => BD.know.sizeFor(p, items, o);
+
+  return { describe, design, create, file, set, check, summary, inside, fits, sizeFor, starts, start, preview, pdf, compare, RANGES };
 })();
