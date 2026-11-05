@@ -48,6 +48,7 @@
     <nav class="hubnav" aria-label="Seam Allowance">
       <a href="#/" data-nav="home">Designs</a>
       <div class="nh">Library</div>
+      <a href="#/maker" data-nav="maker">Maker profile</a>
       <a href="#/people" data-nav="people">People</a>
       <a href="#/fabrics" data-nav="fabrics">Fabrics</a>
       <a href="#/fits" data-nav="fits">Fits</a>
@@ -120,6 +121,15 @@
         <p class="note">Full-screen 1:1 view for the cutting mat. Show one fabric's layout or a single piece.</p>
         <p class="mk-state" id="projNote"></p>
         <button type="button" class="btn" id="btnProjector">Open projector</button>
+      </section>
+      <section class="mkc notes" aria-labelledby="mkNotes">
+        <h3 id="mkNotes">How did it turn out?</h3>
+        <p class="note">Build notes for this design. They show on Home, travel in Save as file, and help the next build.</p>
+        <div class="bn">
+          <label class="ta"><span>What worked</span><textarea id="bn-worked" rows="3" placeholder="e.g. the gusset lined up first try"></textarea></label>
+          <label class="ta"><span>What to change next time</span><textarea id="bn-change" rows="3" placeholder="e.g. add 3 mm to the zipper end tabs"></textarea></label>
+        </div>
+        <p class="note" id="bnState" aria-live="polite"></p>
       </section>
     </div>
   </dialog>

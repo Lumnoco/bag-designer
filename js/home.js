@@ -1,5 +1,5 @@
 // Home and the Library pages: shelves that start a design, recent designs,
-// and the shared People, Fabrics and Fits. Library edits save straight to
+// the maker profile and the shared People, Fabrics and Fits. Library edits save straight to
 // BD.store; every design that uses an item follows it.
 window.BD = window.BD || {};
 
@@ -46,8 +46,15 @@ BD.home = (function () {
     if (m < 24 * 60) return `Edited ${Math.round(m / 60)} h ago`;
     return 'Edited ' + new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
   }
+  // The build notes, when the design has any: what worked, and what to change next time.
+  function built(e) {
+    const n = ST.buildNotes(e.id);
+    if (!n) return '';
+    const line = (k, t) => (t ? `<p><b>${k}</b> ${esc(t.length > 140 ? t.slice(0, 139) + '…' : t)}</p>` : '');
+    return `<div class="dnotes">${line('Worked:', n.worked)}${line('Next time:', n.change)}</div>`;
+  }
   function card(e) {
-    return `<article class="dcard"><button type="button" class="dopen" data-open="${esc(e.id)}">${icon(e.type)}<span class="dt"><b>${esc(e.name || 'Untitled')}</b><span>${esc(describe(e))}</span></span></button>` +
+    return `<article class="dcard"><button type="button" class="dopen" data-open="${esc(e.id)}">${icon(e.type)}<span class="dt"><b>${esc(e.name || 'Untitled')}</b><span>${esc(describe(e))}</span></span></button>` + built(e) +
       `<div class="dfoot"><span>${ago(e.updated)}</span><button type="button" class="linkbtn" data-act="dup" data-id="${esc(e.id)}">Duplicate</button>` +
       `<button type="button" class="linkbtn del" data-act="del" data-id="${esc(e.id)}">Delete</button></div></article>`;
   }
@@ -94,9 +101,49 @@ BD.home = (function () {
     return page('Fits', 'Ease and shaping for cycling tops: built-in presets, your copies and fits calibrated from a garment.', split(list, editor));
   }
 
-  const PAGES = { home: homeHTML, people: peopleHTML, fabrics: fabricsHTML, fits: fitsHTML };
+  // ---- Maker profile ----
+  // Plain inputs marked data-mk (not ui.bindFields' data-key paths); they save to BD.store.setMaker().
+  const WEB_IN = { 10: '⅜"', 15: '⅝"', 20: '¾"', 25: '1"', 38: '1½"', 50: '2"' };
+  const chip = (type, name, value, label, on) => `<label class="chip-opt"><input type="${type}" name="${name}" data-mk="${name}" value="${esc(value)}"${on ? ' checked' : ''}><span>${esc(label)}</span></label>`;
+  const mrow = (label, ctl) => `<div class="row choice"><label>${label}</label><div class="opts">${ctl}</div></div>`;
+  function makerHTML() {
+    const m = ST.maker(), M = ST.MAKER, inch = m.units === 'in';
+    const skill = M.SKILLS.map((k) => chip('radio', 'skill', k, k[0].toUpperCase() + k.slice(1), m.skill === k)).join('');
+    const kind = [['domestic', 'Domestic'], ['industrial', 'Industrial']].map(([k, l]) => chip('radio', 'kind', k, l, m.machine.kind === k)).join('');
+    const zips = M.ZIPPERS.map((z) => chip('checkbox', 'zippers', z, z + ' coil', m.notions.zippers.includes(z))).join('');
+    const webs = M.WEBBING.map((w) => chip('checkbox', 'webbing', w, inch ? WEB_IN[w] : w + ' mm', m.notions.webbing.includes(w))).join('');
+    const units = [['in', 'Inches'], ['mm', 'Millimetres']].map(([k, l]) => chip('radio', 'units', k, l, m.units === k)).join('');
+    const body = `<section class="maker"><h2>You</h2>${mrow('Skill level', skill)}${mrow('Preferred units', units)}` +
+      `<h2>Machine</h2>${mrow('Kind', kind)}` +
+      `<div class="row"><label for="mkLayers">Layers it sews through</label><input id="mkLayers" type="number" min="0" max="40" step="1" data-mk="layers" value="${m.machine.layers || ''}" placeholder="e.g. 6"></div>` +
+      `<div class="row"><label for="mkModel">Model</label><input id="mkModel" type="text" data-mk="model" value="${esc(m.machine.model)}" placeholder="e.g. Juki TL-2010Q" spellcheck="false"></div>` +
+      `<h2>Notions on hand</h2>${mrow('Zipper by the yard', zips)}${mrow('Webbing widths', webs)}` +
+      `<label class="ta"><span>Other notions</span><textarea data-mk="other" rows="2" placeholder="Buckles, cord locks, binding tape…">${esc(m.notions.other)}</textarea></label>` +
+      `<label class="ta"><span>Anything else about how you sew</span><textarea data-mk="notes" rows="3" placeholder="e.g. no walking foot; prefer bound seams over lining">${esc(m.notes)}</textarea></label>` +
+      '<p class="note warn" data-mk-warn hidden>Couldn\'t save in this browser (storage may be full). Delete old designs or use File → Save as file on a design.</p>' +
+      '<p class="note">Saved in this browser. Build notes from each design (Make → How did it turn out?) sit beside this, so suggestions can fit you and learn from past builds.</p></section>';
+    return page('Maker profile', 'Who is sewing: your skill, your machine and the notions you keep, so suggestions can suit you.', body);
+  }
+  function makerInput(t) {
+    const k = t.dataset.mk, m = ST.maker();
+    const checked = (name) => [...el.querySelectorAll(`[data-mk="${name}"]:checked`)].map((x) => x.value);
+    if (k === 'units') { nav.units({ units: t.value }); return; }
+    let ok = true;
+    if (k === 'skill') ok = ST.setMaker({ skill: t.value });
+    else if (k === 'kind') ok = ST.setMaker({ machine: { kind: t.value } });
+    else if (k === 'layers') ok = ST.setMaker({ machine: { layers: Number(t.value) || 0 } });
+    else if (k === 'model') ok = ST.setMaker({ machine: { model: t.value } });
+    else if (k === 'zippers') ok = ST.setMaker({ notions: { zippers: checked('zippers') } });
+    else if (k === 'webbing') ok = ST.setMaker({ notions: { webbing: checked('webbing').map(Number) } });
+    else if (k === 'other') ok = ST.setMaker({ notions: Object.assign(m.notions, { other: t.value }) });
+    else if (k === 'notes') ok = ST.setMaker({ notes: t.value });
+    const warn = el.querySelector('[data-mk-warn]');
+    if (warn) warn.hidden = ok !== false;
+  }
+
+  const PAGES = { home: homeHTML, maker: makerHTML, people: peopleHTML, fabrics: fabricsHTML, fits: fitsHTML };
   function paint() { if (el) ui.paint(el, PAGES[view]()); }
-  // Show a page ('home', 'people', 'fabrics', 'fits'); arg selects an item on a Library page.
+  // Show a page ('home', 'maker', 'people', 'fabrics', 'fits'); arg selects an item on a Library page.
   function render(v, arg) {
     if (v) { view = v; el.scrollTop = 0; }
     if (arg !== undefined && view in sel) sel[view] = arg;
@@ -126,9 +173,17 @@ BD.home = (function () {
     paint();
   }
 
-  // h = { go(route) }
+  // h = { go(route), units({ units }) }
   function attach(container, h) {
     el = container; nav = h;
+    // Maker profile inputs save themselves and stay out of bindFields (capture runs first).
+    ['input', 'change'].forEach((type) => el.addEventListener(type, (e) => {
+      const t = e.target;
+      if (!t.dataset || !t.dataset.mk) return;
+      e.stopPropagation();
+      const text = t.tagName === 'TEXTAREA' || t.type === 'text' || t.type === 'number';
+      if (text === (type === 'input')) makerInput(t);
+    }, true));
     ui.bindFields(el, {
       get: root,
       // Repaint after a choice; defer so focus has moved to the next field first.

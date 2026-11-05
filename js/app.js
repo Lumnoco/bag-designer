@@ -1,5 +1,5 @@
 // App glue: views (Home, Library pages, a design), autosave, output panels, the piece inspector, the Make panel, header actions.
-// Routes: #/ (Home), #/people, #/fabrics, #/fits, #/design/<id>.
+// Routes: #/ (Home), #/maker, #/people, #/fabrics, #/fits, #/design/<id>.
 (function () {
   const S = BD.schema, U = BD.units, R = BD.render, ST = BD.store;
   const $ = (id) => document.getElementById(id);
@@ -104,7 +104,19 @@
     try { cfg = JSON.parse(localStorage.getItem('bagDesigner.projector')) || {}; } catch (e) { /* storage blocked */ }
     $('projNote').textContent = cfg.calibrated ? 'Calibrated in this browser.' : 'Not calibrated yet: it opens on the calibration square.';
     $('projNote').classList.toggle('ok', !!cfg.calibrated);
+    const n = p.buildNotes || {};
+    ['worked', 'change'].forEach((k) => { const t = $('bn-' + k); if (document.activeElement !== t) t.value = n[k] || ''; });
+    $('bnState').textContent = n.updated && (n.worked || n.change) ? 'Saved ' + new Date(n.updated).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + '.' : '';
   }
+
+  // Build notes ("How did it turn out?"): saved with the design, a moment after typing stops.
+  let notesTimer = null;
+  ['worked', 'change'].forEach((k) => $('bn-' + k).addEventListener('input', (e) => {
+    if (!ST.current) return;
+    ST.setBuildNotes(st(), { [k]: e.target.value });
+    clearTimeout(notesTimer);
+    notesTimer = setTimeout(() => { persist(); $('bnState').textContent = 'Saved.'; }, 300);
+  }));
 
   function renderUnits() {
     const u = ST.settings.units;
@@ -437,14 +449,14 @@
     if (page === 'design' && ST.load(arg)) { openDesign(arg); return; }
     if (ST.current) persist();
     ST.current = null;
-    const view = ['people', 'fabrics', 'fits'].includes(page) ? page : 'home';
+    const view = ['maker', 'people', 'fabrics', 'fits'].includes(page) ? page : 'home';
     document.body.dataset.view = view === 'home' ? 'home' : 'library';
     document.title = 'Seam Allowance';
     document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === view));
     renderUnits();
     BD.home.render(view, decodeURIComponent(arg || ''));
   }
-  BD.home.attach($('hub'), { go });
+  BD.home.attach($('hub'), { go, units: setUnits });
   window.addEventListener('hashchange', route);
   saveWarning(false);
   route();
