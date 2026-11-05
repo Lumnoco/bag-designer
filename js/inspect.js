@@ -73,6 +73,8 @@ BD.inspect = (function () {
   function facts(pc, res) {
     const label = (id) => { const x = res && res.fabrics && res.fabrics[id]; return !x ? id : x.name ? `${x.label} (${x.name})` : x.label; };
     const edits = (pc.handles || []).filter((h) => h.edited).length;
+    // A bag piece's handles (BD.bagEdits): one per setting it edits, mirrored dots counted once.
+    const bag = (pc.handles || []).filter((h) => h.bag), keys = [...new Set(bag.map((h) => h.key))];
     return {
       id: pc.id, source: pc.halfOf || pc.id, name: pc.name, note: pc.note || '',
       cut: pc.pair ? `${pc.qty / 2} pair (mirror)` : `${pc.qty}${pc.fold ? ' on fold' : ''}`,
@@ -80,7 +82,15 @@ BD.inspect = (function () {
       cutW: pc.w, cutH: pc.h, finW: pc.finW, finH: pc.finH, rect: !!pc.isRect,
       grain: pc.grain === 'horizontal' ? 'Crosswise' : 'Lengthwise',
       sa: seamAllowance(pc),
-      curves: pc.handles && pc.handles.length ? { count: pc.handles.length, edited: edits } : null
+      curves: pc.handles && pc.handles.length && !bag.length ? { count: pc.handles.length, edited: edits } : null,
+      // { count, list: [{ key, label, dy (the change, mm), value (the width or radius now, mm) }] }
+      bagEdits: bag.length ? {
+        count: keys.length,
+        list: keys.filter((k) => bag.some((h) => h.key === k && h.edited)).map((k) => {
+          const h = bag.find((x) => x.key === k);
+          return { key: k, label: h.label, dy: BD.bagEdits.delta(res && res.p, k), value: h.value };
+        })
+      } : null
     };
   }
 

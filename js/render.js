@@ -176,10 +176,18 @@ BD.render = (function () {
 
   // Curve handles for the selected piece (piece coordinates). Radii are
   // set in screen pixels by BD.handles after the SVG is in the page.
+  // A bag's handle (BD.bagEdits) shows the line it slides on instead of a stem.
   function handlesSVG(pc) {
-    return '<g class="handles">' + (pc.handles || []).map((h) =>
-      `<line class="h-stem" x1="${h.ax.toFixed(2)}" y1="${h.ay.toFixed(2)}" x2="${h.x.toFixed(2)}" y2="${h.y.toFixed(2)}" vector-effect="non-scaling-stroke"/>` +
-      `<circle class="h-pt${h.edited ? ' edited' : ''}${h.tangent ? ' slide' : ''}" data-h="${esc(h.id)}" cx="${h.x.toFixed(2)}" cy="${h.y.toFixed(2)}" r="2"><title>${esc(h.id)}${h.tangent ? ' (slides along its tangent)' : ''} — drag; double-click to reset</title></circle>`).join('') + '</g>';
+    const line = (x1, y1, x2, y2, cls) => `<line class="${cls}" x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" vector-effect="non-scaling-stroke"/>`;
+    return '<g class="handles">' + (pc.handles || []).map((h) => {
+      let stem;
+      if (h.bag) {
+        const l = Math.hypot(h.J[1], h.J[3]) || 1, ux = h.J[1] / l * 8, uy = h.J[3] / l * 8;
+        stem = line(h.x - ux, h.y - uy, h.x + ux, h.y + uy, 'h-stem h-axis');
+      } else stem = line(h.ax, h.ay, h.x, h.y, 'h-stem');
+      const tip = h.bag ? `${h.label}${h.edited ? ' (edited)' : ''}` : `${h.id}${h.tangent ? ' (slides along its tangent)' : ''}`;
+      return stem + `<circle class="h-pt${h.edited ? ' edited' : ''}${h.tangent ? ' slide' : ''}" data-h="${esc(h.id)}" cx="${h.x.toFixed(2)}" cy="${h.y.toFixed(2)}" r="2"><title>${esc(tip)} — drag; double-click to reset</title></circle>`;
+    }).join('') + '</g>';
   }
 
   // All pieces laid out for on-screen review.
