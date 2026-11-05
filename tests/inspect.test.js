@@ -14,7 +14,6 @@ module.exports = ({ load, test, assert }) => {
   const has = (list, key, msg) => assert.ok(keys(list).includes(key), `${msg} should list ${key} (got ${keys(list).join(', ')})`);
   const lacks = (list, key, msg) => assert.ok(!keys(list).includes(key), `${msg} should not list ${key}`);
   function draft(p) {
-    BD.state = p;
     const r = BD.engine.compute(clone(p));
     assert.ok(!r.error, r.error);
     return r;
@@ -22,9 +21,6 @@ module.exports = ({ load, test, assert }) => {
   const piece = (r, id) => { const pc = r.pieces.find((x) => x.id === id); assert.ok(pc, 'no piece ' + id); return pc; };
   // Probe a design and check what every probe must: steps exist, design untouched.
   function shapers(p) {
-    // The bag engine formats seam-check messages with BD.state.units, so a
-    // probe needs a current design, as in the app (run alone, nothing else sets it).
-    BD.state = p;
     const before = JSON.stringify(p), steps = S.GROUPS[p.category || 'bags'].map((g) => g[0]);
     const out = I.shapers(p);
     assert.equal(JSON.stringify(p), before, 'probing changed the design');
