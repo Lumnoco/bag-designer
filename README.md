@@ -73,6 +73,18 @@ app kept one autosave in `bagDesigner.v1`; the first start moves it into the lis
 family's settings if those were edited) and leaves it in place. It keeps holding the open design in
 the old shape, so an older copy of the app still opens your latest work.
 
+## Working with an AI (any chat AI, no setup)
+
+**Design with AI** (in the header) works with any chat AI on a phone or a computer: *Copy for AI*
+copies instructions (`docs/AGENTS.md` when the app is served over http(s), a short built-in
+version from a file) plus the open design; paste it into the chat and say what you want. Paste the
+whole reply back into the same sheet: the app finds the design in it (a JSON block or a link),
+runs `BD.agent.check`, shows what changed (`compare`) and only adds it, as a new design, when you
+say so. **File → Copy link…** makes a link that opens the design on any device
+(`#/import/<design>`: deflate-raw + base64url after the `#`, so it never reaches a server). Tops
+leave body measurements out of both unless you tick the box. The logic is `js/handoff.js`
+(`BD.handoff`), the sheet `js/handoff-ui.js`.
+
 ## Working with an AI (command line)
 
 Any AI that can run Node (a coding assistant, or a chat AI with a code sandbox), or a person, can
