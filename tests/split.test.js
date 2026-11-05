@@ -127,4 +127,22 @@ module.exports = ({ load, test, assert }) => {
       assert.ok(buf.startsWith('%PDF-1.4') && buf.trimEnd().endsWith('%%EOF'), `${style}: malformed PDF`);
     }
   });
+
+  test('split: a pocket that starts above the split seam warns; one below it does not', () => {
+    const pk = (offset) => [{ type: 'slip', panel: 'front', w: 100, h: 60, offset }];
+    const high = run('pouch', { construction: 'wrapGusset', H: 8 * IN, faceSplit: 'block', splitAt: 50, pockets: pk(10) });
+    assert.ok(high.r.warnings.some((w) => /Pocket 1 starts above the Front A \/ Front B seam/.test(w)), high.r.warnings.join(' | '));
+    const low = run('pouch', { construction: 'wrapGusset', H: 8 * IN, faceSplit: 'block', splitAt: 50, pockets: pk(80) });
+    assert.ok(!low.r.warnings.some((w) => /starts above/.test(w)), low.r.warnings.join(' | '));
+  });
+
+  test('split: a 45° colour block, the seam crossing ring corners, keeps the 3D closed', () => {
+    for (const angle of [-45, 45]) {
+      const c = run('pouch', { construction: 'wrapGusset', faceSplit: 'block', splitAngle: angle, splitAt: 45, cornerRadius: 0 });
+      allOk(c);
+      const m = BD.model3d.build(c.r), ids = new Set(m.panels.map((x) => x.id));
+      assert.ok(m.closed, `${angle}°: 3D closed (${m.open} open edges)`);
+      assert.ok(ids.has('frontA') && ids.has('frontB'), `${angle}°: both panels in 3D`);
+    }
+  });
 };

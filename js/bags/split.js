@@ -243,7 +243,7 @@ BD.faceSplit = (function () {
     const yLow = Math.max(...G.tagPath(sB, 'split').map((q) => q.y));
     ['front', 'back'].forEach((w) => {
       const h = out.hosts[w];
-      if (h && h.pieceId === pc.id && (w === 'front' || !shared)) out.hosts[w] = Object.assign({}, h, { pieceId: IDS[1], cx: h.cx + tx, top: h.top + ty });
+      if (h && h.pieceId === pc.id && (w === 'front' || !shared)) out.hosts[w] = Object.assign({}, h, { pieceId: IDS[1], cx: h.cx + tx, top: h.top + ty, below: yLow + 2, belowName: 'the Front A / Front B seam' });
     });
     if (out.inside) {
       out.inside = out.inside.flatMap((f) => {

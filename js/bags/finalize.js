@@ -36,6 +36,7 @@ BD.categories.bags = {
     });
     seams = seams.concat(pk.seams);
     hardware.push(...pk.hardware);
+    warnings.push(...pk.warnings);
 
     // Lining: rerun the generator with slightly smaller dims.
     const lined = p.seamFinish === 'lined';
