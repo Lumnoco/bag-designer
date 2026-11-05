@@ -124,7 +124,14 @@ BD.model3d = (function () {
     const inside = [cb[0], cb[1], front[2] / 2];
     // A face is one sheet: shaded by its fitted plane, though its edge follows the gusset's width.
     M.fan(mk(ids.back, { key: 'back', shade: [0, 0, -1] }), backRing, back, inside);
-    M.fan(mk(ids.front, { key: 'front', shade: zAt.normal }), frontRing, front, inside);
+    if (f.split) {
+      // A split front (BD.faceSplit): Front A above the seam, Front B below, each its own panel and fabric.
+      const [p0, p1] = f.split.line.map((q) => [q.x, -q.y]);
+      cutRing(frontRing, p0, p1).sort((u, v) => mean(v)[1] - mean(u)[1]).forEach((ring, i) => {
+        const c = mean(ring);
+        M.fan(mk(f.split.ids[i], { key: i ? 'frontB' : 'frontA', shade: zAt.normal, lin: 'L-' + ids.front }), ring, [c[0], c[1], zAt(c[0], c[1])], inside);
+      });
+    } else M.fan(mk(ids.front, { key: 'front', shade: zAt.normal }), frontRing, front, inside);
     const g = mk(ids.gusset, { key: 'gusset' }), zipped = f.top === 'zip' && fc.length > 1 && bc.length > 1;
     // Where the zipper panel meets a gusset end, that end gets the panel's three divisions (strip, zipper, strip) so the mesh stays closed.
     const rung = (a, b) => { const L = norm(sub(a, b)), v1 = (1 - Math.min(f.zip || 0, L * 0.9) / L) / 2; return [lerp(b, a, v1), lerp(b, a, 1 - v1)]; };
@@ -165,6 +172,19 @@ BD.model3d = (function () {
     const xs = frontRing.map((q) => q[0]), top = Math.max(...frontRing.map((q) => q[1]));
     if (handles) handles(M, { xc: (Math.min(...xs) + Math.max(...xs)) / 2, top, zf: z0, zb: 0 });
     return f.top === 'zip' || clam;
+  }
+  // A ring of 3D points cut by the line p0–p1 (in x, y) into the parts either side
+  // of it. The cut ends on the ring's own vertices (the nearer of each crossing
+  // edge's two), so the front still welds to the gusset beside it.
+  function cutRing(ring, p0, p1) {
+    const side = (q) => (p1[0] - p0[0]) * (q[1] - p0[1]) - (p1[1] - p0[1]) * (q[0] - p0[0]);
+    const parts = [[], []];
+    ring.forEach((q, i) => {
+      const o = ring[(i + 1) % ring.length], a = side(q), b = side(o), k = a >= 0 ? 0 : 1;
+      parts[k].push(q);
+      if ((a >= 0) !== (b >= 0)) parts[Math.abs(a) <= Math.abs(b) ? 1 - k : k].push(Math.abs(a) <= Math.abs(b) ? q : o);
+    });
+    return parts.filter((x) => x.length > 2);
   }
   const polyLen = (pts) => pts.reduce((s, q, i) => s + (i ? norm(sub(q, pts[i - 1])) : 0), 0);
 
@@ -272,7 +292,8 @@ BD.model3d = (function () {
       o = o || {};
       // Zipper and webbing (given a role) are hardware, not pieces.
       if (o.role != null) id = null; else if (id == null || !byId[id]) id = fallback;
-      const inId = id != null && byId['L-' + id] ? 'L-' + id : id;
+      // o.lin: the lining piece behind it when its id isn't 'L-' + id (a split front's one-piece lining).
+      const lin = o.lin && byId[o.lin] ? o.lin : 'L-' + id, inId = id != null && byId[lin] ? lin : id;
       return M.panel(Object.assign({ id, role: id != null ? byId[id].material : 'shell', inId, inRole: inId != null ? byId[inId].material : 'shell' }, o));
     };
     const handles = handlesOf(m, mk);

@@ -81,7 +81,10 @@ BD.designs.tote = function (p, lining) {
     const cornerNotches = (w, h, rr) => [{ x: w / 2, y: h }, { x: w - rr + Math.SQRT1_2 * rr, y: h - rr + Math.SQRT1_2 * rr }, { x: rr - Math.SQRT1_2 * rr, y: h - rr + Math.SQRT1_2 * rr }];
     const face = faceShape(W, H, r);
     const Lg = 2 * (H - r) + (W - 2 * r) + Math.PI * r;
+    // A colour-block front split (BD.faceSplit.apply); the tote's open top has no shoulder split.
+    const block = (x) => { if (BD.faceSplit.kind(p) === 'block') out.split = { kind: 'block', off: { x, y: 0 } }; };
     if (BD.gusset.plain(p, D)) {
+      block(0);
       add(P.piece({ id: 'face', name: 'Front / back face', qty: 2, shape: face, marks: faceMarks(W), isRect: r === 0,
         notches: [{ x: W / 2, y: H }, { x: W - r + k, y: H - r + k }, { x: r - k, y: H - r + k }] }));
       const s1 = (H - r) + Math.PI * r / 4;
@@ -101,6 +104,7 @@ BD.designs.tote = function (p, lining) {
       // Shaped or tapered gusset (BD.gusset). A tapered front is the face inset
       // at the sides and base; the tops stay level.
       const t = Math.max(0, Math.min(p.frontInset || 0, W / 2 - 15, H - 15));
+      block(t);
       const keys = (w, h, rr, d) => [[w, 0], [w, h - rr], [w - rr, h], [w / 2, h], [rr, h], [0, h - rr], [0, 0]].map(([x, y]) => ({ x: x + d, y }));
       const back = { run: P.edgePath(face, 'gusset'), close: P.edgePath(face, 'top'), keys: keys(W, H, r, 0) };
       const Wf = W - 2 * t, Hf = H - t, rf = Math.max(0, Math.min(r - t, Wf / 2 - 0.5, Hf - 1));

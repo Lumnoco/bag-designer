@@ -198,7 +198,7 @@ BD.parts = (function () {
   // Pockets. hosts: { front: {pieceId, cx, top, dir}, back: {...} }
   // Returns pieces to add and marks keyed by host piece id.
   function pockets(p, hosts) {
-    const out = { pieces: [], marks: {}, seams: [], hardware: [] };
+    const out = { pieces: [], marks: {}, seams: [], hardware: [], warnings: [] };
     (p.pockets || []).forEach((pk, i) => {
       const host = hosts[pk.panel] || hosts.front;
       if (!host) return;
@@ -207,6 +207,9 @@ BD.parts = (function () {
       const material = BD.bagFabrics.pocketRole(pk);
       const top = host.dir > 0 ? host.top + pk.offset : host.top - pk.offset - pk.h;
       const x0 = host.cx - pk.w / 2;
+      // A host can keep pockets below a seam (a split face's Front B).
+      if (host.below != null && host.dir > 0 && top < host.below)
+        out.warnings.push(`${label} starts above ${host.belowName}: move it down at least ${BD.units.fmt(host.below - top, BD.state.units)}.`);
       (out.marks[host.pieceId] = out.marks[host.pieceId] || []).push(
         { type: 'rect', x: x0, y: top, w: pk.w, h: pk.h, label, style: 'place' },
         drill(x0, top), drill(x0 + pk.w, top), drill(x0, top + pk.h), drill(x0 + pk.w, top + pk.h));
