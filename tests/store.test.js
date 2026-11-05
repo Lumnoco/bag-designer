@@ -270,4 +270,61 @@ module.exports = ({ load, test, assert }) => {
     ST.put(ST.designs()[0].id, u);
     assert.equal(ST.load(ST.designs()[0].id).placements.x, 1, 'unknown keys survive');
   });
+
+  // KEV-387: manual fabric layouts are saved with the design, per fabric and piece copy.
+  const layoutOf = (s, k) => { BD.state = s; const L = BD.engine.compute(s).layouts[k]; return L.placed.map((pl) => `${pl.ref.key}@${pl.x.toFixed(1)},${pl.y.toFixed(1)},${BD.layout.degOf(pl)}`).join(' ') + ` = ${L.length.toFixed(1)} ${L.manual ? 'manual' : 'auto'}`; };
+  test('store: manual fabric layouts save with the design, travel in files and follow remapped fabric ids', () => {
+    ST.init(storage({}));
+    const id = ST.create('bags', 'sling'), s = ST.attach(ST.load(id));
+    assert.ok(!('placements' in ST.load(id)), 'a new design has no placements (automatic layout)');
+    BD.state = s;
+    const L = BD.engine.compute(s).layouts.shell, at = BD.layout.snapshot(L), k = L.placed[0].ref.key;
+    Object.assign(at[k], { y: L.length + 200, deg: 90 });
+    s.placements = { shell: { at, directional: true } };
+    ST.put(id, s);
+    const want = layoutOf(ST.attach(ST.load(id)), 'shell');
+    assert.ok(/ manual$/.test(want) && want.includes(`${k}@`) && want.includes(',90'), want);
+    assert.equal(JSON.stringify(ST.load(id).placements), JSON.stringify(s.placements), 'stored as saved');
+    // Save as file, open in a fresh browser.
+    const file = JSON.parse(JSON.stringify(ST.exportDesign(ST.attach(ST.load(id)))));
+    ST.init(storage({}));
+    const t = ST.attach(ST.load(ST.importFile(file)));
+    assert.equal(layoutOf(t, 'shell'), want, 'reopens with the same manual layout');
+    assert.ok(t.placements.shell.directional, 'directional kept');
+    // Duplicating keeps it too.
+    assert.equal(layoutOf(ST.attach(ST.load(ST.duplicate(ST.designs()[0].id))), 'shell'), want);
+
+    // A top's layouts are keyed by fabric id, which an import may remap: the placements follow.
+    ST.init(storage({}));
+    const vest = clone(example('ornot-alpha-vest-mens-custom.json'));
+    const v0 = ST.hydrate(clone(vest));
+    BD.state = v0;
+    const r = BD.engine.compute(v0), fk = Object.keys(r.layouts)[0], VL = r.layouts[fk];
+    const vat = BD.layout.snapshot(VL), vk = VL.placed[0].ref.key;
+    Object.assign(vat[vk], { y: VL.length + 100 });
+    vest.placements = { [fk]: { at: vat } };
+    const vwant = layoutOf(ST.hydrate(clone(vest)), fk);
+    // Clash: a different fabric already holds that id here, so the import renames it.
+    const here = ST.lib.fabrics.find((f) => f.id === fk);
+    if (here) Object.assign(here, { name: 'Something else', width: 999 });
+    else ST.lib.fabrics.push({ id: fk, name: 'Something else', kind: 'woven', stretchH: 0, stretchV: 0, thickness: 1, permeability: 'low', width: 999 });
+    const u = ST.attach(ST.load(ST.importFile(clone(vest))));
+    const nk = Object.keys(u.placements)[0];
+    assert.ok(nk !== fk, 'fabric id remapped');
+    assert.equal(layoutOf(u, nk), vwant, 'top reopens with its manual layout under the new id');
+  });
+
+  test('store: designs and files from before manual layouts open on the automatic layout, unchanged', () => {
+    ST.init(storage({}));
+    const id = ST.create('bags', 'tote'), old = ST.load(id);
+    delete old.placements;
+    const before = draft(ST.hydrate(clone(old)));
+    const s = ST.attach(clone(old));
+    assert.ok(!('placements' in s), 'no placements key appears');
+    assert.equal(draft(s), before);
+    assert.ok(/ auto$/.test(layoutOf(s, 'shell')));
+    const file = ST.exportDesign(ST.attach(clone(old)));
+    assert.ok(!('placements' in file), 'files keep their old shape');
+    assert.equal(draft(ST.attach(ST.load(ST.importFile(clone(file))))), before, 'old file drafts the same');
+  });
 };

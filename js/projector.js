@@ -36,12 +36,11 @@ BD.projector = (function () {
     const items = [];
     if (kind === 'layout' && r.layouts[id]) {
       const L = r.layouts[id];
+      // Manual placements (KEV-387) and the automatic layout place copies the same way.
       L.placed.forEach((pl) => {
-        const pc = pl.ref.piece;
-        const W = pc.fold ? pc.w * 2 : pc.w;
+        const pc = pl.ref.piece, at = BD.layout.placeFn(pl);
         const flip = pc.pair && pl.ref.n % 2 === 0;
-        const rot = pl.rot ? (q) => ({ x: q.y, y: W - q.x }) : (q) => q;
-        const place = (fn) => primsOf(pc).forEach((q) => items.push(T((p) => { const a = rot(fn(p)); return { x: a.x + pl.x, y: a.y + pl.y }; })(q)));
+        const place = (fn) => primsOf(pc).forEach((q) => items.push(T((p) => at(fn(p)))(q)));
         if (pc.fold) { place((p) => ({ x: pc.w + p.x, y: p.y })); place((p) => ({ x: pc.w - p.x, y: p.y })); }
         else place(flip ? (p) => ({ x: pc.w - p.x, y: p.y }) : (p) => p);
       });

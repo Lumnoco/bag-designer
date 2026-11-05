@@ -44,6 +44,7 @@
   function compute() {
     ST.derive(st());
     try { result = BD.engine.compute(st()); } catch (e) { console.error(e); result = { error: 'Could not build this design: ' + e.message }; }
+    settleLayouts();
     renderOutputs();
   }
 
@@ -271,13 +272,197 @@
     $('tab-cutlist').innerHTML = specs + checks + '<h3>Cut list</h3>' + pieces + '<h3>Hardware &amp; notions</h3>' + hw + '<h3>Seams</h3>' + seams;
   }
 
+  // ---- Fabric layout tab: automatic by default; drag, nudge or turn a piece to place it by hand (KEV-387) ----
+  // Placements live in the design as placements[<fabric>] = { at: { <copy key>: { x, y, deg, w, h } }, directional }.
+  let laySel = null, layNotice = {}, layDrag = null;
+  const LY = BD.layout;
+  const grid = () => (st().units === 'mm' ? 5 : 3.175);
+  const layName = (ref) => ref.piece.name.replace(/^Lining — /, '') + (ref.piece.qty > 1 ? ` (${ref.n})` : '');
+  const plural = (n, a, b) => (n === 1 ? a : b);
+
   function renderFabric() {
     const r = result, p = st();
-    const block = (k, L) => `<div class="fabric-block"><h3>${esc(named(r, k))}: buy ${esc(U.fmtYardage(L.buy, p.units))}</h3>` +
-      `<p class="note">Layout uses ${esc(f(L.length))}, plus ${p.waste}% extra. ${p.allowRotate ? 'Pieces rotated to save fabric.' : 'Pieces kept on grain (lengthwise).'}</p>` +
-      R.fabricView(L, p.units, L.label) + '</div>';
-    $('fabricView').innerHTML = Object.keys(r.layouts).map((k) => block(k, r.layouts[k])).join('');
+    const block = (k, L) => {
+      const sel = laySel && laySel.fab === k ? laySel.key : null;
+      const saved = (p.placements || {})[k] || {};
+      const how = L.manual ? `Manual layout: pieces placed by hand.`
+        : `${p.allowRotate ? 'Pieces rotated to save fabric.' : 'Pieces kept on grain (lengthwise).'} Automatic layout: drag a piece to place it by hand.`;
+      return `<div class="fabric-block" data-fabric="${esc(k)}"><h3>${esc(named(r, k))}: buy ${esc(U.fmtYardage(L.buy, p.units))}</h3>` +
+        `<p class="note">Layout uses ${esc(f(L.length))}, plus ${p.waste}% extra. ${how}</p>` +
+        `<div class="laybar"><button type="button" class="btn sm" data-lay="r90" ${sel ? '' : 'disabled'} title="Turn the selected piece 90° (R)">Turn 90°</button>` +
+        `<button type="button" class="btn sm" data-lay="r180" ${sel ? '' : 'disabled'} title="Turn the selected piece 180° (Shift+R)">Turn 180°</button>` +
+        `<label class="chk"><input type="checkbox" data-lay="dir"${saved.directional ? ' checked' : ''}> Directional fabric (nap or one-way print)</label>` +
+        (L.manual ? `<button type="button" class="btn sm" data-lay="reset">Reset to automatic</button>` : '') + '</div>' +
+        (layNotice[k] ? `<p class="note lay-notice" role="status">${esc(layNotice[k])}</p>` : '') +
+        R.fabricView(L, p.units, L.label, { edit: true, selected: sel, id: k }) + '</div>';
+    };
+    const had = document.activeElement && document.activeElement.closest && document.activeElement.closest('#fabricView .lay-pc');
+    $('fabricView').innerHTML = Object.keys(r.layouts).map((k) => block(k, r.layouts[k])).join('') +
+      `<p class="note">Drag a piece to move it, or select it and use the arrow keys (Shift moves further). R turns it 90°, Shift+R 180°. ` +
+      `Pieces snap to a ${esc(f(grid()))} grid and to the edges of their neighbours (hold Alt to place freely) and stay between the selvedges.</p>`;
+    if (had && laySel) { const g = layGroup(laySel.fab, laySel.key); if (g) g.focus({ preventScroll: true }); }
   }
+  const layGroup = (fab, key) => [...$('fabricView').querySelectorAll('.fabric-block')].filter((b) => b.dataset.fabric === fab)
+    .map((b) => [...b.querySelectorAll('.lay-pc')].find((g) => g.dataset.k === key)).find(Boolean) || null;
+
+  // Pieces changed under a manual layout: keep what still fits, re-pack the rest, and say so.
+  function settleLayouts() {
+    const p = st();
+    if (!result || result.error || !p.placements) return;
+    for (const k of Object.keys(p.placements)) {
+      const L = result.layouts[k], saved = p.placements[k];
+      if (!L || !L.manual) continue;
+      const keys = new Set(L.placed.map((pl) => pl.ref.key));
+      const stale = Object.keys(saved.at).some((x) => !keys.has(x));
+      if (!L.repacked.length && !L.added.length && !stale) continue;
+      LY.settle(saved, L);
+      const msg = [];
+      if (L.repacked.length) msg.push(`${L.repacked.map(layName).join(', ')} no longer fit${plural(L.repacked.length, 's', '')} where ${plural(L.repacked.length, 'it was', 'they were')} placed, so ${plural(L.repacked.length, 'it was', 'they were')} re-packed below.`);
+      if (L.added.length) msg.push(`New: ${L.added.map(layName).join(', ')}, placed automatically below.`);
+      if (msg.length) layNotice[k] = 'The pieces changed. ' + msg.join(' ');
+    }
+  }
+
+  // The saved placements for fabric k, pinning the current layout first.
+  function pinned(k) {
+    const p = st();
+    p.placements = p.placements || {};
+    const saved = p.placements[k] = p.placements[k] || {};
+    if (!saved.at || !Object.keys(saved.at).length) saved.at = LY.snapshot(result.layouts[k]);
+    return saved;
+  }
+  const placedOf = (k, key) => result.layouts[k].placed.find((pl) => pl.ref.key === key);
+  // Keep a copy between the selvedges and off the cut edge.
+  function clampPl(L, pl) {
+    pl.x = Math.min(Math.max(0, pl.x), Math.max(0, L.width - pl.w));
+    pl.y = Math.max(0, pl.y);
+    return pl;
+  }
+  function commit(k, pl) {
+    const saved = pinned(k), { W, H } = LY.frame(pl.ref.piece), r2 = (v) => Math.round(v * 100) / 100;
+    saved.at[pl.ref.key] = { x: r2(pl.x), y: r2(pl.y), deg: LY.degOf(pl), w: r2(W), h: r2(H) };
+    delete layNotice[k];
+    update(false);
+  }
+  function turnBy(k, key, by) {
+    const pl0 = placedOf(k, key);
+    if (!pl0) return;
+    const { W, H } = LY.frame(pl0.ref.piece), deg = (LY.degOf(pl0) + by) % 360, sz = LY.turnedSize(deg, W, H);
+    const cx = pl0.x + pl0.w / 2, cy = pl0.y + pl0.h / 2;
+    commit(k, clampPl(result.layouts[k], { ref: pl0.ref, deg, rot: deg % 180 !== 0, w: sz.w, h: sz.h, x: cx - sz.w / 2, y: cy - sz.h / 2 }));
+  }
+
+  // Snap a dragged copy to the selvedges, the cut edge and its neighbours' edges (spaced by the cut gap), else to the grid.
+  function snapPl(L, pl, tol) {
+    const gap = st().cutGap || 0, xs = [0, L.width - pl.w], ys = [0];
+    L.placed.forEach((o) => {
+      if (o.ref.key === pl.ref.key) return;
+      xs.push(o.x + o.w + gap, o.x - gap - pl.w, o.x, o.x + o.w - pl.w);
+      ys.push(o.y + o.h + gap, o.y - gap - pl.h, o.y, o.y + o.h - pl.h);
+    });
+    const pick = (v, list) => { let best = null; list.forEach((c) => { if (Math.abs(c - v) <= tol && (best === null || Math.abs(c - v) < Math.abs(best - v))) best = c; }); return best; };
+    const g = grid(), sx = pick(pl.x, xs), sy = pick(pl.y, ys);
+    pl.x = sx !== null ? sx : Math.round(pl.x / g) * g;
+    pl.y = sy !== null ? sy : Math.round(pl.y / g) * g;
+    return clampPl(L, pl);
+  }
+  // Screen → fabric mm, through the layout group's transform (the view may be turned).
+  const toFabric = (svgG, x, y) => { const m = svgG.getScreenCTM().inverse(); return { x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f }; };
+  const mmPerPx = (svgG) => { const m = svgG.getScreenCTM(); return 1 / (Math.hypot(m.a, m.b) || 1); };
+
+  function laySelect(k, key) {
+    laySel = key ? { fab: k, key } : null;
+    renderFabric();
+    if (laySel) { const g = layGroup(k, key); if (g) g.focus({ preventScroll: true }); }
+  }
+
+  const fv = $('fabricView');
+  fv.addEventListener('pointerdown', (e) => {
+    const g = e.target.closest('.lay-pc');
+    if (!g || e.button) return;
+    const k = g.closest('.fabric-block').dataset.fabric, key = g.dataset.k, L = result.layouts[k], pl0 = placedOf(k, key);
+    if (!pl0) return;
+    const fg = g.closest('.lay-fabric'), at = toFabric(fg, e.clientX, e.clientY);
+    layDrag = { k, key, g, fg, L, start: at, pl0, pl: Object.assign({}, pl0), moved: false, id: e.pointerId };
+    g.setPointerCapture(e.pointerId);
+    g.classList.add('drag');
+    e.preventDefault();
+  });
+  fv.addEventListener('pointermove', (e) => {
+    const d = layDrag;
+    if (!d || e.pointerId !== d.id) return;
+    const at = toFabric(d.fg, e.clientX, e.clientY);
+    const dx = at.x - d.start.x, dy = at.y - d.start.y;
+    if (!d.moved && Math.hypot(dx, dy) < 3 * mmPerPx(d.fg)) return;
+    d.moved = true;
+    d.pl = Object.assign({}, d.pl0, { x: d.pl0.x + dx, y: d.pl0.y + dy });
+    if (e.altKey) clampPl(d.L, d.pl); else snapPl(d.L, d.pl, 8 * mmPerPx(d.fg));
+    d.g.setAttribute('transform', LY.svgTransform(d.pl));
+    const t = d.g.ownerSVGElement.querySelector(`.lay-labels [data-for="${CSS.escape(d.key)}"]`);
+    if (t) t.style.display = 'none';
+  });
+  const endDrag = (e) => {
+    const d = layDrag;
+    if (!d || e.pointerId !== d.id) return;
+    layDrag = null;
+    laySel = { fab: d.k, key: d.key };
+    if (d.moved) commit(d.k, d.pl); else laySelect(d.k, d.key);
+    const g = layGroup(d.k, d.key);
+    if (g) g.focus({ preventScroll: true });
+  };
+  fv.addEventListener('pointerup', endDrag);
+  fv.addEventListener('pointercancel', (e) => { if (layDrag && e.pointerId === layDrag.id) { layDrag = null; renderFabric(); } });
+  fv.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-lay]');
+    if (b) {
+      const k = b.closest('.fabric-block').dataset.fabric;
+      if (b.dataset.lay === 'reset') {
+        const saved = st().placements[k];
+        delete saved.at;
+        if (!saved.directional) delete st().placements[k];
+        if (!Object.keys(st().placements).length) delete st().placements;
+        delete layNotice[k];
+        laySel = null;
+        update(false);
+      } else if (laySel && laySel.fab === k) turnBy(k, laySel.key, b.dataset.lay === 'r90' ? 90 : 180);
+      return;
+    }
+    // A click on the bolt (not a piece) clears the selection.
+    if (laySel && e.target.closest('svg.fabric') && !e.target.closest('.lay-pc')) laySelect(null);
+  });
+  fv.addEventListener('change', (e) => {
+    const c = e.target.closest('input[data-lay="dir"]');
+    if (!c) return;
+    const p = st(), k = c.closest('.fabric-block').dataset.fabric;
+    p.placements = p.placements || {};
+    const saved = p.placements[k] = p.placements[k] || {};
+    if (c.checked) saved.directional = true; else delete saved.directional;
+    if (!saved.directional && !(saved.at && Object.keys(saved.at).length)) delete p.placements[k];
+    if (!Object.keys(p.placements).length) delete p.placements;
+    update(false);
+  });
+  fv.addEventListener('focusin', (e) => {
+    const g = e.target.closest('.lay-pc');
+    if (!g || layDrag) return;
+    const k = g.closest('.fabric-block').dataset.fabric;
+    if (!laySel || laySel.fab !== k || laySel.key !== g.dataset.k) laySelect(k, g.dataset.k);
+  });
+  fv.addEventListener('keydown', (e) => {
+    const g = e.target.closest('.lay-pc');
+    if (!g) return;
+    const k = g.closest('.fabric-block').dataset.fabric, key = g.dataset.k, pl0 = placedOf(k, key);
+    if (!pl0) return;
+    const step = e.shiftKey ? (st().units === 'mm' ? 25 : 25.4) : grid();
+    const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (dir) {
+      // Arrows move the piece on screen; the layout may be drawn turned, so map through its transform.
+      const m = g.closest('.lay-fabric').getScreenCTM().inverse();
+      const vx = m.a * dir[0] + m.c * dir[1], vy = m.b * dir[0] + m.d * dir[1], n = Math.hypot(vx, vy) || 1;
+      commit(k, clampPl(result.layouts[k], Object.assign({}, pl0, { x: pl0.x + Math.round(vx / n) * step, y: pl0.y + Math.round(vy / n) * step })));
+      e.preventDefault();
+    } else if (e.key === 'r' || e.key === 'R') { turnBy(k, key, e.shiftKey ? 180 : 90); e.preventDefault(); }
+    else if (e.key === 'Escape') { laySelect(null); g.blur(); e.preventDefault(); }
+  });
 
   // ---- Sheets (fabric library, fit editor, calibration) ----
   function openSheet(title) {
@@ -437,6 +622,7 @@
     BD.handles.select(null, true);
     BD.view3d.reset();
     shaped = null; probeKey = null;
+    laySel = null; layNotice = {};
     document.body.dataset.view = 'design';
     if ($('sheet').open) $('sheet').close();
     renderPanels();

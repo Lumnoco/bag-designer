@@ -7,7 +7,9 @@
 // once to migrate, then kept holding the open design in the old shape),
 // fabrics, fits and profiles (people) in their old shapes, plus designs (the
 // index), design.<id>, settings and maker (the maker profile). A design's
-// build notes ("How did it turn out?") live in the design as `buildNotes`.
+// build notes ("How did it turn out?") live in the design as `buildNotes`, and it
+// may carry `placements`, its manual fabric layouts ({ <fabric>: { at: { <copy
+// key>: {x, y, deg, w, h} }, directional } }); without it the layout is automatic.
 window.BD = window.BD || {};
 
 BD.store = (function () {
@@ -97,6 +99,8 @@ BD.store = (function () {
     a.mainFabric = m(a.mainFabric);
     Object.values(a.panels || {}).forEach((st) => (st || []).forEach((l) => { l.fabric = m(l.fabric); }));
     (a.blocks || []).forEach((b) => { b.fabric = m(b.fabric); });
+    // Manual fabric layouts (KEV-387) are keyed by the fabric they lay out.
+    if (s.placements && typeof s.placements === 'object') s.placements = Object.fromEntries(Object.entries(s.placements).map(([k, v]) => [m(k), v]));
   }
 
   // Before step 2 a bag held fabric widths, not fabrics: find or add a fabric that wide.
