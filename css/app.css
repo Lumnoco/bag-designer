@@ -558,3 +558,12 @@ body[data-view="design"] .only-hub, body:not([data-view="design"]) .only-design 
 .dnotes p { margin: 0; overflow-wrap: anywhere; }
 .dnotes b { color: var(--ink); font-weight: 600; }
 @media (max-width: 720px) { .mkc .bn { grid-template-columns: minmax(0, 1fr); } }
+
+/* How to sew it (KEV-393): the sewing steps in the Make panel. */
+.mkc.sew { grid-column: 1 / -1; }
+.sew-steps summary { cursor: pointer; font-weight: 600; }
+.sew-steps h4 { margin: 14px 0 4px; font-size: 13px; color: var(--muted, inherit); }
+.sew-steps ol { margin: 0; padding-left: 26px; display: grid; gap: 8px; }
+.sew-steps li b { display: block; }
+.sew-steps li p { margin: 2px 0; font-size: 13px; }
+.sew-steps li ul { margin: 2px 0 0; padding-left: 18px; font-size: 13px; }
