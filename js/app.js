@@ -1,5 +1,5 @@
 // App glue: views (Home, Library pages, a design), autosave, output panels, the piece inspector, the Make panel, header actions.
-// Routes: #/ (Home), #/maker, #/people, #/fabrics, #/fits, #/design/<id>.
+// Routes: #/ (Home), #/maker, #/people, #/fabrics, #/fits, #/design/<id>, #/import/<design> (js/handoff-ui.js).
 (function () {
   const S = BD.schema, U = BD.units, R = BD.render, ST = BD.store;
   const $ = (id) => document.getElementById(id);
@@ -641,6 +641,7 @@
     document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === view));
     renderUnits();
     BD.home.render(view, decodeURIComponent(arg || ''));
+    if (page === 'import') BD.handoffUI.openLink(arg);
   }
   BD.home.attach($('hub'), { go, units: setUnits });
   window.addEventListener('hashchange', route);

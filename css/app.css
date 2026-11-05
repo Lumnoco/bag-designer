@@ -558,3 +558,17 @@ body[data-view="design"] .only-hub, body:not([data-view="design"]) .only-design 
 .dnotes p { margin: 0; overflow-wrap: anywhere; }
 .dnotes b { color: var(--ink); font-weight: 600; }
 @media (max-width: 720px) { .mkc .bn { grid-template-columns: minmax(0, 1fr); } }
+
+/* Design with AI (js/handoff-ui.js) */
+.ai .ai-sec { display: grid; gap: 8px; justify-items: start; padding-top: 10px; border-top: 1px solid var(--line); }
+.ai .ai-sec h3 { margin: 0; font-size: 14px; }
+.ai h4 { margin: 8px 0 2px; font-size: 13px; }
+.ai .ai-text { width: 100%; box-sizing: border-box; font: 13px var(--mono); background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 8px; resize: vertical; }
+.ai #aiResult { width: 100%; }
+.ai .ai-list { margin: 4px 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; overflow-wrap: anywhere; }
+.ai .ai-list span { color: var(--ink-2); }
+.ai .ai-bad { color: var(--bad); font-weight: 600; margin: 4px 0; }
+.ai .ai-ok { color: var(--accent); font-weight: 600; margin: 4px 0; }
+.ai .ai-measure[hidden] { display: none; }
+.ai .ai-measure { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.ai .ai-warn { background: var(--warn-bg, #fff4e0); color: var(--warn-ink, #7a4b00); padding: 7px 10px; border-radius: 7px; }
