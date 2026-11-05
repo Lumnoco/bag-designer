@@ -4,7 +4,7 @@ BD.designs = BD.designs || {};
 
 BD.designs.tote = function (p, lining) {
   const G = BD.geom, P = BD.parts;
-  const f = (mm) => BD.units.fmt(mm, BD.state.units);
+  const f = (mm) => BD.units.fmt(mm, p.units);
   const { W, H, D, sa } = p;
   const out = { pieces: [], seams: [], hardware: [], specs: [], warnings: [], hosts: {} };
   const add = (pc) => out.pieces.push(pc);

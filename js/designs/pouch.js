@@ -11,7 +11,7 @@ BD.designs = BD.designs || {};
 BD.designs.pouch = function (p, lining, opts) {
   opts = opts || {};
   const G = BD.geom, P = BD.parts;
-  const f = (mm) => BD.units.fmt(mm, BD.state.units);
+  const f = (mm) => BD.units.fmt(mm, p.units);
   const { W, H, D, sa } = p;
   const z = P.zipper(p);
   const out = { pieces: [], seams: [], hardware: [], specs: [], warnings: [], hosts: {} };

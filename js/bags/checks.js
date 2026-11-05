@@ -66,8 +66,8 @@ BD.bags.checks = (function () {
 
   // One check per seam with two sides (or one side against its binding tape),
   // in the same shape as the apparel checks: { name, a, b, diff, ok, message }.
-  function run(seams, pieces) {
-    const f = (mm) => BD.units.fmt(mm, BD.state.units, { denom: 16 });
+  function run(seams, pieces, units) {
+    const f = (mm) => BD.units.fmt(mm, units, { denom: 16 });
     return seams.filter((s) => s.a).map((s) => {
       const A = measure(pieces, s.a), B = s.b ? measure(pieces, s.b) : null;
       const err = A.error || (B && B.error);

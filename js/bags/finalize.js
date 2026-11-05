@@ -15,7 +15,7 @@ BD.categories.bags = {
   },
 
   build(p) {
-    const f = (mm) => BD.units.fmt(mm, BD.state.units);
+    const f = (mm) => BD.units.fmt(mm, p.units);
     const gen = BD.designs[p.style];
     // The shell's front face cut in two when the design splits it (BD.faceSplit); the lining's stays one piece.
     const shell = BD.faceSplit.apply(p, gen(p, false));
@@ -88,7 +88,7 @@ BD.categories.bags = {
     BD.marks.apply(p, pieces);
     const fabrics = BD.bagFabrics.table(p, pieces);
     // Seam checks: shell seams plus the lining's own (not listed, same construction).
-    const checks = BD.bags.checks.run(seams.concat(liningSeams), pieces);
+    const checks = BD.bags.checks.run(seams.concat(liningSeams), pieces, p.units);
     return { pieces, seams, hardware, specs, warnings, mockup: shell.mockup, fabrics, binding, checks };
   }
 };
