@@ -328,7 +328,7 @@ BD.agent = (function () {
     return out;
   }
   // Keys a file may carry that aren't settings (Library copies, app state).
-  const QUIET = /^(_cache|ap\.(fabricLibrary|customFits|calib|calibReport|handles|blocks|panels|turnOfCloth|profileId|template|profile\.id)|shellFabric|liningFabric|contrastFabric|meshFabric|paddingFabric|fabricWidth|liningWidth|app|version)$/;
+  const QUIET = /^(_cache|ap\.(fabricLibrary|customFits|calib|calibReport|handles|blocks|panels|turnOfCloth|profileId|template|profile\.id)|shellFabric|liningFabric|contrastFabric|meshFabric|paddingFabric|fabricWidth|liningWidth|app|version|placements(\..*)?|buildNotes(\..*)?)$/;
 
   // Structured problems with a design: errors stop it drafting or sewing
   // (a seam that doesn't match is an error); warnings are worth a look.
@@ -610,6 +610,8 @@ BD.agent = (function () {
     const flat = (p) => {
       const o = BD.store.exportDesign(p), out = {};
       delete o.ap.fabricLibrary; delete o.ap.customFits; delete o.ap.calibReport; delete o.ap.handles; delete o.name;
+      // Layout placements (KEV-387) and build notes (KEV-392) aren't settings.
+      delete o.placements; delete o.buildNotes;
       const walk = (x, pre) => Object.entries(x).forEach(([k, v]) => {
         const key = pre ? `${pre}.${k}` : k;
         if (v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length && !['pieceFabrics', 'ap.panels'].includes(key)) walk(v, key);

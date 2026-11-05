@@ -31,7 +31,11 @@ A design file is what the app's File → Save as file writes; open it in the app
 with File → Open file….`;
 
 const out = (o) => process.stdout.write(JSON.stringify(o, null, 2) + '\n');
-function fail(msg, code) { out({ error: msg }); process.exit(code || 2); }
+// Exit codes are set, not forced: process.exit() right after a write can cut off
+// long JSON going into a pipe. fail() unwinds to the catch at the bottom.
+class Exit extends Error { constructor(code) { super('exit'); this.code = code; } }
+function fail(msg, code) { out({ error: msg }); throw new Exit(code || 2); }
+const done = (code) => { process.exitCode = code; };
 
 function readDesign(file) {
   if (!file) fail('Give a design file.');
@@ -85,12 +89,12 @@ function parseItem(BD, s, i) {
       write(file, A.file(p));
       const c = A.check(p);
       out({ wrote: file, changed, check: c });
-      return process.exit(c.ok ? 0 : 1);
+      return done(c.ok ? 0 : 1);
     }
     case 'check': {
       const c = A.check(readDesign(pos[0]));
       out(c);
-      return process.exit(c.ok ? 0 : 1);
+      return done(c.ok ? 0 : 1);
     }
     case 'summary': return out(A.summary(readDesign(pos[0])));
     case 'fits': {
@@ -98,7 +102,7 @@ function parseItem(BD, s, i) {
       if (!pos.length) fail('Give items as LxWxH (mm, or add a unit: 8x4x1in).');
       const r = A.fits(raw, pos.map((s, i) => parseItem(BD, s, i)));
       out(r);
-      return process.exit(r.error ? 2 : r.items.every((x) => x.fits) ? 0 : 1);
+      return done(r.error ? 2 : r.items.every((x) => x.fits) ? 0 : 1);
     }
     case 'preview': {
       const file = pos[0], dir = pos[1] || path.dirname(file), p = A.design(readDesign(file));
@@ -114,7 +118,7 @@ function parseItem(BD, s, i) {
     case 'pdf': {
       const file = pos[0], p = A.design(readDesign(file)), spec = flags.has('--spec');
       const c = A.check(p);
-      if (!c.ok && !flags.has('--force')) { out({ error: 'The design has errors; fix them first (or use --force).', check: c }); return process.exit(1); }
+      if (!c.ok && !flags.has('--force')) { out({ error: 'The design has errors; fix them first (or use --force).', check: c }); return done(1); }
       const dest = pos[1] || path.join(path.dirname(file), base(file, p) + (spec ? '-spec' : '') + '.pdf');
       const buf = Buffer.from(await A.pdf(p, spec ? 'spec' : 'pattern'));
       write(dest, buf);
@@ -126,4 +130,8 @@ function parseItem(BD, s, i) {
     }
     default: fail(`Unknown command "${cmd}". Run: node tools/seam.js help`);
   }
-})().catch((e) => fail(String(e && e.stack || e)));
+})().catch((e) => {
+  if (e instanceof Exit) return done(e.code);
+  out({ error: String(e && e.stack || e) });
+  done(2);
+});
