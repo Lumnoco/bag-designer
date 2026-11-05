@@ -73,6 +73,45 @@ app kept one autosave in `bagDesigner.v1`; the first start moves it into the lis
 family's settings if those were edited) and leaves it in place. It keeps holding the open design in
 the old shape, so an older copy of the app still opens your latest work.
 
+## Working with an AI (command line)
+
+Any AI that can run Node (a coding assistant, or a chat AI with a code sandbox), or a person, can
+draft a bag through `tools/seam.js`: no API key, no account, nothing to install beyond Node. The AI chooses settings; the app does every
+size, total and judgement, so the AI never estimates a size itself. Every command prints JSON and
+every number is millimetres (a length you `set` may carry a unit: `10in`, `3 5/8in`, `25cm`).
+
+```
+node tools/seam.js new pouch pouch.json            # start from a type's preset
+node tools/seam.js describe [key]                  # JSON Schema of the settings
+node tools/seam.js set pouch.json W=8in construction=wrapGusset clamshell=true
+node tools/seam.js check pouch.json                # errors and warnings: { field, problem, fix }
+node tools/seam.js fits pouch.json phone=163x78x9 charger=60x60x30
+node tools/seam.js summary pouch.json              # pieces, inside size, litres, yardage, notions
+node tools/seam.js compare old.json pouch.json     # what changed, and what shapes each piece
+node tools/seam.js preview pouch.json out/         # pieces (1:1 SVG) and the 3D mockup
+node tools/seam.js pdf pouch.json [--spec]         # pattern PDF or spec sheet
+```
+
+- **describe** is built from the step sections in `js/schema.js` and `js/apparel/schema.js`, so it
+  can't drift from the app: per setting its type, unit, choices with their labels, help, default
+  (per style where it differs), a sensible range, the step it's on, `x-appliesTo` (the styles and
+  constructions it works on, from the sections' show rules) and `x-alsoWhen` (single changes that
+  switch it on, e.g. `organiser = true`).
+- **check** exits 1 while there are errors. Errors: a choice that doesn't exist, a value that isn't a
+  number, a size of 0, a seam whose two sides don't match. Warnings: a misspelt setting (with the
+  near one), a setting with no effect on this style, a number outside its range (often inches
+  typed as mm) and the engine's own warnings, each pointed at the setting that answers it.
+- **fits** tries each item (L × W × H) every way round inside the bag, against a conservative
+  inside: the lining when lined, the front face of a tapered bag, the narrowest gusset width and the
+  corner radius; a roll-top's round, oval or rectangular base. It gives the room left each way and
+  the items' total volume against the bag's.
+- **pdf** refuses while `check` has errors (`--force` writes it anyway).
+
+The file is the app's own `.json` (what *Save as file* writes), so *File → Open file…* opens it.
+`js/agent.js` (`BD.agent`) has the same calls for scripts: `describe()`, `design(file)`,
+`create(type)`, `set(p, key, value)`, `check(p)`, `summary(p)`, `fits(p, items)`, `preview(p)`,
+`compare(a, b)`, `pdf(p, kind)` and `file(p)`.
+
 ## Styles and constructions
 
 | Style | Constructions |
@@ -375,7 +414,9 @@ Apparel lives in `js/apparel/`
 `js/pdfexport.js` build the PDFs with no dependencies. `js/inspect.js` gives the piece
 inspector its facts and probes which settings shape each piece. `js/model3d.js` (`BD.model3d`)
 turns a bag's `result.mockup` into the 3D preview's mesh and `js/view3d.js` (`BD.view3d`) draws it.
-`js/handles.js` (piece selection and curve handles) and `js/projector.js` are browser-only. `js/store.js` keeps designs and the Library in browser
+`js/agent.js` (`BD.agent`) is the agent API behind `tools/seam.js`; the app page doesn't load it. `tools/load.js` loads
+the app's scripts into Node (the list in `index.html` minus the browser-only ones, plus `js/agent.js`) for the tests, the
+examples and the command line. `js/handles.js` (piece selection and curve handles) and `js/projector.js` are browser-only. `js/store.js` keeps designs and the Library in browser
 storage and migrates old data; `js/home.js` draws Home and the Library pages, and `js/app.js` routes
 between them and the design workspace.
 
@@ -419,8 +460,8 @@ torso block and sleeve with FreeSewing's Brian and Bibi, and lists two armhole i
   them) and colour-block splits.
 - **Tests**: `node tests/run.js` covers the bag regression snapshot, geometry, hundreds of apparel
   combinations, calibration, curve handles, unfolding, every paper size, the spec sheet, the piece
-  inspector, and storage: migrating the old autosave and opening old `.json` files must draft
-  identically.
+  inspector, storage (migrating the old autosave and opening old `.json` files must draft
+  identically) and the agent API and command line, from a new pouch to its PDF.
 - **Browser smoke pass** (dev only, not run by `node tests/run.js`): `node tools/smoke.js` serves the
   repo and drives Home, the Library, a pouch, a sling (clamshell + organiser) and a jersey through
   the piece inspector (click, Enter, Space, Escape), the 3D preview (drag, arrow keys), a sheet,
