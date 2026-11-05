@@ -120,6 +120,7 @@ BD.home = (function () {
       `<h2>Notions on hand</h2>${mrow('Zipper by the yard', zips)}${mrow('Webbing widths', webs)}` +
       `<label class="ta"><span>Other notions</span><textarea data-mk="other" rows="2" placeholder="Buckles, cord locks, binding tape…">${esc(m.notions.other)}</textarea></label>` +
       `<label class="ta"><span>Anything else about how you sew</span><textarea data-mk="notes" rows="3" placeholder="e.g. no walking foot; prefer bound seams over lining">${esc(m.notes)}</textarea></label>` +
+      '<p class="note warn" data-mk-warn hidden>Couldn\'t save in this browser (storage may be full). Delete old designs or use File → Save as file on a design.</p>' +
       '<p class="note">Saved in this browser. Build notes from each design (Make → How did it turn out?) sit beside this, so suggestions can fit you and learn from past builds.</p></section>';
     return page('Maker profile', 'Who is sewing: your skill, your machine and the notions you keep, so suggestions can suit you.', body);
   }
@@ -127,14 +128,17 @@ BD.home = (function () {
     const k = t.dataset.mk, m = ST.maker();
     const checked = (name) => [...el.querySelectorAll(`[data-mk="${name}"]:checked`)].map((x) => x.value);
     if (k === 'units') { nav.units({ units: t.value }); return; }
-    if (k === 'skill') ST.setMaker({ skill: t.value });
-    else if (k === 'kind') ST.setMaker({ machine: { kind: t.value } });
-    else if (k === 'layers') ST.setMaker({ machine: { layers: Number(t.value) || 0 } });
-    else if (k === 'model') ST.setMaker({ machine: { model: t.value } });
-    else if (k === 'zippers') ST.setMaker({ notions: { zippers: checked('zippers') } });
-    else if (k === 'webbing') ST.setMaker({ notions: { webbing: checked('webbing').map(Number) } });
-    else if (k === 'other') ST.setMaker({ notions: Object.assign(m.notions, { other: t.value }) });
-    else if (k === 'notes') ST.setMaker({ notes: t.value });
+    let ok = true;
+    if (k === 'skill') ok = ST.setMaker({ skill: t.value });
+    else if (k === 'kind') ok = ST.setMaker({ machine: { kind: t.value } });
+    else if (k === 'layers') ok = ST.setMaker({ machine: { layers: Number(t.value) || 0 } });
+    else if (k === 'model') ok = ST.setMaker({ machine: { model: t.value } });
+    else if (k === 'zippers') ok = ST.setMaker({ notions: { zippers: checked('zippers') } });
+    else if (k === 'webbing') ok = ST.setMaker({ notions: { webbing: checked('webbing').map(Number) } });
+    else if (k === 'other') ok = ST.setMaker({ notions: Object.assign(m.notions, { other: t.value }) });
+    else if (k === 'notes') ok = ST.setMaker({ notes: t.value });
+    const warn = el.querySelector('[data-mk-warn]');
+    if (warn) warn.hidden = ok !== false;
   }
 
   const PAGES = { home: homeHTML, maker: makerHTML, people: peopleHTML, fabrics: fabricsHTML, fits: fitsHTML };
