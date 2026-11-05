@@ -299,7 +299,7 @@ BD.ui = (function () {
     const mine = a && el.contains(a) && a.dataset ? a : null;
     const sel = mine && mine.dataset.key ? `[data-key="${mine.dataset.key}"]${mine.type === 'radio' ? ':checked' : ''}`
       : mine && mine.dataset.group ? `[data-group="${mine.dataset.group}"]` : mine && mine.dataset.jump ? `[data-jump="${mine.dataset.jump}"]` : null;
-    const text = mine && mine.type === 'text' ? { v: mine.value, s: mine.selectionStart, e: mine.selectionEnd, d: mine.selectionDirection, bad: mine.classList.contains('bad') } : null;
+    const text = mine && mine.type === 'text' ? { v: mine.value, typed: mine.value !== mine.defaultValue, s: mine.selectionStart, e: mine.selectionEnd, d: mine.selectionDirection, bad: mine.classList.contains('bad') } : null;
     const scroll = el.scrollTop;
     el.innerHTML = html;
     el.scrollTop = scroll;
@@ -308,7 +308,8 @@ BD.ui = (function () {
       if (!again) return;
       again.focus();
       if (text && again.type === 'text') {
-        if (again.value !== text.v) {
+        // Only text the user typed is kept; a value the app changed itself shows.
+        if (text.typed && again.value !== text.v) {
           again.value = text.v;
           // An unreadable entry gets its message back (and nothing is saved).
           if (text.bad) again.dispatchEvent(new Event('input', { bubbles: true }));
