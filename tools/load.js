@@ -10,7 +10,7 @@ const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
 // Scripts that need a DOM (event wiring, the projector window).
-const DOM_ONLY = new Set(['js/ui.js', 'js/home.js', 'js/app.js', 'js/handles.js', 'js/projector.js']);
+const DOM_ONLY = new Set(['js/ui.js', 'js/home.js', 'js/app.js', 'js/handles.js', 'js/projector.js', 'js/handoff-ui.js']);
 // Loaded after the page's scripts; the app page itself doesn't use them.
 const EXTRA = ['js/agent.js'];
 
@@ -22,7 +22,7 @@ function scripts() {
 
 // A fresh BD namespace each call (tests that change state get their own).
 function load() {
-  const ctx = { console, Math, Blob, Date, JSON, setTimeout, clearTimeout };
+  const ctx = { console, Math, Blob, Date, JSON, setTimeout, clearTimeout, TextEncoder, TextDecoder, Response, CompressionStream, DecompressionStream };
   ctx.window = ctx;
   vm.createContext(ctx);
   for (const f of scripts()) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
