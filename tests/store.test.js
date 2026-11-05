@@ -327,4 +327,49 @@ module.exports = ({ load, test, assert }) => {
     assert.ok(!('placements' in file), 'files keep their old shape');
     assert.equal(draft(ST.attach(ST.load(ST.importFile(clone(file))))), before, 'old file drafts the same');
   });
+  test('store: bag curve handle edits save with the design, travel in files and survive other changes', () => {
+    ST.init(storage({}));
+    const id = ST.create('bags', 'sling');
+    assert.ok(!('bagHandles' in ST.load(id)), 'a new design has no handle edits');
+    const s = ST.attach(ST.load(id)), plain = draft(ST.attach(ST.load(id)));
+    s.bagHandles = { 'gusset.side': { dx: 0, dy: 12.5 }, 'corner.base': { dx: 0, dy: -8 } };
+    ST.put(id, s);
+    const want = draft(ST.attach(ST.load(id)));
+    assert.ok(want !== plain, 'the edits change the draft');
+    assert.equal(JSON.stringify(ST.load(id).bagHandles), JSON.stringify(s.bagHandles), 'stored as { key: { dx, dy } }');
+    // Save as file, open in a fresh browser; duplicate.
+    const file = JSON.parse(JSON.stringify(ST.exportDesign(ST.attach(ST.load(id)))));
+    assert.equal(JSON.stringify(file.bagHandles), JSON.stringify(s.bagHandles), 'the file carries them');
+    ST.init(storage({}));
+    const t = ST.attach(ST.load(ST.importFile(file)));
+    assert.equal(draft(t), want, 'reopens with the same edits');
+    assert.equal(draft(ST.attach(ST.load(ST.duplicate(ST.designs()[0].id)))), want, 'a duplicate keeps them');
+    // Offsets, not values: a longer bag keeps the same changes.
+    t.W += 40;
+    BD.state = t;
+    const r = BD.engine.compute(t), gs = r.pieces.find((x) => x.id === 'gusset').handles.find((h) => h.key === 'gusset.side');
+    const base = BD.gusset.stations(Object.assign({}, t, { bagHandles: {} }), t.D, 0.3, 0).edit[1].base;
+    assert.near(gs.value, base + 12.5, 1e-6, 'side width = drafted + 12.5 after a size change');
+    // Resetting every edit is the same as never having one.
+    t.bagHandles = {};
+    t.W -= 40;
+    assert.equal(draft(t), plain, 'reset drafts as new');
+  });
+
+  test('store: bag designs and files from before curve handles draft unchanged', () => {
+    ST.init(storage({}));
+    for (const type of ['pouch', 'tote', 'sling']) {
+      const id = ST.create('bags', type), old = ST.load(id);
+      if (type !== 'sling') old.construction = 'wrapGusset';
+      const before = draft(ST.hydrate(clone(old)));
+      const s = ST.attach(clone(old));
+      assert.ok(!('bagHandles' in s), 'no bagHandles key appears');
+      assert.equal(draft(s), before);
+      const file = ST.exportDesign(ST.attach(clone(old)));
+      assert.ok(!('bagHandles' in file), 'files keep their old shape');
+      assert.equal(draft(ST.attach(ST.load(ST.importFile(clone(file))))), before, type + ': old file drafts the same');
+      // An empty edit list drafts the same too.
+      assert.equal(draft(Object.assign(ST.attach(clone(old)), { bagHandles: {} })), before, type + ': empty edits');
+    }
+  });
 };
