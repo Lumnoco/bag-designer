@@ -4,17 +4,17 @@
 # author email isn't on the GitHub account, so commits use the account's no-reply address. Before that connection,
 # Vercel blocked CLI deploys carrying this repo's git commit info (the commit author wasn't allowed
 # on the Hobby account), so this uploads a git-free copy of what .vercelignore lets through:
-# index.html, css/ and js/.
+# index.html, css/, js/, and the install/offline files (manifest.webmanifest, sw.js, icons/).
 set -e
 cd "$(dirname "$0")/.."
-if ! git diff --quiet HEAD -- index.html css js; then
-  echo "index.html, css/ or js/ has uncommitted changes; commit them first." >&2
+if ! git diff --quiet HEAD -- index.html css js manifest.webmanifest sw.js icons; then
+  echo "The app files have uncommitted changes; commit them first." >&2
   exit 1
 fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/.vercel"
-cp -R index.html css js "$tmp/"
+cp -R index.html css js manifest.webmanifest sw.js icons "$tmp/"
 cp .vercel/project.json "$tmp/.vercel/"
 echo "Deploying $(git rev-parse --short HEAD)…"
 vercel deploy --prod --yes --cwd "$tmp"
