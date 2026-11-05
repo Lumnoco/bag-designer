@@ -13,6 +13,7 @@
 //   pdf(p, kind)      Promise<ArrayBuffer>: 'pattern' (default) or 'spec'
 //   create(type)      a new design, as the app's New makes it; set(p, key, value)
 //   file(p)           the design as a .json file the app opens
+//   steps(p, at)      the sewing steps in order (bags); with `at`, that step, the next and what's left
 //
 // All lengths in and out are millimetres. Text the engine writes (specs,
 // warnings) follows the design's display units.
@@ -702,5 +703,24 @@ BD.agent = (function () {
     return p;
   }
 
-  return { describe, design, create, file, set, check, summary, inside, fits, preview, pdf, compare, RANGES };
+  // ---- Sewing steps (KEV-393) ----
+  // The order to sew the bag in (BD.sewing). With `at` (1-based) it answers
+  // "I'm on step 4, what now?": that step, the one after, and what's done and left.
+  function steps(x, at) {
+    const r = isResult(x) ? x : run(x);
+    if (r.error) return { error: r.error };
+    BD.state = r.p;
+    const o = BD.sewing.steps(r);
+    if (o.error) return { error: o.error };
+    const all = o.steps, brief = (s) => ({ n: s.n, title: s.title });
+    const phase = (s) => (o.phases.find((ph) => ph.id === s.phase) || {}).title;
+    if (at == null) return { name: r.p.name, total: all.length, phases: o.phases, steps: all };
+    const n = Math.round(Number(at));
+    if (!(n >= 1 && n <= all.length)) return { error: `There are ${all.length} steps: give a number from 1 to ${all.length}.` };
+    const s = all[n - 1];
+    return { name: r.p.name, total: all.length, at: n, phase: phase(s), step: s, next: all[n] || null,
+      done: all.slice(0, n - 1).map(brief), remaining: all.slice(n).map(brief) };
+  }
+
+  return { describe, design, create, file, set, check, summary, inside, fits, preview, pdf, compare, steps, RANGES };
 })();
