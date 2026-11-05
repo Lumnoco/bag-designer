@@ -301,7 +301,7 @@
       const keys = new Set(L.placed.map((pl) => pl.ref.key));
       const stale = Object.keys(saved.at).some((x) => !keys.has(x));
       if (!L.repacked.length && !L.added.length && !stale) continue;
-      saved.at = LY.snapshot(L);
+      LY.settle(saved, L);
       const msg = [];
       if (L.repacked.length) msg.push(`${L.repacked.map(layName).join(', ')} no longer fit${plural(L.repacked.length, 's', '')} where ${plural(L.repacked.length, 'it was', 'they were')} placed, so ${plural(L.repacked.length, 'it was', 'they were')} re-packed below.`);
       if (L.added.length) msg.push(`New: ${L.added.map(layName).join(', ')}, placed automatically below.`);

@@ -229,5 +229,14 @@ BD.layout = (function () {
     return sheets.concat(groups);
   }
 
-  return { pack, fabric, pages, manual, forFabric, snapshot, copies, frame, turn, turnedSize, placeFn, svgTransform, outlines, outlinesAt, overlaps, degOf, DEGS };
+  // After the pieces change: only new copies get a saved place. A hand placement
+  // that no longer fits, or whose piece is gone for now, stays saved, so undoing
+  // the change brings it back.
+  function settle(saved, L) {
+    const now = snapshot(L);
+    Object.keys(now).forEach((x) => { if (!(x in saved.at)) saved.at[x] = now[x]; });
+    return saved;
+  }
+
+  return { pack, fabric, pages, manual, forFabric, snapshot, settle, copies, frame, turn, turnedSize, placeFn, svgTransform, outlines, outlinesAt, overlaps, degOf, DEGS };
 })();

@@ -314,7 +314,8 @@ h3 { margin: 6px 0 8px; font-size: 15px; }
 .laybar .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .btn:disabled { opacity: .5; cursor: default; }
 .lay-notice { color: var(--ink); background: var(--panel); border-left: 3px solid var(--accent); padding: 4px 8px; }
-svg.fabric.editing .lay-pc { cursor: grab; touch-action: none; }
+svg.fabric.editing, svg.fabric.editing .lay-pc { touch-action: none; }
+svg.fabric.editing .lay-pc { cursor: grab; }
 svg.fabric.editing .lay-pc.drag { cursor: grabbing; }
 svg.fabric .lay-pc:focus { outline: none; }
 svg.fabric .lay-pc.sel .cut, svg.fabric .lay-pc:focus-visible .cut { stroke: var(--accent); stroke-width: 3; }

@@ -47,6 +47,26 @@ module.exports = ({ load, test, assert }) => {
     assert.near(M.buy, M.length * (1 + p.waste / 100), 1e-6, 'yardage follows the manual length');
   });
 
+  test('layout: a hand placement survives a change that briefly repacks it', () => {
+    const o = { construction: 'wrapGusset', frontInset: 25 };
+    const L = bag('tote', o).r.layouts.shell, saved = pin(L);
+    const k = L.placed[0].ref.key;
+    // Put it flush against the far selvedge, below everything.
+    saved.at[k].y = L.length + 300;
+    saved.at[k].x = L.width - L.placed[0].w;
+    const mine = clone(saved.at[k]);
+    // A bigger bag: that copy now runs past the selvedge, so it's re-packed.
+    const p0 = bag('tote', o).p;
+    const big = bag('tote', Object.assign({}, o, { W: p0.W + 80, H: p0.H + 80, D: p0.D + 40, placements: { shell: saved } })).r.layouts.shell;
+    assert.ok(big.repacked.some((ref) => ref.key === k), 'copy re-packed');
+    LY.settle(saved, big);
+    assert.equal(JSON.stringify(saved.at[k]), JSON.stringify(mine), 'its saved place is kept');
+    // Undo the change: it's back where the user put it.
+    const back = bag('tote', Object.assign({ placements: { shell: saved } }, o)).r.layouts.shell;
+    const pl = back.placed.find((x) => x.ref.key === k);
+    assert.near(pl.y, mine.y, 1e-6, 'back in place');
+  });
+
   test('layout: turns in 90° steps map the piece frame onto its placed box', () => {
     const { r } = bag('sling', SLING);
     const pl0 = r.layouts.shell.placed.find((pl) => !pl.ref.piece.fold && pl.ref.piece.w !== pl.ref.piece.h);
