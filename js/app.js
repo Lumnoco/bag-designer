@@ -118,6 +118,7 @@
     const p = st();
     if (document.activeElement !== $('designName')) $('designName').value = p.name;
     document.title = (p.name || 'Untitled') + ' · Seam Allowance';
+    $('designHeading').textContent = p.name || 'Untitled';
     if (result.error) {
       $('warnings').innerHTML = `<div class="warn">${esc(result.error)}</div>`;
       return;
@@ -125,6 +126,7 @@
     // Garments show a flat sketch; bags a 3D preview (the old isometric mockup if a style gives no 3D shape).
     const flat = result.mockup && result.mockup.type === 'flat';
     $('mockup').classList.toggle('flat', !!flat);
+    $('mockup').setAttribute('aria-label', flat ? 'Flat sketch' : '3D preview');
     if (flat) { BD.view3d.clear(); $('mockup').innerHTML = BD.flats.render(result.mockup); }
     else if (!BD.view3d.show(result, R.mockupView(result.mockup))) $('mockup').classList.add('flat');
     $('stats').innerHTML = stats();
@@ -344,10 +346,20 @@
 
   document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
     tab = b.dataset.tab;
-    document.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b));
+    document.querySelectorAll('[data-tab]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', String(x === b)); });
     ['pattern', 'cutlist', 'fabric'].forEach((t) => { $('tab-' + t).hidden = t !== tab; });
     renderOutputs();
   }));
+  // Left/Right (and Home/End) move between the tabs.
+  document.querySelector('.tabs').addEventListener('keydown', (e) => {
+    const all = [...document.querySelectorAll('[data-tab]')], i = all.indexOf(e.target);
+    const to = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: all.length - 1 }[e.key];
+    if (i < 0 || to == null) return;
+    e.preventDefault();
+    const b = all[(to + all.length) % all.length];
+    b.focus();
+    b.click();
+  });
 
   document.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => {
     const svg = $('pattern').querySelector('svg');
@@ -365,6 +377,7 @@
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = name;
+    a.hidden = true;
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);

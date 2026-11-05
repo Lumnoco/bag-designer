@@ -22,6 +22,9 @@ module.exports = ({ load, test, assert }) => {
   const piece = (r, id) => { const pc = r.pieces.find((x) => x.id === id); assert.ok(pc, 'no piece ' + id); return pc; };
   // Probe a design and check what every probe must: steps exist, design untouched.
   function shapers(p) {
+    // The bag engine formats seam-check messages with BD.state.units, so a
+    // probe needs a current design, as in the app (run alone, nothing else sets it).
+    BD.state = p;
     const before = JSON.stringify(p), steps = S.GROUPS[p.category || 'bags'].map((g) => g[0]);
     const out = I.shapers(p);
     assert.equal(JSON.stringify(p), before, 'probing changed the design');

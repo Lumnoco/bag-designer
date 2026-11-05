@@ -31,9 +31,12 @@ BD.ui = (function () {
   const idOf = (key) => 'f-' + key.replace(/\./g, '-');
 
   // Length fields carry the unit as a suffix inside the box; `unit` adds one to other fields.
+  // Phones get the number pad only where it has every key the field takes: it has
+  // no "/" for inch fractions, and the iPhone's has no minus sign.
   function box(key, type, value, attrs, unit) {
     const u = unit || (LEN.has(type) ? unitNow : '');
-    const el = `<input type="text"${attrs} data-key="${key}" data-type="${type}" value="${esc(value)}" inputmode="decimal" autocomplete="off" spellcheck="false">`;
+    const pad = !/Signed$/.test(type) && !(LEN.has(type) && unitNow !== 'mm');
+    const el = `<input type="text"${attrs} data-key="${key}" data-type="${type}" value="${esc(value)}"${pad ? ' inputmode="decimal"' : ''} autocomplete="off" spellcheck="false">`;
     return u ? `<span class="inp">${el}<span class="unit" aria-hidden="true">${esc(u)}</span></span>` : el;
   }
   function input(key, type, value, label, extra, placeholder, unit) {
@@ -288,17 +291,31 @@ BD.ui = (function () {
   }
 
   // Re-render a container, keeping its scroll position and the focused field or step.
+  // A text field keeps what's typed in it and the caret: a change to the field
+  // before re-renders the form just after Tab or a click moves into this one,
+  // and a fresh box would put the caret before its old value (KEV-397).
   function paint(el, html) {
     const a = document.activeElement;
     const mine = a && el.contains(a) && a.dataset ? a : null;
     const sel = mine && mine.dataset.key ? `[data-key="${mine.dataset.key}"]${mine.type === 'radio' ? ':checked' : ''}`
       : mine && mine.dataset.group ? `[data-group="${mine.dataset.group}"]` : mine && mine.dataset.jump ? `[data-jump="${mine.dataset.jump}"]` : null;
+    const text = mine && mine.type === 'text' ? { v: mine.value, typed: mine.value !== mine.defaultValue, s: mine.selectionStart, e: mine.selectionEnd, d: mine.selectionDirection, bad: mine.classList.contains('bad') } : null;
     const scroll = el.scrollTop;
     el.innerHTML = html;
     el.scrollTop = scroll;
     if (sel) {
       const again = el.querySelector(sel);
-      if (again) again.focus();
+      if (!again) return;
+      again.focus();
+      if (text && again.type === 'text') {
+        // Only text the user typed is kept; a value the app changed itself shows.
+        if (text.typed && again.value !== text.v) {
+          again.value = text.v;
+          // An unreadable entry gets its message back (and nothing is saved).
+          if (text.bad) again.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        try { again.setSelectionRange(text.s, text.e, text.d || 'none'); } catch (e) { /* not a text box */ }
+      }
     }
   }
 
