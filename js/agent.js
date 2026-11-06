@@ -328,7 +328,7 @@ BD.agent = (function () {
     return out;
   }
   // Keys a file may carry that aren't settings (Library copies, app state).
-  const QUIET = /^(_cache|ap\.(fabricLibrary|customFits|calib|calibReport|handles|blocks|panels|turnOfCloth|profileId|template|profile\.id)|shellFabric|liningFabric|contrastFabric|meshFabric|paddingFabric|fabricWidth|liningWidth|app|version|placements(\..*)?|buildNotes(\..*)?)$/;
+  const QUIET = /^(_cache|ap\.(fabricLibrary|customFits|calib|calibReport|handles|blocks|panels|turnOfCloth|profileId|template|profile\.id)|shellFabric|liningFabric|contrastFabric|meshFabric|paddingFabric|fabricWidth|liningWidth|app|version|placements(\..*)?|buildNotes(\..*)?|bagHandles(\..*)?)$/;
 
   // Structured problems with a design: errors stop it drafting or sewing
   // (a seam that doesn't match is an error); warnings are worth a look.
@@ -420,14 +420,17 @@ BD.agent = (function () {
     }
     const wrapped = p.style === 'sling' || p.construction === 'wrapGusset';
     const t = wrapped ? (p.frontInset || 0) : 0;
-    const depth = wrapped ? Math.min(...[p.gussetTop, p.gussetSide, p.gussetBase].map((w) => (w > 0 ? w : p.D))) : p.D;
+    // Curve handle edits (BD.bagEdits) change a width or the corners from the settings'.
+    const dE = (k) => (wrapped ? BD.bagEdits.delta(p, k) : 0);
+    const depth = wrapped ? Math.min(...[['gussetTop', 'top'], ['gussetSide', 'side'], ['gussetBase', 'base']].map(([k, e]) => (p[k] > 0 ? p[k] : p.D) + dE('gusset.' + e))) : p.D;
+    const rEdit = Math.max(dE('corner.base'), p.style === 'tote' ? -Infinity : dE('corner.top'));
     const notes = [];
     if (t > 0) notes.push('front face size (the bag tapers to it)');
     if (wrapped && depth < p.D) notes.push('narrowest gusset width');
     if (e) notes.push('lining size');
     return {
       shape: 'box', length: p.W - e - 2 * t, height: p.H - e - 2 * t, depth: depth - e,
-      cornerRadius: wrapped ? Math.max(0, p.cornerRadius - t - e / 2) : 0,
+      cornerRadius: wrapped ? Math.max(0, p.cornerRadius + rEdit - t - e / 2) : 0,
       note: notes.length ? `Conservative: ${notes.join(', ')}.` : 'Finished size (seam line to seam line).'
     };
   }
@@ -614,7 +617,7 @@ BD.agent = (function () {
       delete o.placements; delete o.buildNotes;
       const walk = (x, pre) => Object.entries(x).forEach(([k, v]) => {
         const key = pre ? `${pre}.${k}` : k;
-        if (v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length && !['pieceFabrics', 'ap.panels'].includes(key)) walk(v, key);
+        if (v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length && !['pieceFabrics', 'ap.panels', 'bagHandles'].includes(key)) walk(v, key);
         else out[key] = v;
       });
       walk(o, '');

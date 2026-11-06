@@ -48,7 +48,7 @@ BD.designs.sling = function (p, lining) {
   }
   face.name = 'Back face';
   // Interior organiser: the back face only (the biggest flat face, held against the body).
-  out.inside = [{ piece: 'face', cx: k.W / 2, top: 0, dir: 1, w: k.W, h: k.H, rr: k.r, faces: 1, name: 'back face' }];
+  out.inside = [{ piece: 'face', cx: k.W / 2, top: 0, dir: 1, w: k.W, h: k.H, rr: Math.max(k.rt, k.rb), faces: 1, name: 'back face' }];
   // Volume: the faces' mean area times the gusset's mean width (its area over its length).
   const area = (pc) => Math.abs(G.signedArea(pc.finished)), g0 = get('gusset');
   let gArea = area(g0), gLen = (P.edgeLength(g0, 'top') + P.edgeLength(g0, 'bottom')) / 2;
@@ -62,7 +62,8 @@ BD.designs.sling = function (p, lining) {
   out.mockup = Object.assign({}, out.mockup, { sling: true, volume });
   if (lining) return out;
 
-  const { W, H, r, Pf, sb } = k;
+  // rt, rb: the top and bottom corners' radii (the same unless a corner handle was dragged, BD.bagEdits).
+  const { W, H, rt, rb, Pf, sb } = k;
   const gusset = get('gusset');
   // Notch on a piece's stitch line, s along its outline (piece coordinates).
   const notch = (pc, s) => { const at = G.pointAt(pc.finished, s); pc.notches.push({ x: at.x, y: at.y, nx: at.nx, ny: at.ny, sa: pc.saList[at.edge] }); };
@@ -80,19 +81,19 @@ BD.designs.sling = function (p, lining) {
   };
   // (k.fLen: the front's run less any shoulder darts, BD.faceSplit.)
   const notchFront = (s) => (!k.clam || (s > sf && s < Pa - sf) ? notch(gusset, k.fLen(sf, s)) : notch(zF, k.fLen(Pa - sf, Pa - sf + mod(s - (Pa - sf), Pa))));
-  const K1 = W / 2 - r + Math.PI * r / 2, K2 = K1 + H - 2 * r;   // back face: top and bottom of its right side
-  const sBR = K2 + Math.PI * r / 4;
+  const K1 = W / 2 - rt + Math.PI * rt / 2, K2 = K1 + H - rt - rb;   // back face: top and bottom of its right side
+  const sBR = K2 + Math.PI * rb / 4;
 
   // ---- Strap anchors: a tab each end, in the back face-to-gusset seam (a clamshell's zipper gusset) ----
   const ang = Math.max(0, Math.min(60, p.anchorAngle || 0)), th = ang * Math.PI / 180;
   const yWant = p.anchorDrop > 0 ? p.anchorDrop : H / 2;
-  let sA = K1 + Math.max(web / 2, Math.min(H - 2 * r - web / 2, yWant - r));
+  let sA = K1 + Math.max(web / 2, Math.min(H - rt - rb - web / 2, yWant - rt));
   const lo = sb + web / 2 + 8;
   if (!k.clam && sA < lo) {
     if (lo > K2 - web / 2) out.warnings.push('No room for the strap tabs below the zipper — shorten the zipper drop.');
     sA = lo;
   }
-  const yA = r + (sA - K1);
+  const yA = rt + (sA - K1);
   const tabOut = Math.max(25, web);   // webbing showing past the seam: buckle tab, strap end
   [sA, Pf - sA].forEach((s, i) => {
     notch(face, s);
@@ -135,7 +136,7 @@ BD.designs.sling = function (p, lining) {
     out.specs.push(['Back panel', 'Spacer mesh over the back face']);
   } else if (p.backPadding !== 'none') {
     const i = 3, sa0 = { top: 0, right: 0, bottom: 0, left: 0 };
-    out.pieces.push(P.piece({ id: 'backfoam', name: 'Back padding', material: 'padding', shape: G.roundedRect(W - 2 * i, H - 2 * i, Math.max(0, r - i), sa0), lineable: false,
+    out.pieces.push(P.piece({ id: 'backfoam', name: 'Back padding', material: 'padding', shape: G.roundedRect(W - 2 * i, H - 2 * i, rt === rb ? Math.max(0, rt - i) : { tl: Math.max(0, rt - i), tr: Math.max(0, rt - i), br: Math.max(0, rb - i), bl: Math.max(0, rb - i) }, sa0), lineable: false,
       note: `No seam allowance: ${i} mm inside the stitch line.` }));
     out.pieces.push(P.piece({ id: 'backing', name: 'Back panel backing', shape: faceShape(), lineable: false,
       note: 'Padding between this and the back face; baste the layers together inside the seam allowance.' }));
@@ -145,8 +146,10 @@ BD.designs.sling = function (p, lining) {
   }
 
   // ---- Hidden back pocket: the back face below an opening, magnets in its hem ----
-  if (p.backPocket) {
-    const yP = Math.max(r + 5, Math.min(H - r - 30, p.backPocketTop > 0 ? p.backPocketTop : 50));
+  // Its opening is on the straight of the sides: none fits when the corners take them up.
+  if (p.backPocket && rt + 5 > H - rb - 2) out.warnings.push('No room for the hidden back pocket on the straight of the sides — use smaller corners.');
+  else if (p.backPocket) {
+    const yP = Math.min(H - rb - 2, Math.max(rt + 5, Math.min(H - rb - 30, p.backPocketTop > 0 ? p.backPocketTop : 50))), r = rb;
     const bound = p.seamFinish === 'bound', top = bound ? 0 : p.hemDepth + p.hemTurn;
     const b = G.builder(0, yP).line(W, yP, top).line(W, H - r, sa).arc(W - r, H - r, r, 0, 90, sa).line(r, H, sa).arc(r, H - r, r, 90, 180, sa);
     const shape = b.close(sa);
@@ -171,8 +174,8 @@ BD.designs.sling = function (p, lining) {
   // ---- Gear loops under the bag, in the front face-to-gusset seam ----
   const n = Math.max(0, p.gearLoops | 0);
   if (n) {
-    const { Wf, Hf, rf } = k, span = Math.max(0, Wf - 2 * rf - web);
-    const K3 = Wf / 2 - rf + Math.PI * rf + Hf - 2 * rf;   // front face: right end of its base
+    const { Wf, Hf } = k, rf = k.rfb, span = Math.max(0, Wf - 2 * rf - web);
+    const K3 = k.rft === rf ? Wf / 2 - rf + Math.PI * rf + Hf - 2 * rf : Wf / 2 - k.rft + Math.PI * k.rft / 2 + Hf - k.rft - rf + Math.PI * rf / 2;   // front face: right end of its base
     const xs = Array.from({ length: n }, (_, j) => rf + web / 2 + span * (j + 0.5) / n);
     const L = p.loopLength;
     xs.forEach((x) => {

@@ -388,6 +388,7 @@ svg.fabric .lay-labels text { pointer-events: none; }
 .canvas-tip { position: absolute; left: 10px; bottom: 10px; margin: 0; padding: 3px 9px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); color: var(--ink-2); font-size: 12px; pointer-events: none; }
 .stage:has(.inspector:not([hidden])) .canvas-tip { display: none; }
 .h-stem { stroke: var(--accent); stroke-width: 1px; opacity: .75; }
+.h-axis { stroke-dasharray: 3 2; }
 .h-pt { fill: var(--panel); stroke: var(--accent); stroke-width: 1.6px; vector-effect: non-scaling-stroke; cursor: grab; touch-action: none; }
 .h-pt.edited { fill: var(--accent); stroke: var(--accent); }
 .h-pt.active { stroke-width: 2.6px; }

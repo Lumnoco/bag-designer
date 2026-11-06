@@ -38,13 +38,22 @@ BD.gusset = (function () {
   // The design's stations: width at the gusset's ends (top), at the sides
   // (tSide along) and at the base centre. A width left at 0 takes the depth D;
   // none goes below `min`.
-  function stations(p, D, tSide, min) {
-    const w = (v) => Math.max(min || 10, v > 0 ? v : D);
-    return [[0, w(p.gussetTop)], [Math.max(0.05, Math.min(0.45, tSide)), w(p.gussetSide)], [0.5, w(p.gussetBase)]];
+  // Width edits dragged on the pattern (BD.bagEdits: gusset.top, .side, .base)
+  // are added on and held between half and twice the width before the edit
+  // (and no less than `min`; `held` collects any held); the
+  // result's `edit` lists each station's key, t, its width before the edit
+  // (`base`) and the edit's allowed range.
+  function stations(p, D, tSide, min, held) {
+    const lo = min || 10, E = BD.bagEdits, base = (v) => Math.max(lo, v > 0 ? v : D);
+    const ts = [0, Math.max(0.05, Math.min(0.45, tSide)), 0.5], keys = ['gusset.top', 'gusset.side', 'gusset.base'];
+    const b = [p.gussetTop, p.gussetSide, p.gussetBase].map(base);
+    const lo2 = (i) => Math.max(lo, b[i] / 2), st = ts.map((t, i) => [t, E.apply(p, keys[i], b[i], lo2(i), 2 * b[i], held)]);
+    st.edit = ts.map((t, i) => ({ key: keys[i], t, base: b[i], value: st[i][1], range: [lo2(i) - b[i], b[i]] }));
+    return st;
   }
   const uniform = (st) => st.every((s) => Math.abs(s[1] - st[0][1]) < 1e-9);
   // True when the design's gusset is today's plain one: same width all along, front = back.
-  const plain = (p, D) => !(p.frontInset > 0) && [p.gussetTop, p.gussetSide, p.gussetBase].every((v) => !(v > 0) || Math.abs(v - D) < 1e-9);
+  const plain = (p, D) => !(p.frontInset > 0) && !BD.bagEdits.any(p, 'gusset.') && [p.gussetTop, p.gussetSide, p.gussetBase].every((v) => !(v > 0) || Math.abs(v - D) < 1e-9);
 
   // ---- Matching two runs ----
 
@@ -140,6 +149,17 @@ BD.gusset = (function () {
   // Scale the band's length (and its bend, if it has one) until its top edge
   // measures lt and its bottom edge lb.
   function fit(seg, turn, half, lt, lb) {
+    if (!turn.some((x) => x)) return bendTo(seg, turn, half, lt, lb).r;
+    // The bend where the band's own rulings turn; if that can't make up the
+    // difference before the band folds over itself (a narrow band, where the
+    // turns fall at its narrow parts), an even bend along its length instead.
+    const a = bendTo(seg, turn, half, lt, lb);
+    if (a.err < 0.05) return a.r;
+    const L = seg.reduce((x, y) => x + y, 0) || 1, even = seg.map((s, i) => (i ? (seg[i - 1] + s) / 2 / L : 0)).concat([0]);
+    const b = bendTo(seg, even, half, lt, lb);
+    return (b.err < a.err ? b : a).r;
+  }
+  function bendTo(seg, turn, half, lt, lb) {
     const mean = (r) => (G.polyLength(r.top) + G.polyLength(r.bot)) / 2, want = (lt + lb) / 2;
     const atBend = (mu) => {
       let lo = 0, hi = 1;
@@ -147,7 +167,7 @@ BD.gusset = (function () {
       for (let k = 0; k < 50; k++) { const m = (lo + hi) / 2; if (mean(lay(seg, turn, half, m, mu)) < want) lo = m; else hi = m; }
       return lay(seg, turn, half, (lo + hi) / 2, mu);
     };
-    if (!turn.some((x) => x)) return atBend(0);
+    if (!turn.some((x) => x)) return { r: atBend(0), err: 0 };
     // Unbent, both edges measure the same; bending one way lengthens the
     // bottom edge (sense sg), the other way the top. Solve for the edge that
     // must be longer, the bend's sense set by which one it is.
@@ -157,7 +177,8 @@ BD.gusset = (function () {
     let lo = 0, hi = 1;
     while (gap(hi) < need && hi < 64) hi *= 2;
     for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (gap(m) < need) lo = m; else hi = m; }
-    return atBend(dir * (lo + hi) / 2);
+    const r = atBend(dir * (lo + hi) / 2);
+    return { r, err: Math.abs(G.polyLength(r.top) - lt) + Math.abs(G.polyLength(r.bot) - lb) };
   }
 
   // An open polyline made L long by extending or trimming it at both ends.
@@ -304,6 +325,30 @@ BD.gusset = (function () {
     };
   }
 
+  // An open polyline made L long at both ends, like stretch, but each end
+  // swings round the matching end of the opposite edge (f0, f1) instead of
+  // running on along the polyline, so the piece's ends keep their lengths
+  // and still meet the next piece's ends (a zipper gusset half against the
+  // base gusset). Falls back to stretch where the swing can't reach.
+  function pivot(r, L, f0, f1) {
+    const n = r.length, d = (L - G.polyLength(r)) / 2;
+    if (Math.abs(d) < 1e-9) return r;
+    const swing = (i, step, f) => {
+      let j = i + step;
+      while (j > 0 && j < n - 1 && dist(r[j], r[i]) < 1e-6) j += step;
+      const q = r[i], o = r[j], e = dist(q, f), l = dist(q, o) + d, D = dist(o, f);
+      if (l <= 0 || D < 1e-9 || D > e + l || D < Math.abs(e - l)) return null;
+      // Circles round f (radius e) and o (radius l): the meeting point on q's side of the line f–o.
+      const a = (e * e - l * l + D * D) / (2 * D), h = Math.sqrt(Math.max(0, e * e - a * a));
+      const ux = (o.x - f.x) / D, uy = (o.y - f.y) / D, mx = f.x + ux * a, my = f.y + uy * a;
+      const side = Math.sign((o.x - f.x) * (q.y - f.y) - (o.y - f.y) * (q.x - f.x)) || 1;
+      return { x: mx - side * uy * h, y: my + side * ux * h };
+    };
+    const a = swing(0, 1, f0), b = swing(n - 1, -1, f1);
+    if (!a || !b) return stretch(r, L);
+    return [a].concat(r.slice(1, n - 1), [b]);
+  }
+
   // ---- Clamshell: a zipper gusset round most of the bag ----
 
   // A width round the whole loop of a bag's gusset, from stations over T, the
@@ -335,8 +380,8 @@ BD.gusset = (function () {
     const z1 = top.map(toward), z2 = bot.map(toward), lz = G.polyLength(C);
     const ease = Math.max(Math.abs(G.polyLength(z1) - lz), Math.abs(G.polyLength(z2) - lz)) / lz;
     return {
-      front: shapeOf(top, stretch(z1, lz), { top: sa.face, right: sa.ends, bottom: sa.zip, left: sa.ends }),
-      back: shapeOf(stretch(z2, lz), bot, { top: sa.zip, right: sa.ends, bottom: sa.face, left: sa.ends }),
+      front: shapeOf(top, pivot(z1, lz, top[0], top[top.length - 1]), { top: sa.face, right: sa.ends, bottom: sa.zip, left: sa.ends }),
+      back: shapeOf(pivot(z2, lz, bot[0], bot[bot.length - 1]), bot, { top: sa.zip, right: sa.ends, bottom: sa.face, left: sa.ends }),
       lz, ws: dist(top[0], z1[0]), wsMin: Math.min(...top.map((q, i) => dist(q, bot[i]) / 2 - g)), ease
     };
   }

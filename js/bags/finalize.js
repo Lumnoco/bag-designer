@@ -51,6 +51,7 @@ BD.categories.bags = {
       const lin = gen(q, true);
       lin.pieces.filter((x) => x.lineable).forEach((x) => {
         x.id = 'L-' + x.id; x.name = 'Lining — ' + x.name; x.material = 'lining';
+        delete x.handles;   // the lining follows the shell's edits (BD.bagEdits); its pieces carry no handles of their own
         pieces.push(x);
       });
       liningSeams = BD.bags.checks.lining(lin.seams);
