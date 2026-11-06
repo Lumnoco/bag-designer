@@ -247,8 +247,8 @@ BD.know = (function () {
     const zipped = p.style === 'pouch' || p.style === 'sling';
     if (!zipped || p.clamshell) return null;
     const wrapped = p.style === 'sling' || p.construction === 'wrapGusset';
-    const t = wrapped ? (p.frontInset || 0) : 0, r = wrapped ? (p.cornerRadius || 0) : 0;
-    const drop = wrapped && (p.style === 'sling' || !(t > 0)) ? Math.max(0, p.zipDrop || 0) : 0;
+    const t = wrapped ? BD.gusset.inset(p) : 0, r = wrapped ? (p.cornerRadius || 0) : 0;
+    const drop = wrapped && (p.style === 'sling' || p.zipDropTaper || !(t > 0)) ? Math.max(0, p.zipDrop || 0) : 0;
     const top = wrapped && p.gussetTop > 0 ? p.gussetTop : p.D;
     let length = wrapped ? (drop >= r ? p.W - 2 * t : p.W - 2 * r + 2 * drop) : p.W;
     if (p.zipEnds === 'tabs') length -= 2 * (p.tabLength || 0);
@@ -324,8 +324,8 @@ BD.know = (function () {
     const wrapped = p.style === 'sling' || (p.style !== 'rolltop' && p.construction === 'wrapGusset');
     const faceW = (panel) => p.style === 'rolltop'
       ? (p.baseShape === 'round' ? Math.PI * p.baseDiameter : p.baseShape === 'oval' ? Math.PI * Math.sqrt((p.baseL * p.baseL + p.baseWd * p.baseWd) / 2) : 2 * (p.baseL + p.baseWd)) / 2   // half way round
-      : p.W - (wrapped && panel === 'front' ? 2 * (p.frontInset || 0) : 0);
-    const faceH = (panel) => p.H - (wrapped && panel === 'front' ? 2 * (p.frontInset || 0) : 0);
+      : p.W - (wrapped && panel === 'front' ? 2 * BD.gusset.inset(p) : 0);
+    const faceH = (panel) => p.H - (wrapped && panel === 'front' ? 2 * BD.gusset.inset(p) : 0);
     (Array.isArray(p.pockets) ? p.pockets : []).forEach((k, i) => {
       if (!k) return;
       const panel = k.panel === 'back' ? 'back' : 'front', W = faceW(panel), room = W - 2 * p.sa;

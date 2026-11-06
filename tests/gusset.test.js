@@ -197,11 +197,38 @@ module.exports = ({ load, test, assert }) => {
     assert.ok(keys('zstrip').includes('gussetTop') && !keys('zstrip').includes('gussetBase'), `zipper strip: ${keys('zstrip').join(', ')}`);
   });
 
+  test('gusset (KEV-403): taper as a percentage of the width = the same fixed inset; zero changes nothing', () => {
+    const a = run('pouch', { frontInset: 12.5 }), b = run('pouch', { frontInsetPct: 5, W: 250 }), c = run('pouch', { frontInset: 12.5, W: 250 });
+    assert.near(b.pc('front').finW, 250 - 25, 1e-6, '5% of 250 each side');
+    const sig = (x) => JSON.stringify(x.r.pieces.map((q) => [q.id, q.qty, q.finished]));
+    assert.ok(sig(b) === sig(c), 'percent = its fixed equivalent');
+    assert.ok(a.pc('front'), 'fixed inset still works');
+    const pct = run('pouch', { frontInset: 20, frontInsetPct: 0 }), fixed = run('pouch', { frontInset: 20 });
+    assert.ok(sig(pct) === sig(fixed), 'pct 0 leaves the fixed inset in charge');
+    assert.ok(run('pouch', { frontInset: 20, frontInsetPct: 4, W: 250 }).pc('front').finW === 250 - 20, 'a set percent replaces the fixed amount');
+  });
+
+  test('gusset (KEV-403): zipper drop and taper together on the pouch', () => {
+    const o = { frontInset: 10, zipDrop: 30 };
+    const off = run('pouch', o), on = run('pouch', Object.assign({ zipDropTaper: true }, o));
+    const ids = (x) => x.r.pieces.map((q) => q.id);
+    assert.ok(ids(off).includes('zstrip') && !ids(off).includes('zstripF'), 'flag off: no drop on a taper, as before');
+    assert.ok(ids(on).includes('zstripF') && ids(on).includes('zstripB'), 'flag on: front and back zipper strips bent round the top corners');
+    assert.ok(on.r.pieces.find((q) => q.id === 'zstripF').finW > off.r.pieces.find((q) => q.id === 'zstrip').finW + 30, 'zipper strips run on down the sides');
+    const g = on.pc('gusset'), front = on.pc('front'), back = on.pc('face');
+    assert.ok(front && g, 'front face and gusset');
+    assert.ok(on.r.checks.every((c) => c.ok), on.r.checks.filter((c) => !c.ok).map((c) => c.message).join(' | '));
+    const pctOn = run('pouch', { frontInsetPct: 4, zipDrop: 30, zipDropTaper: true });
+    assert.ok(pctOn.r.checks.every((c) => c.ok), 'percent taper with drop');
+    assert.ok(back.finW > front.finW, 'back wider than the tapered front');
+  });
+
   test('gusset: the bag steps show the gusset fields for the wrap-around gusset only', () => {
     const shown = (o) => BD.schema.SECTIONS.find((s) => s.title === 'Gusset shape').show(Object.assign({}, BD.schema.DEFAULTS, o));
     assert.ok(shown({ style: 'pouch', construction: 'wrapGusset' }) && shown({ style: 'tote', construction: 'wrapGusset' }), 'wrap gusset');
     assert.ok(!shown({ style: 'pouch', construction: 'endPanels' }) && !shown({ style: 'rolltop', construction: 'wrapGusset' }), 'others');
     const drop = BD.schema.SECTIONS.find((s) => s.title === 'Zipper').fields.find((fd) => fd.key === 'zipDrop');
-    assert.ok(!drop.show(Object.assign({}, BD.schema.DEFAULTS, { style: 'pouch', construction: 'wrapGusset', frontInset: 10 })), 'no zipper drop on a tapered pouch');
+    assert.ok(!drop.show(Object.assign({}, BD.schema.DEFAULTS, { style: 'pouch', construction: 'wrapGusset', frontInset: 10 })), 'no zipper drop on a tapered pouch unless allowed');
+    assert.ok(drop.show(Object.assign({}, BD.schema.DEFAULTS, { style: 'pouch', construction: 'wrapGusset', frontInset: 10, zipDropTaper: true })), 'drop shown once allowed');
   });
 };

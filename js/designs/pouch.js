@@ -1,7 +1,8 @@
 // Zippered box pouch (dopp kit / packing cube).
 // Finished dims: W = length along zipper, D = depth (front-to-back), H = height.
 // opts.taperDrop (the sling): let the zipper drop down the sides of a tapered
-// bag too; the pouch keeps drop 0 when tapered, so its saved designs draft as before.
+// bag too; the pouch keeps drop 0 when tapered unless p.zipDropTaper is set (KEV-403),
+// so its saved designs draft as before.
 // p.clamshell (wrap gusset, KEV-381): the zipper runs on round the bottom
 // corners, so the bag opens flat; the zipper panel becomes a zipper gusset
 // (cut in half lengthwise for the zipper) and the gusset a short base gusset.
@@ -97,7 +98,7 @@ BD.designs.pouch = function (p, lining, opts) {
       const Pf = G.perimeter(face.pts);
       const lz0 = W - 2 * rt;
       // A tapered front is the face inset all round; the zipper then stays on the top's straight.
-      const t = shaped ? Math.max(0, Math.min(p.frontInset || 0, Math.min(W, H) / 2 - 15)) : 0;
+      const t = shaped ? Math.max(0, Math.min(BD.gusset.inset(p), Math.min(W, H) / 2 - 15)) : 0;
       // Front face split (KEV-382): a shouldered one plans its darts on the front face.
       let sp = null;
       if (wantSh) {
@@ -111,7 +112,7 @@ BD.designs.pouch = function (p, lining, opts) {
       const maxDrop = Math.max(0, (Pf / 2 - lz0) / 2 - 10);
       // A clamshell's base gusset: the base between the corners unless set, at most half the way round.
       const Lb = clam ? Math.max(25, Math.min(p.baseGusset > 0 ? p.baseGusset : W - 2 * rb, Pf / 2)) : 0;
-      const drop = clam ? (Pf - Lb - lz0) / 2 : t > 0 && !opts.taperDrop ? 0 : Math.max(0, Math.min(p.zipDrop || 0, maxDrop));
+      const drop = clam ? (Pf - Lb - lz0) / 2 : t > 0 && !opts.taperDrop && !p.zipDropTaper ? 0 : Math.max(0, Math.min(p.zipDrop || 0, maxDrop));
       zipSpan = zipStripLen = lz0 + 2 * drop;
       const Lg = Pf - zipStripLen;
       // Arc length from the top centre to the middle of a top corner.

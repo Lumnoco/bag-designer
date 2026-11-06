@@ -446,8 +446,8 @@ into front strip, zipper and back strip. For a clamshell, `loop(stations)` is th
 whole bag, `zipGusset(back, front, widths, zip, sa)` lays the zipper gusset flat as one band
 (`widths` stations or a function of `t`) and cuts it into a front and a back half, and
 `loopForm(base, zip, opts)` gives the 3D form of the whole loop. `js/designs/sling.js` builds on
-`BD.designs.pouch(p, lining, { taperDrop: true })` (the pouch itself keeps no zipper drop when
-tapered), so a sling has the same face, front, gusset and zipper strip pieces and the same 3D form;
+`BD.designs.pouch(p, lining, { taperDrop: true })` (the pouch keeps no zipper drop when
+tapered unless `zipDropTaper` is set, KEV-403; the taper can be `frontInset` mm or `frontInsetPct` % of the width, read via `BD.gusset.inset(p)`), so a sling has the same face, front, gusset and zipper strip pieces and the same 3D form;
 the pouch result's `faces` has the faces' sizes and the zipper ends.
 A bag seam is `{ name, length, count, bound, a, b }`: `a` and `b` are the sides it joins, each
 `P.edge(pieceId, edge)` (or `P.rev(…)` to run against the outline), a list of those sewn end to end,

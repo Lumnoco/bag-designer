@@ -88,7 +88,7 @@ BD.agent = (function () {
   // be fields in SECTIONS (a test holds them to it).
   const RANGES = {
     W: [50, 800], H: [30, 800], D: [10, 400], baseDiameter: [50, 500], baseL: [50, 600], baseWd: [30, 400],
-    cornerRadius: [0, 150], gussetTop: [0, 400], gussetSide: [0, 400], gussetBase: [0, 400], frontInset: [0, 60],
+    cornerRadius: [0, 150], gussetTop: [0, 400], gussetSide: [0, 400], gussetBase: [0, 400], frontInset: [0, 60], frontInsetPct: [0, 20],
     sa: [3, 25], bindTape: [12, 50], bindOverlap: [0, 25], liningEase: [0, 10],
     zipTape: [0, 50], zipReveal: [0, 10], tabLength: [10, 60], zipDrop: [0, 300], baseGusset: [0, 600],
     hemDepth: [10, 80], hemTurn: [0, 25], channelWidth: [10, 60], rollAllowance: [50, 200], rollStrapLength: [30, 200],
@@ -423,7 +423,7 @@ BD.agent = (function () {
       return Object.assign(base, { height: p.H - e, note: 'Usable height below the roll zone.' });
     }
     const wrapped = p.style === 'sling' || p.construction === 'wrapGusset';
-    const t = wrapped ? (p.frontInset || 0) : 0;
+    const t = wrapped ? BD.gusset.inset(p) : 0;
     // Curve handle edits (BD.bagEdits) change a width or the corners from the settings'.
     const dE = (k) => (wrapped ? BD.bagEdits.delta(p, k) : 0);
     const depth = wrapped ? Math.min(...[['gussetTop', 'top'], ['gussetSide', 'side'], ['gussetBase', 'base']].map(([k, e]) => (p[k] > 0 ? p[k] : p.D) + dE('gusset.' + e))) : p.D;
