@@ -246,7 +246,7 @@ BD.sewing = (function () {
       if (/^Face to/.test(nm)) tips.push('Sew one face all the way round, then the other.');
       if (/^End panel/.test(nm)) tips.push('Clip the body\'s allowance at the corner notches so it pivots round the end panel.');
       if (/^Body vertical/.test(nm) && spec('Cord exit')) tips.push(spec('Cord exit') + ' for the drawcord.');
-      if (/^Back face/.test(nm) && tabMarks('buckle tab').length) tips.push('The strap tabs are caught here: check they point into the bag.');
+      if (/^Back face/.test(nm) && (tabMarks('buckle tab').length || tabMarks('D-ring tab').length)) tips.push('The strap tabs are caught here: check they point into the bag.');
       seamStep(i, 'assemble', 'seam', tips);
     });
     add({ phase: 'assemble', kind: 'turn', title: 'Turn the bag right side out', join: mainZip ? 'Through the open zipper' : 'Through the top',

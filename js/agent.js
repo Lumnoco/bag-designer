@@ -313,7 +313,7 @@ BD.agent = (function () {
 
   // Engine warnings → the setting that answers them.
   const WARN_FIELDS = [
-    [/Zipper panel strips are only/, 'D'], [/zipper gusset is narrower/, 'gussetTop'], [/taper puts the zipper on a cone/, 'frontInset'],
+    [/Zipper panel strips are only/, 'D'], [/zipper gusset is narrower/, 'gussetTop'], [/taper puts the zipper on a cone/, 'frontInsetPct'],
     [/Roll zone/, 'rollAllowance'], [/strap tabs below the zipper/, 'zipDrop'], [/organiser|left out of/, 'organiser'],
     [/Binding tape is very narrow/, 'bindTape'], [/wider than the lining fabric/, 'liningFabric'], [/wider than the contrast fabric/, 'contrastFabric'],
     [/wider than the mesh fabric/, 'meshFabric'], [/wider than the padding fabric/, 'paddingFabric'], [/wider than the .* fabric/, 'shellFabric']
@@ -558,8 +558,8 @@ BD.agent = (function () {
 
   // The 3D model drawn once from the app's starting view (BD.view3d's camera
   // and shading, painter's order).
-  function solid(r) {
-    const model = BD.model3d.build(r);
+  function solid(r, p) {
+    const model = BD.model3d.build(r, p);
     if (!model) return null;
     const proj = BD.view3d.camera(-32, 24), P = model.verts.map(proj);
     const L = [-0.45, 0.75, 0.55], n0 = Math.hypot(...L), LIGHT = L.map((c) => c / n0);
@@ -596,7 +596,7 @@ BD.agent = (function () {
     let pieces = BD.render.patternView(r, p.units, p.denom);
     pieces = pieces.replace(/viewBox="0 0 ([\d.]+) ([\d.]+)" width="100%" style="display:block"/, (m, w, h) => `viewBox="0 0 ${w} ${h}" width="${w}mm" height="${h}mm"`);
     const m = r.mockup;
-    const mock = !m ? '' : m.type === 'flat' ? BD.flats.render(m) : (solid(r) || BD.render.mockupView(m));
+    const mock = !m ? '' : m.type === 'flat' ? BD.flats.render(m) : (solid(r, p) || BD.render.mockupView(m));
     return { pieces: styled(pieces, css), mockup: mock ? styled(mock, css) : '' };
   }
 

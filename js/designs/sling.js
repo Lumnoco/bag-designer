@@ -206,8 +206,9 @@ BD.designs.sling = function (p, lining) {
   }
 
   // ---- Expansion zip: an extra gusset band behind a zip round the back seam ----
-  if (p.expandZip) {
-    const ex = Math.max(10, p.expandDepth), hw = ex / 2, z = P.zipper(p), s = out.seams.find((x) => /^Back face to /.test(x.name));
+  const s0 = p.expandZip && out.seams.find((x) => /^Back face to /.test(x.name));
+  if (s0) {
+    const ex = Math.max(10, p.expandDepth || 1.5 * 25.4), hw = ex / 2, z = P.zipper(p), s = s0;
     const Lb = s.length, notches = BD.bags.checks.measure(out.pieces, s.a).notches;
     // Two halves: one sewn to the back face, one to the gusset, the zip between. Zipped, the pleat folds inside the bag; opened, they lie flat.
     const half = (id, name, top, bottom) => P.piece({ id, name, grain: 'horizontal', shape: G.rect(Lb, hw, top, sa, bottom, sa), isRect: true, lineable: false,

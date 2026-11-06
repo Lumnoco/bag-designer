@@ -29,10 +29,11 @@ module.exports = ({ load, test, assert }) => {
     }
     const { r } = run({ quickSwap: true }), text = JSON.stringify(BD.sewing.steps(r).steps);
     assert.ok(/D-ring/.test(text) && !/buckle\\'s male/.test(text), 'steps talk about the D-rings, not the buckle');
+    assert.ok(/strap tabs are caught here/.test(text), 'back-seam tip still names the strap tabs');
   });
 
   test('sling extras: expansion zip adds two band halves, a zip, valid seams and more volume', () => {
-    for (const o of [{}, { frontInset: 0 }, { clamshell: true }, { seamFinish: 'raw' }, { quickSwap: true }]) {
+    for (const o of [{}, { frontInset: 0 }, { clamshell: true }, { seamFinish: 'raw' }, { seamFinish: 'lined' }, { quickSwap: true }]) {
       const base = run(o).r, { r } = run(Object.assign({ expandZip: true, expandDepth: 40 }, o)), tag = JSON.stringify(o);
       assert.ok(r.pieces.find((x) => x.id === 'expandA') && r.pieces.find((x) => x.id === 'expandB'), tag + ': band halves');
       assert.equal(hw(r, /coil zipper — expansion/).length, 1, tag + ': expansion zipper');
