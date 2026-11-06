@@ -126,7 +126,7 @@ BD.sewing = (function () {
     if (webs.length) {
       add({ phase: 'prep', kind: 'prep', title: 'Cut the webbing', join: webs.map((h) => `${h.item.replace(/^Webbing /, '')}: ${h.qty} × ${f(h.length)}`).join('; '),
         tips: ['Cut nylon or polyester webbing with a hot knife, or seal the cut ends with a lighter so they don\'t fray.',
-          webs.some((h) => /loop tabs|gear loops|buckle tab/.test(h.item)) ? 'Fold the loops and tabs in half and baste across the raw ends now; it keeps them flat when a seam catches them.' : null].filter(Boolean) });
+          webs.some((h) => /loop tabs|gear loops|buckle tab|D-ring tab/.test(h.item)) ? 'Fold the loops and tabs in half and baste across the raw ends now; it keeps them flat when a seam catches them.' : null].filter(Boolean) });
     }
     groups.strap.forEach((i) => seamStep(i, 'prep', 'seam', [
       'Sew the two pad layers right sides together along both long edges; leave the ends open.',
@@ -200,11 +200,12 @@ BD.sewing = (function () {
       baste.forEach((i) => seamStep(i, 'panels', 'pocket', ['Sew the other magnet onto the back face at its mark first.', 'Its sides and base are caught in the gusset seam later.'], { hosts: ['face'] }));
     } else groups.back.forEach((i) => seamStep(i, 'panels', 'pocket', []));
     const tabMarks = (lbl) => pieces.filter((pc) => pc.marks.some((m) => m.label === lbl)).map((pc) => pc.id);
-    if (hw(/buckle tab/).length && tabMarks('buckle tab').length) {
-      add({ phase: 'panels', kind: 'tab', title: 'Baste the strap tabs to the back face', join: 'Buckle tab and strap end on the Back face',
+    const qsTabs = hw(/D-ring tab/).length > 0;
+    if ((hw(/buckle tab/).length || qsTabs) && tabMarks(qsTabs ? 'D-ring tab' : 'buckle tab').length) {
+      add({ phase: 'panels', kind: 'tab', title: 'Baste the strap tabs to the back face', join: qsTabs ? 'Two D-ring tabs on the Back face' : 'Buckle tab and strap end on the Back face',
         notches: 'Lay each on its marked place, raw ends to the raw edge, between the notches.',
         finish: 'Baste inside the seam allowance; the back face–gusset seam catches them.',
-        tips: ['The buckle tab folds round the buckle\'s female half; the strap end is the other side.', 'They point into the bag now and out of the seam once it is turned.'],
+        tips: [qsTabs ? 'Each tab folds round a D-ring; the snap hooks clip on later.' : 'The buckle tab folds round the buckle\'s female half; the strap end is the other side.', 'They point into the bag now and out of the seam once it is turned.'],
         pieces: ['face'] });
     }
     if (hw(/gear loops/).length && tabMarks('loop').length) {
@@ -310,7 +311,7 @@ BD.sewing = (function () {
       handles && !lined ? 'Then fold the handles up over the binding and box-stitch them.' : null
     ].filter(Boolean)));
     const finals = [];
-    if (hw(/sling strap/).length) finals.push('Thread the strap through the strap pad, the slider and the buckle\'s male half; box-stitch the end through the slider\'s centre bar.');
+    if (hw(/sling strap/).length) finals.push('Thread the strap through the strap pad, the slider and ' + (hw(/D-ring tab/).length ? 'a snap hook at each end' : 'the buckle\'s male half') + '; box-stitch the end through the slider\'s centre bar.');
     if (hw(/Shock cord/).length) finals.push('Lace the shock cord through the gear loops and add the cord lock.');
     if (hw(/adjustable strap/).length) finals.push('Clip the strap on.');
     if (mainZip) finals.push('Run the zipper end to end; trim the zipper ends to length if they show.');
