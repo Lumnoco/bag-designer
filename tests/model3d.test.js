@@ -129,4 +129,27 @@ module.exports = ({ load, test, assert }) => {
     assert.ok(c([0, 0, 1])[2] > 0 && c([1, 0, 0])[2] > 0 && c([0, 1, 0])[2] > 0, 'front, right and top face the viewer');
     assert.ok(c([-1, 0, 0])[2] < 0 && c([0, 0, -1])[2] < 0, 'left and back face away');
   });
+
+  test('model3d: pockets, padding, the organiser and the strap show in 3D (KEV-401)', () => {
+    const keys = (m) => new Set(m.panels.map((pn) => pn.key));
+    const plain = run('pouch', { construction: 'wrapGusset' });
+    assert.ok(!keys(plain.m).has('pocket') && !keys(plain.m).has('strap'), 'a plain pouch has no extras');
+    const pk = run('pouch', { construction: 'wrapGusset', pockets: [{ panel: 'front', type: 'patch', w: 80, h: 60, offset: 20 }, { panel: 'back', type: 'zip', w: 80, h: 70, offset: 20 }] });
+    assert.ok(keys(pk.m).has('pocket') && keys(pk.m).has('zip'), 'pockets drawn');
+    assert.ok(idsOf(pk.m).includes('pk1') && idsOf(pk.m).includes('pk2l'), 'pockets map to their pieces');
+    assert.equal(pk.m.open, plain.m.open, 'pocket boxes add no open edges');
+    assert.ok(pk.m.tris.length > plain.m.tris.length, 'pockets add triangles');
+    const org = run('tote', { construction: 'wrapGusset', organiser: true });
+    assert.ok(keys(org.m).has('organiser'), 'organiser drawn');
+    assert.ok(idsOf(org.m).some((id) => id.indexOf('org-') === 0), 'organiser maps to its pieces');
+    const st = run('tote', { construction: 'wrapGusset', strap: true });
+    assert.ok(keys(st.m).has('strap'), 'strap drawn');
+    const sl = run('sling', {});
+    assert.ok(sl.m && keys(sl.m).has('strap'), 'sling strap drawn');
+    const have = new Set(sl.r.pieces.map((pc) => pc.id));
+    idsOf(sl.m).forEach((id) => assert.ok(have.has(id), 'sling panel ' + id));
+    // Without the app's state or params, the body alone is built.
+    BD.state = null;
+    assert.ok(M3.build(sl.r), 'builds with no params');
+  });
 };

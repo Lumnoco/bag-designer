@@ -275,13 +275,95 @@ BD.model3d = (function () {
     };
   }
 
+
+  // ---- Extras: pockets, padding, organiser and the shoulder strap (KEV-401) ----
+  // Drawn from the bag's parameters (p) on top of the finished body: thin closed
+  // boxes standing off a face (so the mesh stays watertight), each tied to its piece.
+
+  // A face's fitted plane and outline box, from the panels named by `keys` (before recentring).
+  function faceOf(M, keys) {
+    const ps = M.panels.filter((pn) => keys.includes(pn.key)), vs = new Set();
+    ps.forEach((pn) => pn.tris.forEach((i) => M.tris[i].v.forEach((k) => vs.add(k))));
+    if (!vs.size) return null;
+    const pts = [...vs].map((k) => M.verts[k]), at = plane(pts), xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+    return { at, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  }
+
+  // A slab on a face: x0..x1, y0..y1 on the face, `t` thick toward `dir` (+1 front/out, -1 back/out).
+  function slab(M, pi, F, x0, x1, y0, y1, t, dir) {
+    const c = (x, y, h) => [x, y, F.at(x, y) + dir * h];
+    const lo = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => c(x, y, 0)), hi = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => c(x, y, t));
+    const ref = c((x0 + x1) / 2, (y0 + y1) / 2, t / 2);
+    M.quad(pi, hi[0], hi[1], hi[2], hi[3], ref); M.quad(pi, lo[0], lo[1], lo[2], lo[3], ref);
+    for (let i = 0; i < 4; i++) M.quad(pi, lo[i], lo[(i + 1) % 4], hi[(i + 1) % 4], hi[i], ref);
+  }
+
+  function extras(M, mk, m, p, result) {
+    if (!p || !(m.wrap || m.type === 'box')) return;
+    const has = (id) => result.pieces.some((pc) => pc.id === id);
+    const front = faceOf(M, ['front', 'frontA', 'frontB']), back = faceOf(M, ['back']);
+    const cut = (F, w, h, off, hostTop) => {
+      const cx = (F.x0 + F.x1) / 2;
+      return [Math.max(F.x0, cx - w / 2), Math.min(F.x1, cx + w / 2), hostTop - off - h, hostTop - off];
+    };
+    // Patch and zip pockets, on the face they were placed on, `offset` below its top.
+    (p.pockets || []).forEach((pk, i) => {
+      const F = pk.panel === 'back' ? back : front;
+      if (!F || !(pk.w > 0) || !(pk.h > 0)) return;
+      const n = i + 1, id = has('pk' + n) ? 'pk' + n : has('pk' + n + 'l') ? 'pk' + n + 'l' : null;
+      const [x0, x1, y0, y1] = cut(F, pk.w, pk.h, pk.offset || 0, F.y1);
+      if (x1 <= x0 || y1 <= F.y0) return;
+      const dir = pk.panel === 'back' ? -1 : 1;
+      slab(M, mk(id, { key: 'pocket' }), F, x0, x1, Math.max(F.y0, y0), y1, 3, dir);
+      if (pk.type === 'zip') slab(M, mk(null, { key: 'zip', role: 'zip' }), F, x0, x1, y1 - 6, y1 - 2, 3.6, dir);
+    });
+    // Padding layers on the back panel (sling and tote totes with a padded back).
+    const backPad = has('backfoam') ? 'backfoam' : has('backmesh') ? 'backmesh' : null;
+    if (backPad && back) slab(M, mk(backPad, { key: 'padding' }), back, back.x0 + 6, back.x1 - 6, back.y0 + 6, back.y1 - 6, 8, -1);
+    // The interior organiser: pen loop, stretch pocket, zip pocket on the inside of the back face.
+    if (back && BD.organiser && BD.organiser.on(p)) {
+      const lay = BD.organiser.layout(p, { w: back.x1 - back.x0, h: back.y1 - back.y0, rr: 0 });
+      if (!lay.small) {
+        const org = (s) => result.pieces.find((pc) => pc.id.indexOf('org-' + s) === 0), top = back.y1 - lay.m, cx = (back.x0 + back.x1) / 2;
+        const put = (q, s, pcs) => q && slab(M, mk(org(s) ? org(s).id : null, { key: 'organiser' }), back, cx + q.u, cx + q.u + q.w, top - q.v - q.h, top - q.v, 3, 1);
+        put(lay.pen, 'pen'); put(lay.stretch, 'stretch'); put(lay.mesh, 'mzbody');
+        if (lay.wings) put({ u: -lay.Wu / 2, w: lay.Wu, v: lay.wings.vW, h: lay.wings.hP }, 'zip');
+        if (lay.slip && lay.wings) put({ u: -lay.wings.wz / 2, w: lay.wings.wz, v: lay.slip.v, h: lay.slip.shp }, 'slip');
+      }
+    }
+  }
+
+  // A shoulder strap of webbing arching over the top from one side to the other
+  // (the sling's, or the adjustable strap on any bag), with the sling's pad at its crown.
+  function strap(M, mk, m, p, result, front, back) {
+    if (!(m.sling || p.strap) || !front || !back) return;
+    const web = Math.max(10, Math.min(60, p.webWidth || 25)), cx = (front.x0 + front.x1) / 2, half = (front.x1 - front.x0) / 2;
+    const z = (front.at(cx, front.y1) + back.at(cx, back.y1)) / 2, rise = Math.max(60, (front.y1 - front.y0) * 0.8), y0 = front.y1 - (front.y1 - front.y0) * 0.45;
+    const path = Array.from({ length: 21 }, (_, i) => { const t = i / 20; return [cx - half + 2 * half * t, y0 + rise * 4 * t * (1 - t)]; });
+    const ref = [cx, (front.y0 + front.y1) / 2, z];
+    const band = (w, lift, pi, a, b) => {
+      for (let i = a; i < b; i++) M.quad(pi, [path[i][0], path[i][1] + lift, z - w / 2], [path[i + 1][0], path[i + 1][1] + lift, z - w / 2], [path[i + 1][0], path[i + 1][1] + lift, z + w / 2], [path[i][0], path[i][1] + lift, z + w / 2], ref);
+    };
+    band(web, 0, mk(null, { key: 'strap', role: 'handle', flat: true }), 0, 20);
+    if (result.pieces.some((pc) => pc.id === 'strappad')) {
+      // The pad is a closed sleeve round the webbing: top, bottom, two sides and two ends.
+      const pi = mk('strappad', { key: 'strapPad' }), w = web + 14, a = 7, b = 13, pt = (i, dy, dz) => [path[i][0], path[i][1] + dy, z + dz];
+      for (let i = a; i < b; i++) {
+        M.quad(pi, pt(i, 4, -w / 2), pt(i + 1, 4, -w / 2), pt(i + 1, 4, w / 2), pt(i, 4, w / 2), ref);
+        M.quad(pi, pt(i, -3, -w / 2), pt(i + 1, -3, -w / 2), pt(i + 1, -3, w / 2), pt(i, -3, w / 2), ref);
+        [-w / 2, w / 2].forEach((dz) => M.quad(pi, pt(i, -3, dz), pt(i + 1, -3, dz), pt(i + 1, 4, dz), pt(i, 4, dz), ref));
+      }
+      [a, b].forEach((i) => M.quad(pi, pt(i, -3, -w / 2), pt(i, -3, w / 2), pt(i, 4, w / 2), pt(i, 4, -w / 2), ref));
+    }
+  }
+
   // result: a bag's result ({ mockup, pieces, fabrics }). Returns
   // { verts, tris, panels, edges, closed, open, radius, roles }, or null if the
   // style gives no 3D shape. Each tri is { v: [i, j, k], panel, n (outward), sn
   // (for shading) }; each panel { id (piece id or null), role, inId, inRole (the
   // side facing in), band, key, tris }; each edge worth drawing { v, cls ('rim',
   // 'seam', 'roll'), tris (that touch it), near (all around its ends) }.
-  function build(result) {
+  function build(result, params) {
     const m = result && result.mockup;
     if (!m || !(m.wrap || m.type === 'box' || m.type === 'cyl' || m.type === 'boxedTop') || !result.pieces || !result.pieces.length) return null;
     const byId = Object.fromEntries(result.pieces.map((pc) => [pc.id, pc]));
@@ -298,6 +380,14 @@ BD.model3d = (function () {
     };
     const handles = handlesOf(m, mk);
     const closed = m.wrap ? wrap(M, mk, m.wrap, m, handles) : m.type === 'boxedTop' ? tent(M, mk, m) : prism(M, mk, m, handles);
+    // Pockets, padding, organiser and strap: from the bag's parameters (the app's, unless given).
+    const p = params || BD.state;
+    if (p && typeof p === 'object') {
+      try {
+        extras(M, mk, m, p, result);
+        strap(M, mk, m, p, result, faceOf(M, ['front', 'frontA', 'frontB']), faceOf(M, ['back']));
+      } catch (e) { /* the body alone is still a good preview */ }
+    }
     const model = finish(M, closed);
     model.roles = [...new Set(model.panels.filter((p) => p.id != null).flatMap((p) => (closed ? [p.role] : [p.role, p.inRole])))];
     return model;

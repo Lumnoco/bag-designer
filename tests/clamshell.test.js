@@ -96,7 +96,7 @@ module.exports = ({ load, test, assert }) => {
       assert.ok(m && m.closed, `${tag}: closed`);
       assert.equal(m.open, 0, `${tag}: open edges`);
       const ys = (key) => m.panels.filter((pn) => pn.key === key).flatMap((pn) => pn.tris.flatMap((i) => m.tris[i].v.map((k) => m.verts[k][1])));
-      const all = m.verts.map((q) => q[1]), lo = Math.min(...all), hi = Math.max(...all), zy = ys('zip');
+      const all = m.panels.filter((pn) => !/^strap/.test(pn.key)).flatMap((pn) => pn.tris.flatMap((i) => m.tris[i].v.map((k) => m.verts[k][1]))), lo = Math.min(...all), hi = Math.max(...all), zy = ys('zip');
       assert.ok(Math.min(...zy) < lo + 0.25 * (hi - lo), `${tag}: zipper reaches the bottom corners`);
       assert.ok(Math.max(...zy) > hi - 0.05 * (hi - lo), `${tag}: and runs over the top`);
       const ids = new Set(m.panels.map((pn) => pn.id));
