@@ -113,7 +113,7 @@ BD.designs.tote = function (p, lining) {
     } else {
       // Shaped or tapered gusset (BD.gusset). A tapered front is the face inset
       // at the sides and base; the tops stay level.
-      const t = Math.max(0, Math.min(p.frontInset || 0, W / 2 - 15, H - 15));
+      const t = Math.max(0, Math.min(BD.gusset.inset(p), W / 2 - 15, H - 15));
       block(t);
       const keys = (w, h, rr, d) => [[w, 0], [w, h - rr], [w - rr, h], [w / 2, h], [rr, h], [0, h - rr], [0, 0]].map(([x, y]) => ({ x: x + d, y }));
       const back = { run: P.edgePath(face, 'gusset'), close: P.edgePath(face, 'top'), keys: keys(W, H, r, 0) };

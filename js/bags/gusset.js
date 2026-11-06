@@ -51,9 +51,12 @@ BD.gusset = (function () {
     st.edit = ts.map((t, i) => ({ key: keys[i], t, base: b[i], value: st[i][1], range: [lo2(i) - b[i], b[i]] }));
     return st;
   }
+  // How much smaller the front face is, each side (mm): the taper set as a
+  // percentage of the face width (frontInsetPct) when given, else the fixed inset.
+  const inset = (p) => (p.frontInsetPct > 0 ? p.W * p.frontInsetPct / 100 : (p.frontInset || 0));
   const uniform = (st) => st.every((s) => Math.abs(s[1] - st[0][1]) < 1e-9);
   // True when the design's gusset is today's plain one: same width all along, front = back.
-  const plain = (p, D) => !(p.frontInset > 0) && !BD.bagEdits.any(p, 'gusset.') && [p.gussetTop, p.gussetSide, p.gussetBase].every((v) => !(v > 0) || Math.abs(v - D) < 1e-9);
+  const plain = (p, D) => !(inset(p) > 0) && !BD.bagEdits.any(p, 'gusset.') && [p.gussetTop, p.gussetSide, p.gussetBase].every((v) => !(v > 0) || Math.abs(v - D) < 1e-9);
 
   // ---- Matching two runs ----
 
@@ -417,5 +420,5 @@ BD.gusset = (function () {
     }, o, { top: 'clam' });
   }
 
-  return { profile, stations, uniform, plain, along, match, unroll, lay, fit, band, layout, shapeOf, join, pairs, form, zipPanel, loop, zipGusset, loopForm };
+  return { profile, stations, inset, uniform, plain, along, match, unroll, lay, fit, band, layout, shapeOf, join, pairs, form, zipPanel, loop, zipGusset, loopForm };
 })();

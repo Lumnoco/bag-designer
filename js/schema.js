@@ -8,11 +8,11 @@ BD.schema = (function () {
     name: 'Untitled pouch', category: 'bags', style: 'pouch', units: 'in', denom: 16,
     W: 10 * IN, H: 5 * IN, D: 4 * IN,
     construction: 'endPanels', bottomFold: false, cornerRadius: 0.75 * IN,
-    gussetTop: 0, gussetSide: 0, gussetBase: 0, frontInset: 0,
+    gussetTop: 0, gussetSide: 0, gussetBase: 0, frontInset: 0, frontInsetPct: 0,
     // Front face split (BD.faceSplit, KEV-382): off until asked for.
     faceSplit: 'none', splitAt: 0, splitAngle: 0, splitShoulder: 1 * IN, splitTilt: 20,
     sa: 0.375 * IN, seamFinish: 'bound', bindTape: 0.875 * IN, bindOverlap: 0.5 * IN, liningEase: 3,
-    zipSize: '#5', zipTape: 0, zipReveal: 3, zipEnds: 'intoSeam', tabLength: 0.75 * IN, zipPulls: 1, zipDrop: 0, clamshell: false, baseGusset: 0,
+    zipSize: '#5', zipTape: 0, zipReveal: 3, zipEnds: 'intoSeam', tabLength: 0.75 * IN, zipPulls: 1, zipDrop: 0, zipDropTaper: false, clamshell: false, baseGusset: 0,
     topFinish: 'hem', hemDepth: 1 * IN, hemTurn: 0.375 * IN,
     webWidth: 1 * IN, handleCount: 2, handleLength: 22 * IN, handleAttach: 1.5 * IN, handleSpacing: 5 * IN,
     loopCount: 0, loopLength: 1 * IN, loopDring: false, strap: false, strapLength: 50 * IN,
@@ -29,7 +29,7 @@ BD.schema = (function () {
   };
 
   // Loaded when switching style (unless that style was used before this session).
-  const plainWrap = { cornerRadius: DEFAULTS.cornerRadius, gussetTop: 0, gussetSide: 0, gussetBase: 0, frontInset: 0, clamshell: false, baseGusset: 0, faceSplit: 'none' };
+  const plainWrap = { cornerRadius: DEFAULTS.cornerRadius, gussetTop: 0, gussetSide: 0, gussetBase: 0, frontInset: 0, frontInsetPct: 0, zipDropTaper: false, clamshell: false, baseGusset: 0, faceSplit: 'none' };
   // Which organiser parts a type starts with: the Tech Pouch's kit, or the sling's mesh zip pocket.
   const kit = { orgStretch: true, orgZip: 'wings', orgSlip: true, orgPen: true };
   const PRESETS = {
@@ -101,12 +101,13 @@ BD.schema = (function () {
       summary: (p, f) => {
         const w = [p.gussetTop, p.gussetSide, p.gussetBase].map((v) => (v > 0 ? v : p.D));
         const shape = w.every((v) => v === w[0]) ? `${f(w[0])} wide` : w.map(f).join(' / ') + ' wide';
-        return shape + (p.frontInset > 0 ? `, front ${f(p.frontInset)} smaller` : '');
+        return shape + (BD.gusset.inset(p) > 0 ? `, front ${f(BD.gusset.inset(p))} smaller` : '');
       }, fields: [
       { key: 'gussetTop', label: (p) => zipped(p) && !clam(p) ? 'Width at zipper ends' : 'Width at top', type: 'len', help: '0 = the depth' },
       { key: 'gussetSide', label: 'Width at sides', type: 'len', help: '0 = the depth' },
       { key: 'gussetBase', label: 'Width at base centre', type: 'len', help: '0 = the depth' },
-      { key: 'frontInset', label: 'Front face smaller by', type: 'len', help: 'Each side; tapers the bag thinner at the front' }
+      { key: 'frontInset', label: 'Front face smaller by', type: 'len', help: 'Each side; tapers the bag thinner at the front', show: (p) => !(p.frontInsetPct > 0) },
+      { key: 'frontInsetPct', label: 'Taper as % of width', type: 'num', unit: '%', help: 'Each side, of the face width; when set it replaces the fixed amount above' }
     ] },
     // Front face split (BD.faceSplit): a colour block, or a top that tilts onto the bag (zippered bags).
     { title: 'Front face split', cat: 'bags', group: 'size', show: wrap,
@@ -134,7 +135,8 @@ BD.schema = (function () {
       { key: 'zipEnds', label: 'Zipper ends', type: 'select', show: zipped, options: [['intoSeam', 'Caught in seams'], ['tabs', 'Fabric end tabs']] },
       { key: 'tabLength', label: 'End tab length', type: 'len', show: (p) => zipped(p) && p.zipEnds === 'tabs' },
       { key: 'zipPulls', label: 'Pulls', type: 'select', show: zipped, options: [[1, '1'], [2, '2 (double)']], num: true },
-      { key: 'zipDrop', label: 'Extend zipper down sides', type: 'len', show: (p) => !clam(p) && (isSling(p) || (isPouch(p) && p.construction === 'wrapGusset' && !(p.frontInset > 0))) },
+      { key: 'zipDrop', label: 'Extend zipper down sides', type: 'len', show: (p) => !clam(p) && (isSling(p) || (isPouch(p) && p.construction === 'wrapGusset' && (!(BD.gusset.inset(p) > 0) || p.zipDropTaper))) },
+      { key: 'zipDropTaper', label: 'Allow the drop on a tapered pouch', type: 'bool', show: (p) => isPouch(p) && p.construction === 'wrapGusset' && !clam(p) && BD.gusset.inset(p) > 0 },
       { key: 'clamshell', label: 'Clamshell: zipper round the bottom corners', type: 'bool', show: clamOk,
         help: 'Opens flat; the gusset under the zipper is cut in half lengthwise. Two pulls let it open from either side.' },
       { key: 'baseGusset', label: 'Base gusset length', type: 'len', show: clam, help: '0 = the base between the corners' }
