@@ -310,7 +310,19 @@ BD.sewing = (function () {
       'Start at a side seam, fold the tape\'s end under, and overlap it where it meets.',
       handles && !lined ? 'Then fold the handles up over the binding and box-stitch them.' : null
     ].filter(Boolean)));
+    if (hw(/shoulder strap$/).length) {
+      const hostId = (r.pieces.find((pc) => pc.marks.some((m) => m.label === 'strap anchor (top)')) || {}).id;
+      const inSeam = pieces.some((pc) => pc.marks.some((m) => m.label === 'bottom tab (in base seam)'));
+      add({ phase: 'panels', kind: 'tab', title: 'Sew the straps and back panel to the back', join: 'Back: strap anchors, haul loop, bottom tabs and back pad',
+        notches: 'Line the webbing up on the anchor marks; the pad goes over the top ends.',
+        finish: 'Box-stitch each strap\'s top end (a square with an X) on its anchor mark' + (hw(/haul loop/).length ? ', and the haul loop on its mark' : '') + '.'
+          + (inSeam ? ' Baste each bottom tab on its mark pointing in, so the base seam catches it.' : ' Box-stitch each bottom tab on its mark above the corner.')
+          + (pieces.some((pc) => pc.id === 'backpanel') ? ' Then sew the padded back panel over the anchors, all round its marks.' : ''),
+        tips: ['Do this on the flat back before the body goes together.', 'Check the straps aren\'t twisted and both anchors are the same distance from the top.'], pieces: hostId ? [hostId] : [] });
+    }
     const finals = [];
+    if (hw(/shoulder strap$/).length) finals.push('Thread each strap through its pad and its ladder-lock (from the back, up and over), and box-stitch the end through the strap\'s top.');
+    if (hw(/sternum strap/).length) finals.push('Thread each sternum tab on a shoulder strap and clip the buckle together.');
     if (hw(/sling strap/).length) finals.push('Thread the strap through the strap pad, the slider and ' + (hw(/D-ring tab/).length ? 'a snap hook at each end' : 'the buckle\'s male half') + '; box-stitch the end through the slider\'s centre bar.');
     if (hw(/Shock cord/).length) finals.push('Lace the shock cord through the gear loops and add the cord lock.');
     if (hw(/adjustable strap/).length) finals.push('Clip the strap on.');

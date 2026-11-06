@@ -19,6 +19,8 @@ BD.schema = (function () {
     baseShape: 'round', baseDiameter: 7 * IN, baseL: 10 * IN, baseWd: 6 * IN,
     closure: 'rolltop', rollAllowance: 4 * IN, channelWidth: 1 * IN, rollStrapLength: 3 * IN, bodyPanels: 1,
     pockets: [],
+    // Roll-top backpack carry (KEV-406): off until asked for; mm.
+    carry: 'none', packStrapLength: 800, packStrapWidth: 2 * IN, packAnchorSpacing: 6 * IN, packAnchorDrop: 3 * IN, packBackPad: true, packHaul: true, packSternum: false,
     anchorDrop: 0, anchorAngle: 20, strapPadLength: 14 * IN, strapPadWidth: 2 * IN, backPadding: 'foam', backPocket: true, backPocketTop: 2 * IN, gearLoops: 2, quickSwap: false, expandZip: false, expandDepth: 1.5 * IN,
     shellFabric: 'bagShell', liningFabric: 'bagLining', fabricWidth: 56 * IN, liningWidth: 56 * IN,
     contrastFabric: '', meshFabric: '', paddingFabric: '', pieceFabrics: {}, allowRotate: true, cutGap: 0.25 * IN, waste: 10,
@@ -179,6 +181,18 @@ BD.schema = (function () {
       { key: 'quickSwap', label: 'Quick-swap strap clips', type: 'bool', help: 'D-ring tabs and snap hooks, so the strap moves to the other shoulder' },
       { key: 'expandZip', label: 'Expansion zip', type: 'bool', help: 'An extra gusset band behind a zip, for more volume' },
       { key: 'expandDepth', label: 'Expansion depth', type: 'len', show: (p) => p.expandZip }
+    ] },
+    // Roll-top backpack (BD.designs.rolltop, KEV-406): shoulder straps, haul loop, back pad, sternum strap.
+    { title: 'Backpack carry', cat: 'bags', group: 'hardware', show: (p) => isRoll(p) && p.closure === 'rolltop' && (p.baseShape === 'rect' || p.baseShape === 'boxedCorners'),
+      summary: (p, f) => (p.carry === 'backpack' ? ['shoulder straps ' + f(p.packStrapWidth), p.packBackPad ? 'padded back' : '', p.packHaul ? 'haul loop' : '', p.packSternum ? 'sternum strap' : ''].filter(Boolean).join(', ') : 'Off'), fields: [
+      { key: 'carry', label: 'Carry', type: 'select', options: [['none', 'None'], ['backpack', 'Backpack: shoulder straps']] },
+      { key: 'packStrapLength', label: 'Strap max length', type: 'len', show: is('carry', 'backpack') },
+      { key: 'packStrapWidth', label: 'Strap width', type: 'len', show: is('carry', 'backpack'), help: 'Wider than the webbing = a padded strap; the same = plain webbing' },
+      { key: 'packAnchorSpacing', label: 'Strap anchors apart', type: 'len', show: is('carry', 'backpack'), help: 'Centre to centre, at the top of the back' },
+      { key: 'packAnchorDrop', label: 'Anchors below the roll line', type: 'len', show: is('carry', 'backpack') },
+      { key: 'packBackPad', label: 'Padded back panel', type: 'bool', show: is('carry', 'backpack') },
+      { key: 'packHaul', label: 'Haul loop', type: 'bool', show: is('carry', 'backpack') },
+      { key: 'packSternum', label: 'Sternum strap', type: 'bool', show: is('carry', 'backpack') }
     ] },
     // Interior organiser (BD.organiser): sewn to the lining, or inside an unlined bag.
     { title: 'Interior organiser', cat: 'bags', group: 'hardware', show: (p) => BD.organiser.available(p),

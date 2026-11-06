@@ -357,6 +357,23 @@ BD.model3d = (function () {
     }
   }
 
+  // A roll-top backpack (KEV-406): two shoulder straps down the back from the anchors to the base,
+  // the back pad behind them, a haul loop at the top. All on the wearer's side of the back face.
+  function backpack(M, mk, m, p, result, back) {
+    if (!m.pack || !back) return;
+    const web = Math.max(10, Math.min(60, p.webWidth || 25)), cx = (back.x0 + back.x1) / 2, yTop = back.y1 - (m.roll || 0) - Math.max(0, p.packAnchorDrop || 0);
+    const flat = back.x1 - back.x0, sp = Math.max(web + 10, Math.min(p.packAnchorSpacing, flat - web - 20));
+    const yBot = back.y0 + 10, padded = p.packStrapWidth > web + 3, pw = padded ? Math.min(p.packStrapWidth, 80) : web;
+    if (result.pieces.some((pc) => pc.id === 'backfoam')) slab(M, mk('backfoam', { key: 'padding' }), back, cx - flat / 2 + 20, cx + flat / 2 - 20, yBot + 25, yTop - 30, 8, -1);
+    const strapId = null;
+    [-1, 1].forEach((sgn) => {
+      const x = cx + sgn * sp / 2;
+      slab(M, mk(strapId, { key: 'strap', role: 'handle', flat: true }), back, x - web / 2, x + web / 2, yBot, yTop, 12, -1);
+      if (padded) slab(M, mk('strappad', { key: 'strapPad' }), back, x - pw / 2, x + pw / 2, yTop - (yTop - yBot) * 0.75, yTop - 10, 18, -1);
+    });
+    if (p.packHaul) slab(M, mk(null, { key: 'haul', role: 'handle', flat: true }), back, cx - web / 2, cx + web / 2, back.y1 - 10, back.y1 + 50, 6, -1);
+  }
+
   // result: a bag's result ({ mockup, pieces, fabrics }). Returns
   // { verts, tris, panels, edges, closed, open, radius, roles }, or null if the
   // style gives no 3D shape. Each tri is { v: [i, j, k], panel, n (outward), sn
@@ -386,6 +403,7 @@ BD.model3d = (function () {
       try {
         extras(M, mk, m, p, result);
         strap(M, mk, m, p, result, faceOf(M, ['front', 'frontA', 'frontB']), faceOf(M, ['back']));
+        backpack(M, mk, m, p, result, faceOf(M, ['back']));
       } catch (e) { /* the body alone is still a good preview */ }
     }
     const model = finish(M, closed);

@@ -74,6 +74,13 @@ BD.know = (function () {
       use: { snug: 'easy' },
       items: [{ name: 'clothes', L: 250, W: 150, H: 250 }]
     },
+    rolltopBackpack: {
+      name: 'Roll-top backpack', type: 'rolltop',
+      set: { baseShape: 'rect', closure: 'rolltop', carry: 'backpack', baseL: 12 * IN, baseWd: 7 * IN, H: 14 * IN, cornerRadius: 1.5 * IN, rollAllowance: 5 * IN, seamFinish: 'bound' },
+      why: 'About 20 L: a rectangular base holds a flat back, two padded straps spread the load, and the roll-top keeps rain out with no zipper.',
+      use: { snug: 'easy' },
+      items: [{ name: 'jacket (stuffed)', L: 300, W: 200, H: 150 }, { name: 'water bottle', L: 260, W: 80, H: 80 }]
+    },
     sling: {
       name: 'Everyday sling', type: 'sling',
       set: {},
@@ -227,6 +234,11 @@ BD.know = (function () {
       if (short) { q.W += s; continue; }
       q.W += s; q.H += s;
     }
+    // Backpack carry: the back must be wide enough for the strap anchors.
+    if (roll && BD.designs.rolltop.backpack(q)) {
+      const min = q.packAnchorSpacing + q.webWidth + 20 + (q.baseShape === 'rect' ? 2 * q.cornerRadius : 0);
+      if (q.baseL < min) q.baseL = up(min, s);
+    }
     // An interior organiser needs a face big enough for its parts.
     const crowded = () => {
       try { return BD.engine.compute(q).warnings.some((w) => /organiser|left out of/.test(w)); } catch (e) { return false; }
@@ -273,6 +285,7 @@ BD.know = (function () {
     if (zipped && p.zipEnds !== 'tabs') out.push({ n: base + bind + 2, where: `the seams that catch the zipper ends (two layers, zipper tape${fin})`, field: 'zipEnds', fix: 'Set zipEnds to "tabs" so the zipper ends finish in fabric tabs and the seams sew through less.' });
     if (p.loopCount > 0) out.push({ n: base + bind + 4, where: `the seams that catch the loop tabs (two layers, folded webbing${fin})`, field: 'loopCount', fix: 'Set loopCount to 0 and stitch loops onto a face instead, or use thinner webbing (webWidth).' });
     if (p.style === 'sling') out.push({ n: base + bind + 2, where: `the end seams that catch the strap tabs (two layers, webbing${fin})`, field: 'anchorDrop', fix: 'Box-stitch the strap tabs on before the seam, or use thinner webbing (webWidth).' });
+    if (BD.designs.rolltop.backpack(p) && p.baseShape === 'rect') out.push({ n: base + bind + 2, where: `the base seam that catches the bottom strap tabs (two layers, webbing${fin})`, field: 'webWidth', fix: 'Box-stitch the bottom tabs onto the back panel instead (boxedCorners), or use thinner webbing (webWidth).' });
     if (p.style === 'tote' && p.handleCount > 0) {
       const top = p.seamFinish === 'lined' ? 2 : p.topFinish === 'bound' ? 3 : (p.hemTurn > 0 ? 3 : 2);
       out.push({ n: top + 2, where: 'the top edge where the handles are stitched (top edge layers and webbing)', field: 'topFinish', fix: p.hemTurn > 0 && p.topFinish !== 'bound' && p.seamFinish !== 'lined' ? 'Set hemTurn to 0 with a fabric that doesn’t fray, or stitch the handles on below the hem (handleAttach).' : 'Stitch the handles on below the top edge (handleAttach), or use thinner webbing (webWidth).' });
@@ -344,6 +357,19 @@ BD.know = (function () {
       if (zipRank(p.zipSize) >= 0 && zipRank(p.zipSize) < zipRank(min)) {
         const why = use.zipMin ? `${/^[aeiou]/i.test(start.name) ? 'an' : 'a'} ${start.name.toLowerCase()}` : p.clamshell ? 'a clamshell, which bends round its corners' : `a ${f(p, run)} opening`;
         add('zipSize', `A ${p.zipSize} coil zipper is light for ${why}.`, `Set zipSize to "${min}" or heavier.`);
+      }
+    }
+
+    // Roll-top backpack: where the straps sit, and whether they reach.
+    if (p.style === 'rolltop' && p.carry === 'backpack') {
+      if (!BD.designs.rolltop.backpack(p)) add('carry', 'Backpack carry needs the roll-top + buckle closure on a rectangular or boxed-corner base; no straps are drafted.', 'Set closure to "rolltop" and baseShape to "rect" or "boxedCorners", or set carry to "none".');
+      else {
+        if (p.packAnchorDrop < 40) add('packAnchorDrop', `The strap anchors are ${f(p, p.packAnchorDrop)} below the roll line: too close, the rolled top will pull on them.`, `Make "packAnchorDrop" at least ${f(p, 40)}.`);
+        const flat = p.baseShape === 'rect' ? p.baseL - 2 * Math.min(p.cornerRadius, p.baseL / 2) : p.baseL;
+        if (p.packAnchorSpacing > flat - p.webWidth - 20) add('packAnchorSpacing', `The strap anchors (${f(p, p.packAnchorSpacing)} apart) don't fit the back's flat width (${f(p, flat)}).`, `Make "packAnchorSpacing" ${f(p, Math.max(0, flat - p.webWidth - 20))} or less, or widen the base (baseL).`);
+        const need = p.H - p.packAnchorDrop + 250;
+        if (p.packStrapLength < need) add('packStrapLength', `The straps (${f(p, p.packStrapLength)} max) may not reach round the shoulder: about ${f(p, need)} is typical for this height.`, `Make "packStrapLength" at least ${f(p, need)}.`);
+        if (p.packStrapWidth > 0 && p.packStrapWidth < p.webWidth) add('packStrapWidth', `The strap width (${f(p, p.packStrapWidth)}) is narrower than the webbing (${f(p, p.webWidth)}).`, 'Make "packStrapWidth" at least the webbing width (webWidth).');
       }
     }
 

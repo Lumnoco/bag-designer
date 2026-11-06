@@ -164,7 +164,7 @@ BD.handoff = (function () {
     'Rules:',
     '- The design is the JSON file below. Every length is in millimetres (1 in = 25.4 mm), even when "units" is "in".',
     '- Change only settings that already appear in the file, and keep its shape: { "app", "version", "design": { … } }.',
-    '- "style" is the bag type (pouch, tote, rolltop, sling); "construction" is how it is built. Tops have "category": "apparel" and their settings under "ap".',
+    '- "style" is the bag type (pouch, tote, rolltop, sling); "carry": "backpack" on a rolltop with a rect or boxedCorners base adds shoulder straps; "construction" is how it is built. Tops have "category": "apparel" and their settings under "ap".',
     '- If something I ask for can\'t be done with these settings, say so instead of inventing new ones.',
     '- Reply with a one-line summary of what you changed, then the whole changed file in one ```json code block. No comments inside the JSON.',
     '',
