@@ -71,7 +71,7 @@ skill and machine only if the design depends on them.
 | Ask | The answer drives |
 | --- | --- |
 | **What goes in it?** Get each item's L × W × H. | `fits` with those items, then `W`, `H`, `D` until each item fits with room. Many small things: `organiser` (its parts: `orgStretch`, `orgZip`, `orgSlip`, `orgPen`) or `pockets`. |
-| **How is it carried?** | In the hand or over the shoulder: style `tote` with `handleCount`, `handleLength`. Across the body: style `sling`. Any bag on a strap: `strap`, `strapLength`. Clipped to something: `loopCount`, `loopDring`. |
+| **How is it carried?** | In the hand or over the shoulder: style `tote` with `handleCount`, `handleLength`. Across the body: style `sling`. Round the waist: style `hippack` with `beltMin`, `beltMax`. On the back: style `rolltop` with `closure=rolltop`, `baseShape=rect` (or `boxedCorners`) and `carry=backpack`, then `packStrapLength`, `packStrapWidth`, `packAnchorSpacing`, `packAnchorDrop`, `packBackPad`, `packHaul`, `packSternum`. Any bag on a strap: `strap`, `strapLength`. Clipped to something: `loopCount`, `loopDring`. |
 | **Where is it used?** Rain, grit, rough ground. | Rain: style `rolltop` (`closure=rolltop`). A zipper lets water in, so keep it on top and keep `zipDrop` short. Abrasion: a tougher `shellFabric`, or the gusset or base in contrast through `pieceFabrics` and `contrastFabric`. |
 | **How does it open?** | Zipper on top: style `pouch`. Opens flat like a book: `clamshell` (with `construction=wrapGusset`). Wider zip opening: `zipDrop`. Open from either side: `zipPulls=2`. Open top: `tote`. Roll or cinch closed: `rolltop` with `closure`. |
 | **Shape?** Boxy, slim at the front, rounded. | `construction`, `cornerRadius`; a front thinner than the back: `frontInset`; a curved gusset: `gussetTop`, `gussetSide`, `gussetBase`; a two-tone front: `faceSplit`. |
@@ -140,7 +140,7 @@ When they ask for something it can't do, say so, and offer the closest thing it 
 
 | They want | Not supported yet | Closest today |
 | --- | --- | --- |
-| A backpack | No backpack type (`new backpack` fails). | A large `rolltop` with `strap`, or a `sling`. Shoulder harnesses aren't drafted. |
+| A backpack | No backpack type (`new backpack` fails). Only a roll-top backpack, about 20 L; no hip belt, frame, or chest-and-load-lifter harness. | A `rolltop` with `carry=backpack`, a rect or boxed-corner base and a buckle closure. |
 | A barrel bag (round ends) | Zippered bags have flat end panels. | A long `pouch` with `construction=endPanels`, a `#8` zipper and `strap=true`. |
 | A backpack with a hip belt | `hippack` has a waist belt, but nothing carries weight on it. | Use `hippack` for a waist pack only. |
 | A padded laptop sleeve, or rigid sides | Only the sling's back panel takes foam (`backPadding`). | A `pouch` with a thick lining fabric. Add the foam by hand. |

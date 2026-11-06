@@ -15,6 +15,7 @@ BD.designs.rolltop = function (p, lining) {
   const E = P.edge, Rv = P.rev;
 
   const roll = p.closure === 'rolltop';
+  const pack = BD.designs.rolltop.backpack(p);   // backpack carry (KEV-406): a separate back panel, straps and a back pad
   const R = roll ? p.rollAllowance : 0;
   const Hb = H + R;
   const topAllow = lining ? sa : p.channelWidth + p.hemTurn;
@@ -43,9 +44,22 @@ BD.designs.rolltop = function (p, lining) {
     out.specs.push(['Base (approx.)', `${f(L)} × ${f(D)}`]);
     out.specs.push(['Boxed-corner cut-out', `${f(c)} square (from raw edges)`]);
     const bx = P.boxedSeams('panel', fold);
-    seam('Side seams', hp - c, 2, true, ...bx.side);
-    if (!fold) seam('Base seam', wt - 2 * c, 1, true, ...bx.base);
-    seam('Boxed corners', D, 2, true, ...bx.corner);
+    if (pack && !fold) {
+      // The back carries the straps, so it is its own piece: front and back, one each.
+      const fr = out.pieces[out.pieces.length - 1];
+      const bk = Object.assign({}, fr, { id: 'back', name: 'Back panel', qty: 1, notches: fr.notches.slice(), marks: fr.marks.slice() });
+      Object.assign(fr, { name: 'Front panel', qty: 1 });
+      add(bk);
+      out.hosts.back = { pieceId: 'back', cx: wt / 2, top: R, dir: 1 };
+      ids.back = 'back';
+      seam('Side seams', hp - c, 2, true, E('panel', 'right'), Rv('back', 'left'));
+      seam('Base seam', wt - 2 * c, 1, true, E('panel', 'base'), Rv('back', 'base'));
+      seam('Boxed corners', D, 2, true, [Rv('panel', 'rh'), Rv('back', 'lh')], [E('panel', 'rv'), E('back', 'lv')]);
+    } else {
+      seam('Side seams', hp - c, 2, true, ...bx.side);
+      if (!fold) seam('Base seam', wt - 2 * c, 1, true, ...bx.base);
+      seam('Boxed corners', D, 2, true, ...bx.corner);
+    }
     mock = { type: 'box', W: L, D, H: Hb, open: true };
   } else {
     let base, notchS;
@@ -78,7 +92,7 @@ BD.designs.rolltop = function (p, lining) {
     add(P.piece({ id: 'base', name: 'Base', shape: base, isRect: false, notches: notchS.map((s) => ({ s: s * Cp / C })),
       note: 'Notch 0 = body seam. Match remaining notches to body notches.' }));
 
-    const panels = p.bodyPanels === 2 ? 2 : 1;
+    const panels = p.bodyPanels === 2 && !pack ? 2 : 1;   // backpack: one body tube, its back is opposite the seam
     const Wb = C / panels;
     const bodyNotches = notchS.filter((s) => s > 0.5 && s < Wb - 0.5).map((x) => ({ x, y: Hb }));
     add(P.piece({
@@ -113,6 +127,78 @@ BD.designs.rolltop = function (p, lining) {
     out.hardware.push(...P.webbingExtras(p));
   }
 
-  out.mockup = Object.assign(mock, { roll: R, closure: p.closure, ids });
+  // ---- Backpack carry (KEV-406): straps, haul loop, back pad and sternum strap ----
+  if (p.carry === 'backpack' && !pack && !lining) {
+    out.warnings.push('Backpack carry needs the roll-top + buckle closure on a rectangular or boxed-corner base — no straps drafted.');
+  }
+  if (pack && !lining) {
+    const web = p.webWidth, bb = out.hosts.back, hp0 = out.pieces.find((pc) => pc.id === bb.pieceId);
+    const L = p.baseL, r = shape === 'rect' ? Math.max(0, Math.min(p.cornerRadius, Math.min(p.baseL, p.baseWd) / 2 - 0.5)) : 0;
+    const flat = shape === 'rect' ? L - 2 * r : L;   // the back's flat width
+    const yAt = (d) => bb.top + bb.dir * d;   // d: how far below the roll line
+    const boxX = (cx, w, d0, d1) => ({ x: cx - w / 2, y: Math.min(yAt(d0), yAt(d1)), w, h: Math.abs(d1 - d0) });
+    const put = (m) => hp0.marks.push(Object.assign({}, m, { x: m.x + hp0.tx, y: m.y + hp0.ty }));
+    const place = (cx, w, d0, d1, label) => put(Object.assign({ type: 'rect', style: 'place', label }, boxX(cx, w, d0, d1)));
+    const dropT = Math.max(0, p.packAnchorDrop), boxLen = Math.max(50, 2 * web);
+    const sp = Math.max(web + 10, Math.min(p.packAnchorSpacing, flat - web - 20));
+    const nextTo = shape === 'rect' ? 'the base seam' : 'the corner cut-outs';
+    const botX = flat / 2 - web / 2 - 12;
+    const padded = p.packStrapWidth > web + 3, sw = Math.max(p.packStrapWidth, web);
+    const tabOut = Math.max(25, web), tabLen = 2 * (tabOut + sa), strapLen = Math.max(200, p.packStrapLength);
+    if (sp < p.packAnchorSpacing - 0.5) out.warnings.push(`The back is only ${f(flat)} wide flat: strap anchors pulled in to ${f(sp)} apart.`);
+    if (flat < 2 * web + 40) out.warnings.push('The back is too narrow for two straps — widen the base length.');
+    if ((p.pockets || []).length && shape === 'rect') out.warnings.push('Backpack carry on a rectangular base: front and back pockets share the one body piece — use boxed corners for a separate front.');
+
+    // Placement marks on the back (finished coordinates): top anchors, haul loop, bottom tabs, back pad.
+    [-1, 1].forEach((sgn) => place(bb.cx + sgn * sp / 2, web, dropT, dropT + boxLen, 'strap anchor (top)'));
+    // The bottom tab: rect base — caught in the base seam (its end points out of the seam); boxed — box-stitched just above the corner cut-out.
+    [-1, 1].forEach((sgn) => place(bb.cx + sgn * botX, web, shape === 'rect' ? H - 25 : H - 40, shape === 'rect' ? H : H - 5, shape === 'rect' ? 'bottom tab (in base seam)' : 'bottom tab (box-stitch)'));
+    out.specs.push(['Backpack carry', `Two ${padded ? f(sw) + ' padded straps on ' + f(web) + ' webbing' : f(web) + ' webbing straps'}, ${f(strapLen)} max`]);
+    out.specs.push(['Strap anchors', `${f(dropT)} below the roll line, ${f(sp)} apart; bottom tabs ${f(2 * botX)} apart at ${nextTo}`]);
+
+    out.hardware.push({ item: `Webbing ${f(web)} — shoulder strap`, qty: 2, length: strapLen + sa + 150, note: `Max length ${f(strapLen)} + seam allowance + 150 mm for the top box-stitch and the ladder-lock fold`,
+      guide: P.guide('Shoulder strap webbing guide', web, [[boxLen, 'top box-stitch'], [strapLen, 'max length (rest is for the ladder-lock fold)']]) });
+    out.hardware.push({ item: `Webbing ${f(web)} — bottom tab`, qty: 2, length: tabLen, note: `Fold round the ladder-lock's bar; ${shape === 'rect' ? 'both ends in the base seam' : 'box-stitch both ends above the corner'}`,
+      guide: P.guide('Bottom tab guide', web, [[sa, 'seam line'], [tabLen / 2, 'fold (ladder-lock bar)'], [tabLen - sa, 'seam line']]) });
+    out.hardware.push({ item: `Ladder-lock ${f(web)}`, qty: 2, note: 'On the bottom tabs: the strap\'s free end threads through to adjust' });
+    if (padded) {
+      const PL = Math.round(Math.min(0.7 * strapLen, 500)), w = sw;
+      out.pieces.push(P.piece({ id: 'strappad', name: 'Shoulder strap pad', qty: 4, grain: 'horizontal', shape: G.rect(PL, w, sa, sa, sa, sa), isRect: true, lineable: false,
+        notches: [{ x: PL / 2, y: 0 }, { x: PL / 2, y: w }], note: 'Two layers round the foam on each strap; leave the ends open for the webbing.' }));
+      out.pieces.push(P.piece({ id: 'strapfoam', name: 'Shoulder strap foam', qty: 2, material: 'padding', grain: 'horizontal', shape: G.rect(PL - 6, w - 6, 0, 0, 0, 0), isRect: true, lineable: false,
+        note: 'No seam allowance: 3 mm inside the pad\'s stitch line.' }));
+      seam('Strap pad long edges', PL, 4, true, E('strappad', 'top'), Rv('strappad', 'bottom'));
+      out.specs.push(['Strap pads', `${f(PL)} × ${f(w)}, slide on the straps`]);
+    }
+    if (p.packHaul) {
+      const HL = 250;
+      place(bb.cx, web, dropT, dropT + boxLen, 'haul loop');
+      out.hardware.push({ item: `Webbing ${f(web)} — haul loop`, qty: 1, length: HL, note: 'Fold in half; both ends box-stitched together at the haul-loop mark',
+        guide: P.guide('Haul loop guide', web, [[boxLen, 'box-stitch'], [HL - boxLen, 'box-stitch']]) });
+    }
+    if (p.packBackPad) {
+      const d0 = dropT + boxLen + 15, d1 = H - 30, ph = d1 - d0, pw = Math.max(40, flat - 40);
+      if (ph < 80) out.warnings.push('No room for the back pad between the anchors and the base — raise the height or move the anchors up.');
+      else {
+        const rr = Math.min(15, ph / 4, pw / 4), sa0 = { top: 0, right: 0, bottom: 0, left: 0 };
+        out.pieces.push(P.piece({ id: 'backpanel', name: 'Back panel cover', shape: G.roundedRect(pw, ph, rr, { top: sa, right: sa, bottom: sa, left: sa }), lineable: false,
+          note: 'Two layers (or spacer mesh) round the foam; sew to the back after the strap anchors are stitched, covering their ends.' }));
+        out.pieces.push(P.piece({ id: 'backfoam', name: 'Back panel foam', material: 'padding', shape: G.roundedRect(pw - 6, ph - 6, Math.max(0, rr - 3), sa0), lineable: false,
+          note: 'No seam allowance: 3 mm inside the cover\'s stitch line.' }));
+        place(bb.cx, pw, d0, d1, 'back panel');
+        out.specs.push(['Back panel', `${f(pw)} × ${f(ph)} foam pad on the back, over the strap anchors`]);
+      }
+    }
+    if (p.packSternum) {
+      out.hardware.push({ item: `Webbing ${f(Math.min(web, 20))} — sternum strap`, qty: 2, length: 330, note: 'Each half ends in a loop that slides on a shoulder strap; the other end takes the buckle half' },
+        { item: `Sternum buckle ${f(Math.min(web, 20))}`, qty: 1, note: 'Side-release; slides up and down the straps' });
+      out.specs.push(['Sternum strap', 'Two short tabs that slide on the shoulder straps, joined by a buckle']);
+    }
+  }
+
+  out.mockup = Object.assign(mock, { roll: R, closure: p.closure, ids, pack: !!pack });
   return out;
 };
+
+// Backpack carry (KEV-406) applies to a roll-top + buckle closure on a rectangular or boxed base.
+BD.designs.rolltop.backpack = (p) => p.style === 'rolltop' && p.carry === 'backpack' && p.closure === 'rolltop' && (p.baseShape === 'rect' || p.baseShape === 'boxedCorners');

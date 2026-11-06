@@ -58,7 +58,7 @@ BD.bagFabrics = (function () {
   // (padding); every other role comes from Fabric per piece, so a draft is
   // needed only to confirm a chosen piece is still there.
   function fixedRole(p, role) {
-    return role === 'padding' && (p.style === 'sling' || p.style === 'hippack') && (p.strapPadLength > 0 || p.backPadding !== 'none');
+    return role === 'padding' && (((p.style === 'sling' || p.style === 'hippack') && (p.strapPadLength > 0 || p.backPadding !== 'none')) || (BD.designs.rolltop.backpack(p) && (p.packStrapWidth > p.webWidth + 3 || p.packBackPad)));
   }
   function uses(p, role) {
     if ((p.pockets || []).some((pk) => pocketRole(pk) === role) || BD.organiser.roles(p).includes(role)) return true;

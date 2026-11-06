@@ -27,7 +27,7 @@ BD.designs.hippack = function (p, lining) {
   const beltLen = Math.max(200, hi - p.W) + 2 * tabOut + sa + 150;
   out.hardware.push(
     { item: `Webbing ${f(web)} — waist belt`, qty: 1, length: beltLen,
-      note: `For a waist up to ${f(hi)}: that less the pack's ${f(p.W)} width, the tabs, and 150 mm for the lock and buckle folds. At ${f(lo)} about ${f(hi - lo)} of tail hangs past the ladder-lock.` },
+      note: `For a waist up to ${f(hi)}: that less the pack's ${f(p.W)} width, plus the tabs and 150 mm for the lock and buckle folds, so it errs long. At ${f(lo)} about ${f(hi - lo)} of tail hangs past the ladder-lock.` },
     { item: `Webbing ${f(web)} — belt tab`, qty: 2, length: tabLen, note: 'Fold round the ladder-lock bar or the female buckle; both ends in the seam',
       guide: P.guide('Belt tab guide', web, [[sa, 'seam line'], [tabLen / 2, 'fold (lock / buckle bar)'], [tabLen - sa, 'seam line']]) },
     { item: `Side-release buckle ${f(web)}`, qty: 1, note: 'Female half on one belt tab, male half on the belt\'s free end' },
