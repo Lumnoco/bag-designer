@@ -126,7 +126,7 @@ these. Change them only for a reason.
 
 What the app does today:
 
-- **Bags:** box pouch, tote, roll-top or drawcord stuff sack, and sling.
+- **Bags:** box pouch, tote, roll-top or drawcord stuff sack, sling and hip / waist pack (`hippack`).
 - **Bag features:**
   - wrap-around, end-panel and boxed-corner constructions
   - tapered and shaped gussets
@@ -142,7 +142,7 @@ When they ask for something it can't do, say so, and offer the closest thing it 
 | --- | --- | --- |
 | A backpack | No backpack type (`new backpack` fails). | A large `rolltop` with `strap`, or a `sling`. Shoulder harnesses aren't drafted. |
 | A barrel bag (round ends) | Zippered bags have flat end panels. | A long `pouch` with `construction=endPanels`, a `#8` zipper and `strap=true`. |
-| Hip or bum bag | No waist belt. | A small `sling`, worn round the waist. |
+| A backpack with a hip belt | `hippack` has a waist belt, but nothing carries weight on it. | Use `hippack` for a waist pack only. |
 | A padded laptop sleeve, or rigid sides | Only the sling's back panel takes foam (`backPadding`). | A `pouch` with a thick lining fabric. Add the foam by hand. |
 | Pockets on the gusset, or outside zip pockets on the ends | `pockets` go on the front or back face. | A pocket on a face, or the `organiser`. |
 | Exact copies of a brand's bag | It drafts from sizes, not copies. | Their sizes in `W`, `H`, `D`, and the nearest options. |

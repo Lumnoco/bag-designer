@@ -1,0 +1,846 @@
+[
+ {
+  "case": "{}",
+  "pieces": [
+   [
+    "Back face",
+    1,
+    "shell",
+    247.65,
+    146.05
+   ],
+   [
+    "Front face",
+    1,
+    "shell",
+    234.95,
+    133.35
+   ],
+   [
+    "Side + base gusset",
+    1,
+    "shell",
+    446.28,
+    109.62
+   ],
+   [
+    "Zipper panel strip — front",
+    1,
+    "shell",
+    254.42,
+    52.91
+   ],
+   [
+    "Zipper panel strip — back",
+    1,
+    "shell",
+    262.48,
+    53.08
+   ],
+   [
+    "Back padding",
+    1,
+    "padding",
+    222.6,
+    121
+   ],
+   [
+    "Back panel backing",
+    1,
+    "shell",
+    247.65,
+    146.05
+   ]
+  ],
+  "hardware": [
+   [
+    "Binding tape 22.2 mm",
+    1,
+    1627.09
+   ],
+   [
+    "#5 coil zipper — main",
+    1,
+    302.41
+   ],
+   [
+    "#5 zipper pull",
+    1,
+    null
+   ],
+   [
+    "Webbing 25.4 mm — waist belt",
+    1,
+    1099.32
+   ],
+   [
+    "Webbing 25.4 mm — belt tab",
+    2,
+    69.85
+   ],
+   [
+    "Side-release buckle 25.4 mm",
+    1,
+    null
+   ],
+   [
+    "Ladder-lock 25.4 mm",
+    1,
+    null
+   ]
+  ],
+  "specs": [
+   [
+    "Finished size",
+    "228.6 mm L × 76.2 mm D × 127 mm H"
+   ],
+   [
+    "Zipper",
+    "#5 coil, tape 30 mm, seam allowance at zipper 9 mm"
+   ],
+   [
+    "Gusset length (finished)",
+    "402.2 mm front edge, 426.2 mm back edge"
+   ],
+   [
+    "Gusset width",
+    "76.2 mm at the zipper, 76.2 mm at the sides, 76.2 mm at the base"
+   ],
+   [
+    "Front face",
+    "6.4 mm smaller each side than the back"
+   ],
+   [
+    "Zipper drop down each side",
+    "31.8 mm"
+   ],
+   [
+    "Zipper panel",
+    "32.2 mm strip + 12 mm zipper + 32.2 mm strip, 233.4 mm long at the zipper"
+   ],
+   [
+    "Back panel",
+    "Back face + padding + backing, basted as one"
+   ],
+   [
+    "Waist belt",
+    "25.4 mm webbing for 711.2 mm–1117.6 mm waists; side-release buckle and ladder-lock; tabs caught in the end seams"
+   ],
+   [
+    "Bound seams",
+    "Sew at 9.5 mm, then bind (tape covers 11.1 mm each side)"
+   ],
+   [
+    "Volume (approx.)",
+    "2.0 L"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "case": "{\"clamshell\":true}",
+  "pieces": [
+   [
+    "Back face",
+    1,
+    "shell",
+    247.65,
+    146.05
+   ],
+   [
+    "Front face",
+    1,
+    "shell",
+    234.95,
+    133.35
+   ],
+   [
+    "Base gusset",
+    1,
+    "shell",
+    196.85,
+    95.51
+   ],
+   [
+    "Zipper gusset — front half",
+    1,
+    "shell",
+    490.67,
+    70.38
+   ],
+   [
+    "Zipper gusset — back half",
+    1,
+    "shell",
+    510.85,
+    71.18
+   ],
+   [
+    "Back padding",
+    1,
+    "padding",
+    222.6,
+    121
+   ],
+   [
+    "Back panel backing",
+    1,
+    "shell",
+    247.65,
+    146.05
+   ]
+  ],
+  "hardware": [
+   [
+    "Binding tape 22.2 mm",
+    1,
+    1627.1
+   ],
+   [
+    "#5 coil zipper — main",
+    1,
+    538.79
+   ],
+   [
+    "#5 zipper pull",
+    1,
+    null
+   ],
+   [
+    "Webbing 25.4 mm — waist belt",
+    1,
+    1099.32
+   ],
+   [
+    "Webbing 25.4 mm — belt tab",
+    2,
+    69.85
+   ],
+   [
+    "Side-release buckle 25.4 mm",
+    1,
+    null
+   ],
+   [
+    "Ladder-lock 25.4 mm",
+    1,
+    null
+   ]
+  ],
+  "specs": [
+   [
+    "Finished size",
+    "228.6 mm L × 76.2 mm D × 127 mm H"
+   ],
+   [
+    "Zipper",
+    "#5 coil, tape 30 mm, seam allowance at zipper 9 mm"
+   ],
+   [
+    "Base gusset length (finished)",
+    "177.8 mm front edge, 177.8 mm back edge"
+   ],
+   [
+    "Gusset width",
+    "76.2 mm at the top, 76.2 mm at the sides, 76.2 mm at the base"
+   ],
+   [
+    "Front face",
+    "6.4 mm smaller each side than the back"
+   ],
+   [
+    "Clamshell zipper",
+    "Round the bottom corners to a 177.8 mm base gusset; the bag opens flat"
+   ],
+   [
+    "Zipper gusset",
+    "32.2 mm half + 12 mm zipper + 32.2 mm half at its ends, 469.7 mm long at the zipper"
+   ],
+   [
+    "Back panel",
+    "Back face + padding + backing, basted as one"
+   ],
+   [
+    "Waist belt",
+    "25.4 mm webbing for 711.2 mm–1117.6 mm waists; side-release buckle and ladder-lock; tabs caught in the end seams"
+   ],
+   [
+    "Bound seams",
+    "Sew at 9.5 mm, then bind (tape covers 11.1 mm each side)"
+   ],
+   [
+    "Volume (approx.)",
+    "2.0 L"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "case": "{\"seamFinish\":\"lined\"}",
+  "pieces": [
+   [
+    "Back face",
+    1,
+    "shell",
+    247.65,
+    146.05
+   ],
+   [
+    "Front face",
+    1,
+    "shell",
+    234.95,
+    133.35
+   ],
+   [
+    "Side + base gusset",
+    1,
+    "shell",
+    446.28,
+    109.62
+   ],
+   [
+    "Zipper panel strip — front",
+    1,
+    "shell",
+    254.42,
+    52.91
+   ],
+   [
+    "Zipper panel strip — back",
+    1,
+    "shell",
+    262.48,
+    53.08
+   ],
+   [
+    "Back padding",
+    1,
+    "padding",
+    222.6,
+    121
+   ],
+   [
+    "Back panel backing",
+    1,
+    "shell",
+    247.65,
+    146.05
+   ],
+   [
+    "Lining — Back face",
+    1,
+    "lining",
+    244.65,
+    143.05
+   ],
+   [
+    "Lining — Front face",
+    1,
+    "lining",
+    231.95,
+    130.35
+   ],
+   [
+    "Lining — Side + base gusset",
+    1,
+    "lining",
+    436.81,
+    106.65
+   ],
+   [
+    "Lining — Zipper panel strip — front",
+    1,
+    "lining",
+    254.12,
+    51.64
+   ],
+   [
+    "Lining — Zipper panel strip — back",
+    1,
+    "lining",
+    262.69,
+    51.92
+   ]
+  ],
+  "hardware": [
+   [
+    "#5 coil zipper — main",
+    1,
+    302.41
+   ],
+   [
+    "#5 zipper pull",
+    1,
+    null
+   ],
+   [
+    "Webbing 25.4 mm — waist belt",
+    1,
+    1099.32
+   ],
+   [
+    "Webbing 25.4 mm — belt tab",
+    2,
+    69.85
+   ],
+   [
+    "Side-release buckle 25.4 mm",
+    1,
+    null
+   ],
+   [
+    "Ladder-lock 25.4 mm",
+    1,
+    null
+   ]
+  ],
+  "specs": [
+   [
+    "Finished size",
+    "228.6 mm L × 76.2 mm D × 127 mm H"
+   ],
+   [
+    "Zipper",
+    "#5 coil, tape 30 mm, seam allowance at zipper 9 mm"
+   ],
+   [
+    "Gusset length (finished)",
+    "402.2 mm front edge, 426.2 mm back edge"
+   ],
+   [
+    "Gusset width",
+    "76.2 mm at the zipper, 76.2 mm at the sides, 76.2 mm at the base"
+   ],
+   [
+    "Front face",
+    "6.4 mm smaller each side than the back"
+   ],
+   [
+    "Zipper drop down each side",
+    "31.8 mm"
+   ],
+   [
+    "Zipper panel",
+    "32.2 mm strip + 12 mm zipper + 32.2 mm strip, 233.4 mm long at the zipper"
+   ],
+   [
+    "Back panel",
+    "Back face + padding + backing, basted as one"
+   ],
+   [
+    "Waist belt",
+    "25.4 mm webbing for 711.2 mm–1117.6 mm waists; side-release buckle and ladder-lock; tabs caught in the end seams"
+   ],
+   [
+    "Volume (approx.)",
+    "2.0 L"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "case": "{\"seamFinish\":\"raw\",\"backPadding\":\"spacer\"}",
+  "pieces": [
+   [
+    "Back face",
+    1,
+    "shell",
+    247.65,
+    146.05
+   ],
+   [
+    "Front face",
+    1,
+    "shell",
+    234.95,
+    133.35
+   ],
+   [
+    "Side + base gusset",
+    1,
+    "shell",
+    446.28,
+    109.62
+   ],
+   [
+    "Zipper panel strip — front",
+    1,
+    "shell",
+    254.42,
+    52.91
+   ],
+   [
+    "Zipper panel strip — back",
+    1,
+    "shell",
+    262.48,
+    53.08
+   ],
+   [
+    "Back spacer mesh",
+    1,
+    "padding",
+    247.65,
+    146.05
+   ]
+  ],
+  "hardware": [
+   [
+    "#5 coil zipper — main",
+    1,
+    302.41
+   ],
+   [
+    "#5 zipper pull",
+    1,
+    null
+   ],
+   [
+    "Webbing 25.4 mm — waist belt",
+    1,
+    1099.32
+   ],
+   [
+    "Webbing 25.4 mm — belt tab",
+    2,
+    69.85
+   ],
+   [
+    "Side-release buckle 25.4 mm",
+    1,
+    null
+   ],
+   [
+    "Ladder-lock 25.4 mm",
+    1,
+    null
+   ]
+  ],
+  "specs": [
+   [
+    "Finished size",
+    "228.6 mm L × 76.2 mm D × 127 mm H"
+   ],
+   [
+    "Zipper",
+    "#5 coil, tape 30 mm, seam allowance at zipper 9 mm"
+   ],
+   [
+    "Gusset length (finished)",
+    "402.2 mm front edge, 426.2 mm back edge"
+   ],
+   [
+    "Gusset width",
+    "76.2 mm at the zipper, 76.2 mm at the sides, 76.2 mm at the base"
+   ],
+   [
+    "Front face",
+    "6.4 mm smaller each side than the back"
+   ],
+   [
+    "Zipper drop down each side",
+    "31.8 mm"
+   ],
+   [
+    "Zipper panel",
+    "32.2 mm strip + 12 mm zipper + 32.2 mm strip, 233.4 mm long at the zipper"
+   ],
+   [
+    "Back panel",
+    "Spacer mesh over the back face"
+   ],
+   [
+    "Waist belt",
+    "25.4 mm webbing for 711.2 mm–1117.6 mm waists; side-release buckle and ladder-lock; tabs caught in the end seams"
+   ],
+   [
+    "Volume (approx.)",
+    "2.0 L"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "case": "{\"frontInset\":0}",
+  "pieces": [
+   [
+    "Back face",
+    1,
+    "shell",
+    247.65,
+    146.05
+   ],
+   [
+    "Front face",
+    1,
+    "shell",
+    247.65,
+    146.05
+   ],
+   [
+    "Side + base gusset",
+    1,
+    "shell",
+    445.23,
+    95.25
+   ],
+   [
+    "Zipper panel strip",
+    2,
+    "shell",
+    260.35,
+    50.62
+   ],
+   [
+    "Back padding",
+    1,
+    "padding",
+    222.6,
+    121
+   ],
+   [
+    "Back panel backing",
+    1,
+    "shell",
+    247.65,
+    146.05
+   ]
+  ],
+  "hardware": [
+   [
+    "Binding tape 22.2 mm",
+    1,
+    1668.41
+   ],
+   [
+    "#5 coil zipper — main",
+    1,
+    310.35
+   ],
+   [
+    "#5 zipper pull",
+    1,
+    null
+   ],
+   [
+    "Webbing 25.4 mm — waist belt",
+    1,
+    1099.32
+   ],
+   [
+    "Webbing 25.4 mm — belt tab",
+    2,
+    69.85
+   ],
+   [
+    "Side-release buckle 25.4 mm",
+    1,
+    null
+   ],
+   [
+    "Ladder-lock 25.4 mm",
+    1,
+    null
+   ]
+  ],
+  "specs": [
+   [
+    "Finished size",
+    "228.6 mm L × 76.2 mm D × 127 mm H"
+   ],
+   [
+    "Zipper",
+    "#5 coil, tape 30 mm, seam allowance at zipper 9 mm"
+   ],
+   [
+    "Gusset length (finished)",
+    "426.2 mm"
+   ],
+   [
+    "Zipper drop down each side",
+    "31.8 mm"
+   ],
+   [
+    "Zipper panel",
+    "32.1 mm strip + 12 mm zipper + 32.1 mm strip = 76.2 mm"
+   ],
+   [
+    "Back panel",
+    "Back face + padding + backing, basted as one"
+   ],
+   [
+    "Waist belt",
+    "25.4 mm webbing for 711.2 mm–1117.6 mm waists; side-release buckle and ladder-lock; tabs caught in the end seams"
+   ],
+   [
+    "Bound seams",
+    "Sew at 9.5 mm, then bind (tape covers 11.1 mm each side)"
+   ],
+   [
+    "Volume (approx.)",
+    "2.2 L"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "case": "{\"backPadding\":\"none\",\"organiser\":true}",
+  "pieces": [
+   [
+    "Back face",
+    1,
+    "shell",
+    247.65,
+    146.05
+   ],
+   [
+    "Front face",
+    1,
+    "shell",
+    234.95,
+    133.35
+   ],
+   [
+    "Side + base gusset",
+    1,
+    "shell",
+    446.28,
+    109.62
+   ],
+   [
+    "Zipper panel strip — front",
+    1,
+    "shell",
+    254.42,
+    52.91
+   ],
+   [
+    "Zipper panel strip — back",
+    1,
+    "shell",
+    262.48,
+    53.08
+   ],
+   [
+    "Organiser — mesh pocket facing",
+    1,
+    "shell",
+    138.7,
+    35
+   ],
+   [
+    "Organiser — mesh zip pocket",
+    1,
+    "stretchMesh",
+    138.7,
+    77.54
+   ],
+   [
+    "Organiser — small mesh pockets",
+    1,
+    "stretchMesh",
+    126.7,
+    87.05
+   ]
+  ],
+  "hardware": [
+   [
+    "Binding tape 22.2 mm",
+    1,
+    1627.09
+   ],
+   [
+    "#5 coil zipper — main",
+    1,
+    302.41
+   ],
+   [
+    "#5 zipper pull",
+    1,
+    null
+   ],
+   [
+    "Webbing 25.4 mm — waist belt",
+    1,
+    1099.32
+   ],
+   [
+    "Webbing 25.4 mm — belt tab",
+    2,
+    69.85
+   ],
+   [
+    "Side-release buckle 25.4 mm",
+    1,
+    null
+   ],
+   [
+    "Ladder-lock 25.4 mm",
+    1,
+    null
+   ],
+   [
+    "#5 coil zipper — mesh pocket",
+    1,
+    188.7
+   ],
+   [
+    "#5 zipper pull",
+    1,
+    null
+   ]
+  ],
+  "specs": [
+   [
+    "Finished size",
+    "228.6 mm L × 76.2 mm D × 127 mm H"
+   ],
+   [
+    "Zipper",
+    "#5 coil, tape 30 mm, seam allowance at zipper 9 mm"
+   ],
+   [
+    "Gusset length (finished)",
+    "402.2 mm front edge, 426.2 mm back edge"
+   ],
+   [
+    "Gusset width",
+    "76.2 mm at the zipper, 76.2 mm at the sides, 76.2 mm at the base"
+   ],
+   [
+    "Front face",
+    "6.4 mm smaller each side than the back"
+   ],
+   [
+    "Zipper drop down each side",
+    "31.8 mm"
+   ],
+   [
+    "Zipper panel",
+    "32.2 mm strip + 12 mm zipper + 32.2 mm strip, 233.4 mm long at the zipper"
+   ],
+   [
+    "Waist belt",
+    "25.4 mm webbing for 711.2 mm–1117.6 mm waists; side-release buckle and ladder-lock; tabs caught in the end seams"
+   ],
+   [
+    "Interior organiser",
+    "mesh zip pocket 126.7 mm × 94.5 mm with 4 small pockets"
+   ],
+   [
+    "Organiser attaches to",
+    "The shell's inside — the stitching shows on the outside"
+   ],
+   [
+    "Bound seams",
+    "Sew at 9.5 mm, then bind (tape covers 11.1 mm each side)"
+   ],
+   [
+    "Volume (approx.)",
+    "2.0 L"
+   ]
+  ],
+  "warnings": []
+ }
+]

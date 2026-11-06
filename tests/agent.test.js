@@ -24,7 +24,7 @@ module.exports = ({ load, test, assert }) => {
     }
     for (const k of Object.keys(A.RANGES)) assert.ok(/^ap\./.test(k) ? ap[k.slice(3)] : d.properties[k], `range for ${k}, which is not a field`);
     assert.equal(d.properties.handleCount['x-appliesTo'].join(), 'tote/endPanels,tote/wrapGusset,tote/boxedCorners', 'handles are tote only');
-    assert.equal(d.properties.clamshell['x-appliesTo'].join(), 'pouch/wrapGusset,sling', 'clamshell on a zippered wrap gusset');
+    assert.equal(d.properties.clamshell['x-appliesTo'].join(), 'pouch/wrapGusset,sling,hippack', 'clamshell on a zippered wrap gusset');
     assert.ok(d.properties.orgCells['x-alsoWhen'].some((w) => w.set === 'organiser = true'), 'orgCells switches on with the organiser');
     assert.ok(ap.halfZipLength['x-alsoWhen'].some((w) => w.set === 'ap.zip = "half"'), 'half-zip length switches on with a half zip');
     assert.equal(d.properties.paper['x-options'][0].label, 'US Letter (tiled)');

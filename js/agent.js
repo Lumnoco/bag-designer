@@ -59,7 +59,7 @@ BD.agent = (function () {
     if (s.ap && s.ap.profile) s.ap.profile = clone(s.ap.profile);
     return s;
   }
-  // A new design of a type (pouch, tote, rolltop, sling; jersey, vest,
+  // A new design of a type (pouch, tote, rolltop, sling, hippack; jersey, vest,
   // thermal), as Home's New makes it: the type's preset sizes.
   function create(type) {
     const st = library(), cat = S.TYPE_NAMES[type] && !S.PRESETS[type] ? 'apparel' : 'bags';
@@ -94,7 +94,7 @@ BD.agent = (function () {
     hemDepth: [10, 80], hemTurn: [0, 25], channelWidth: [10, 60], rollAllowance: [50, 200], rollStrapLength: [30, 200],
     webWidth: [10, 50], handleCount: [0, 4], handleLength: [150, 1500], handleAttach: [15, 80], handleSpacing: [30, 400],
     loopCount: [0, 8], loopLength: [15, 100], strapLength: [600, 1600],
-    anchorDrop: [0, 300], anchorAngle: [0, 60], strapPadLength: [0, 500], strapPadWidth: [25, 100], backPocketTop: [0, 150], gearLoops: [0, 4], expandDepth: [10, 150],
+    anchorDrop: [0, 300], anchorAngle: [0, 60], strapPadLength: [0, 500], strapPadWidth: [25, 100], backPocketTop: [0, 150], gearLoops: [0, 4], beltMin: [500, 1300], beltMax: [600, 1800], expandDepth: [10, 150],
     orgCells: [2, 6], cutGap: [0, 20], waste: [0, 50], reliefRadius: [10, 100], rollLength: [0, 5000],
     'ap.sa': [0, 15], 'ap.posture': [0, 100], 'ap.collarHeight': [0, 100], 'ap.dropTail': [0, 100], 'ap.lengthAdj': [-100, 150],
     'ap.pocketHeight': [100, 300], 'ap.bindWidth': [6, 20], 'ap.bindReduction': [0, 20], 'ap.shortSleeve': [100, 350]
@@ -106,7 +106,7 @@ BD.agent = (function () {
     const bags = [];
     for (const style of ['pouch', 'tote']) for (const c of ['endPanels', 'wrapGusset', 'boxedCorners']) bags.push([`${style}/${c}`, create(style), { construction: c }]);
     for (const b of ['round', 'oval', 'rect', 'boxedCorners']) bags.push([`rolltop/${b}`, create('rolltop'), { baseShape: b }]);
-    bags.push(['sling', create('sling'), {}]);
+    bags.push(['sling', create('sling'), {}], ['hippack', create('hippack'), {}]);
     const apparel = ['jersey', 'vest', 'thermal'].map((g) => [g, create(g), {}]);
     const make = ([name, p, o]) => ({ name, p: Object.assign(p, o) });
     return { bags: bags.map(make), apparel: apparel.map(make) };
@@ -422,7 +422,7 @@ BD.agent = (function () {
           : { shape: 'rect', length: p.baseL - e, width: p.baseWd - e, cornerRadius: p.baseShape === 'rect' ? Math.max(0, p.cornerRadius - e / 2) : 0 };
       return Object.assign(base, { height: p.H - e, note: 'Usable height below the roll zone.' });
     }
-    const wrapped = p.style === 'sling' || p.construction === 'wrapGusset';
+    const wrapped = p.style === 'sling' || p.style === 'hippack' || p.construction === 'wrapGusset';
     const t = wrapped ? BD.gusset.inset(p) : 0;
     // Curve handle edits (BD.bagEdits) change a width or the corners from the settings'.
     const dE = (k) => (wrapped ? BD.bagEdits.delta(p, k) : 0);
@@ -471,7 +471,7 @@ BD.agent = (function () {
     const nt = notions(r);
     return {
       name: p.name, category: p.category || 'bags', type: p.category === 'apparel' ? p.ap.garment : p.style,
-      construction: p.category === 'apparel' ? null : p.style === 'rolltop' ? p.baseShape : p.style === 'sling' ? 'wrapGusset' : p.construction,
+      construction: p.category === 'apparel' ? null : p.style === 'rolltop' ? p.baseShape : p.style === 'sling' || p.style === 'hippack' ? 'wrapGusset' : p.construction,
       units: 'mm',
       finished: finished(p), inside: tidy(inside(p)),
       volumeLitres: vol ? Number((vol.match(/[\d.]+/) || [])[0]) : null,

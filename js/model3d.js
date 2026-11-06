@@ -338,6 +338,12 @@ BD.model3d = (function () {
   function strap(M, mk, m, p, result, front, back) {
     if (!(m.sling || p.strap) || !front || !back) return;
     const web = Math.max(10, Math.min(60, p.webWidth || 25)), cx = (front.x0 + front.x1) / 2, half = (front.x1 - front.x0) / 2;
+    if (m.hip) {
+      // Hip pack: a waist belt runs out of each end at the height of the tabs, hugging the back.
+      const ym = (back.y0 + back.y1) / 2, zf = front.at(cx, ym), zb = back.at(cx, ym) + 2 * Math.sign(back.at(cx, ym) - zf), pi = mk(null, { key: 'strap', role: 'handle', flat: true }), L = Math.min(220, half);
+      [[back.x0 - L, back.x0], [back.x1, back.x1 + L]].forEach(([a, b]) => M.quad(pi, [a, ym - web / 2, zb], [b, ym - web / 2, zb], [b, ym + web / 2, zb], [a, ym + web / 2, zb], [cx, ym, zf]));
+      return;
+    }
     const z = (front.at(cx, front.y1) + back.at(cx, back.y1)) / 2, rise = Math.max(60, (front.y1 - front.y0) * 0.8), y0 = front.y1 - (front.y1 - front.y0) * 0.45;
     const path = Array.from({ length: 21 }, (_, i) => { const t = i / 20; return [cx - half + 2 * half * t, y0 + rise * 4 * t * (1 - t)]; });
     const ref = [cx, (front.y0 + front.y1) / 2, z];

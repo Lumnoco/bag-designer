@@ -312,6 +312,7 @@ BD.sewing = (function () {
     ].filter(Boolean)));
     const finals = [];
     if (hw(/sling strap/).length) finals.push('Thread the strap through the strap pad, the slider and ' + (hw(/D-ring tab/).length ? 'a snap hook at each end' : 'the buckle\'s male half') + '; box-stitch the end through the slider\'s centre bar.');
+    if (hw(/waist belt/).length) finals.push('Thread the belt through the ladder-lock on its tab and back out, and sew the male buckle half to the free end; clip the buckle and check it at your largest and smallest waist.');
     if (hw(/Shock cord/).length) finals.push('Lace the shock cord through the gear loops and add the cord lock.');
     if (hw(/adjustable strap/).length) finals.push('Clip the strap on.');
     if (mainZip) finals.push('Run the zipper end to end; trim the zipper ends to length if they show.');

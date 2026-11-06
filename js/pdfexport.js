@@ -59,7 +59,7 @@ window.BD = window.BD || {};
       const prof = st.ap.profile || {};
       return `${ga} - ${prof.name || (prof.block === 'womens' ? "Women's" : "Men's")} - seam allowance ${f(st.ap.sa)} - ${new Date().toLocaleDateString()}`;
     }
-    const styleLabel = { pouch: 'Zippered box pouch', tote: 'Tote', sling: 'Sling bag', rolltop: st.closure === 'drawcord' ? 'Stuff sack' : 'Roll-top bag' }[st.style];
+    const styleLabel = { pouch: 'Zippered box pouch', tote: 'Tote', sling: 'Sling bag', hippack: 'Hip / waist pack', rolltop: st.closure === 'drawcord' ? 'Stuff sack' : 'Roll-top bag' }[st.style];
     return `${styleLabel} - seam allowance ${f(st.sa)} - ${st.seamFinish} seams - ${new Date().toLocaleDateString()}`;
   };
 

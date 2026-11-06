@@ -74,6 +74,13 @@ BD.know = (function () {
       use: { snug: 'easy' },
       items: [{ name: 'clothes', L: 250, W: 150, H: 250 }]
     },
+    hippack: {
+      name: 'Hip pack', type: 'hippack',
+      set: {},
+      why: 'A small zippered crescent on a waist belt keeps the essentials at hand; the tapered back sits flat against the body.',
+      use: { zipMin: '#5', snug: 'easy' },
+      items: [{ name: 'phone', L: 165, W: 80, H: 10 }, { name: 'wallet', L: 115, W: 90, H: 20 }, { name: 'keys', L: 90, W: 50, H: 25 }]
+    },
     sling: {
       name: 'Everyday sling', type: 'sling',
       set: {},
@@ -244,11 +251,11 @@ BD.know = (function () {
   // A zippered bag's opening when unzipped, as a slot { length, width } (mm),
   // or null when it has no main zipper or opens flat (clamshell).
   function opening(p) {
-    const zipped = p.style === 'pouch' || p.style === 'sling';
+    const zipped = p.style === 'pouch' || p.style === 'sling' || p.style === 'hippack';
     if (!zipped || p.clamshell) return null;
-    const wrapped = p.style === 'sling' || p.construction === 'wrapGusset';
+    const wrapped = p.style === 'sling' || p.style === 'hippack' || p.construction === 'wrapGusset';
     const t = wrapped ? BD.gusset.inset(p) : 0, r = wrapped ? (p.cornerRadius || 0) : 0;
-    const drop = wrapped && (p.style === 'sling' || p.zipDropTaper || !(t > 0)) ? Math.max(0, p.zipDrop || 0) : 0;
+    const drop = wrapped && (p.style === 'sling' || p.style === 'hippack' || p.zipDropTaper || !(t > 0)) ? Math.max(0, p.zipDrop || 0) : 0;
     const top = wrapped && p.gussetTop > 0 ? p.gussetTop : p.D;
     let length = wrapped ? (drop >= r ? p.W - 2 * t : p.W - 2 * r + 2 * drop) : p.W;
     if (p.zipEnds === 'tabs') length -= 2 * (p.tabLength || 0);
@@ -267,12 +274,13 @@ BD.know = (function () {
   // spot: { n, where, field, fix }.
   function stacks(p) {
     const out = [], base = 2, bind = p.seamFinish === 'bound' ? 2 : 0;
-    const zipped = p.style === 'pouch' || p.style === 'sling';
+    const zipped = p.style === 'pouch' || p.style === 'sling' || p.style === 'hippack';
     const fin = bind ? ' and the binding' : '';
     out.push({ n: base + bind, where: `the body seams (two layers${fin})`, field: 'seamFinish', fix: bind ? 'Set seamFinish to "lined", or bind with lighter tape.' : 'This is the least a seam can be; use a machine that sews more layers.' });
     if (zipped && p.zipEnds !== 'tabs') out.push({ n: base + bind + 2, where: `the seams that catch the zipper ends (two layers, zipper tape${fin})`, field: 'zipEnds', fix: 'Set zipEnds to "tabs" so the zipper ends finish in fabric tabs and the seams sew through less.' });
     if (p.loopCount > 0) out.push({ n: base + bind + 4, where: `the seams that catch the loop tabs (two layers, folded webbing${fin})`, field: 'loopCount', fix: 'Set loopCount to 0 and stitch loops onto a face instead, or use thinner webbing (webWidth).' });
     if (p.style === 'sling') out.push({ n: base + bind + 2, where: `the end seams that catch the strap tabs (two layers, webbing${fin})`, field: 'anchorDrop', fix: 'Box-stitch the strap tabs on before the seam, or use thinner webbing (webWidth).' });
+    if (p.style === 'hippack') out.push({ n: base + bind + 2, where: `the end seams that catch the belt tabs (two layers, ${p.webWidth >= 38 ? 'wide ' : ''}webbing${fin})`, field: 'webWidth', fix: 'Box-stitch the belt tabs on before the seam, or use thinner (25 mm) webbing (webWidth).' });
     if (p.style === 'tote' && p.handleCount > 0) {
       const top = p.seamFinish === 'lined' ? 2 : p.topFinish === 'bound' ? 3 : (p.hemTurn > 0 ? 3 : 2);
       out.push({ n: top + 2, where: 'the top edge where the handles are stitched (top edge layers and webbing)', field: 'topFinish', fix: p.hemTurn > 0 && p.topFinish !== 'bound' && p.seamFinish !== 'lined' ? 'Set hemTurn to 0 with a fabric that doesn’t fray, or stitch the handles on below the hem (handleAttach).' : 'Stitch the handles on below the top edge (handleAttach), or use thinner webbing (webWidth).' });
@@ -321,7 +329,7 @@ BD.know = (function () {
     }
 
     // Pockets on the face they sit on.
-    const wrapped = p.style === 'sling' || (p.style !== 'rolltop' && p.construction === 'wrapGusset');
+    const wrapped = p.style === 'sling' || p.style === 'hippack' || (p.style !== 'rolltop' && p.construction === 'wrapGusset');
     const faceW = (panel) => p.style === 'rolltop'
       ? (p.baseShape === 'round' ? Math.PI * p.baseDiameter : p.baseShape === 'oval' ? Math.PI * Math.sqrt((p.baseL * p.baseL + p.baseWd * p.baseWd) / 2) : 2 * (p.baseL + p.baseWd)) / 2   // half way round
       : p.W - (wrapped && panel === 'front' ? 2 * BD.gusset.inset(p) : 0);
@@ -337,7 +345,7 @@ BD.know = (function () {
     });
 
     // Zipper size for the use.
-    const zipped = p.style === 'pouch' || p.style === 'sling';
+    const zipped = p.style === 'pouch' || p.style === 'sling' || p.style === 'hippack';
     if (zipped) {
       const op = opening(p), run = op ? op.length : p.W;
       const min = use.zipMin || (p.clamshell || run > 300 ? '#5' : '#3');

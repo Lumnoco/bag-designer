@@ -12,7 +12,7 @@ const HELP = `Seam Allowance command line. Lengths are millimetres; a length you
 carry a unit instead ("10in", "3 5/8in", "25cm").
 
   describe [key]                    JSON Schema of a design (or one setting)
-  new <type> <file>                 start a design: pouch, tote, rolltop, sling;
+  new <type> <file>                 start a design: pouch, tote, rolltop, sling, hippack;
                                     jersey, vest, thermal
   set <file> key=value [...]        change settings (dotted keys: ap.zip=half,
                                     pockets='[{"type":"slip",...}]'), then check

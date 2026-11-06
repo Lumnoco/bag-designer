@@ -19,7 +19,7 @@ BD.schema = (function () {
     baseShape: 'round', baseDiameter: 7 * IN, baseL: 10 * IN, baseWd: 6 * IN,
     closure: 'rolltop', rollAllowance: 4 * IN, channelWidth: 1 * IN, rollStrapLength: 3 * IN, bodyPanels: 1,
     pockets: [],
-    anchorDrop: 0, anchorAngle: 20, strapPadLength: 14 * IN, strapPadWidth: 2 * IN, backPadding: 'foam', backPocket: true, backPocketTop: 2 * IN, gearLoops: 2, quickSwap: false, expandZip: false, expandDepth: 1.5 * IN,
+    anchorDrop: 0, anchorAngle: 20, beltMin: 28 * IN, beltMax: 44 * IN, strapPadLength: 14 * IN, strapPadWidth: 2 * IN, backPadding: 'foam', backPocket: true, backPocketTop: 2 * IN, gearLoops: 2, quickSwap: false, expandZip: false, expandDepth: 1.5 * IN,
     shellFabric: 'bagShell', liningFabric: 'bagLining', fabricWidth: 56 * IN, liningWidth: 56 * IN,
     contrastFabric: '', meshFabric: '', paddingFabric: '', pieceFabrics: {}, allowRotate: true, cutGap: 0.25 * IN, waste: 10,
     paper: 'letter', printRects: true, rollLength: 0, unfold: false, pairs: 'mirror',
@@ -41,15 +41,20 @@ BD.schema = (function () {
     sling: { W: 13 * IN, H: 8.5 * IN, D: 5.5 * IN, construction: 'wrapGusset', zipEnds: 'intoSeam', ...plainWrap,
       cornerRadius: 1.5 * IN, zipDrop: 3.5 * IN, frontInset: 0.5 * IN, gussetTop: 3.5 * IN,
       orgStretch: false, orgZip: 'mesh', orgSlip: false, orgPen: false },
+    // Hip / waist pack (BD.designs.hippack): the sling's body, worn on a waist belt.
+    hippack: { W: 9 * IN, H: 5 * IN, D: 3 * IN, construction: 'wrapGusset', zipEnds: 'intoSeam', ...plainWrap,
+      cornerRadius: 1 * IN, zipDrop: 1.25 * IN, frontInset: 0.25 * IN, anchorAngle: 0, strapPadLength: 0, backPocket: false, gearLoops: 0,
+      orgStretch: false, orgZip: 'mesh', orgSlip: false, orgPen: false },
     rolltop: { H: 14 * IN, baseShape: 'round', baseDiameter: 7 * IN, closure: 'rolltop', cornerRadius: DEFAULTS.cornerRadius, ...kit }
   };
 
   const is = (k, ...v) => (p) => v.includes(p[k]);
-  const isPouch = is('style', 'pouch'), isTote = is('style', 'tote'), isRoll = is('style', 'rolltop'), isSling = is('style', 'sling');
-  const zipped = (p) => isPouch(p) || isSling(p);
-  const wrap = (p) => isSling(p) || (!isRoll(p) && p.construction === 'wrapGusset');
+  const isPouch = is('style', 'pouch'), isTote = is('style', 'tote'), isRoll = is('style', 'rolltop'), isSling = is('style', 'sling'), isHip = is('style', 'hippack');
+  const slingish = (p) => isSling(p) || isHip(p);   // the sling's body: wrap gusset, zipper over the top, tabs at the ends
+  const zipped = (p) => isPouch(p) || slingish(p);
+  const wrap = (p) => slingish(p) || (!isRoll(p) && p.construction === 'wrapGusset');
   // A zippered wrap gusset can open clamshell-style (KEV-381).
-  const clamOk = (p) => isSling(p) || (isPouch(p) && p.construction === 'wrapGusset');
+  const clamOk = (p) => slingish(p) || (isPouch(p) && p.construction === 'wrapGusset');
   const clam = (p) => clamOk(p) && !!p.clamshell;
   const splitOn = (p) => wrap(p) && (p.faceSplit === 'block' || (p.faceSplit === 'shoulder' && zipped(p)));
   const splitSh = (p) => splitOn(p) && p.faceSplit === 'shoulder';
@@ -75,8 +80,8 @@ BD.schema = (function () {
       { key: 'ap.template', label: 'Start from template', type: 'select', show: (p) => p.category === 'apparel',
         options: () => [['', 'Choose…']].concat(Object.entries(BD.apparel.templates).map(([k, v]) => [k, v.name])) },
       { key: 'ap.garment', label: 'Garment', type: 'select', show: (p) => p.category === 'apparel', options: [['jersey', 'Cycling jersey'], ['vest', 'Vest / gilet'], ['thermal', 'Thermal jersey / jacket']] },
-      { key: 'style', label: 'Style', type: 'select', show: (p) => p.category !== 'apparel', options: [['pouch', 'Zippered box pouch'], ['tote', 'Tote / open-top'], ['rolltop', 'Roll-top / stuff sack'], ['sling', 'Sling bag']] },
-      { key: 'construction', label: 'Construction', type: 'select', show: (p) => p.category !== 'apparel' && !isRoll(p) && !isSling(p),
+      { key: 'style', label: 'Style', type: 'select', show: (p) => p.category !== 'apparel', options: [['pouch', 'Zippered box pouch'], ['tote', 'Tote / open-top'], ['rolltop', 'Roll-top / stuff sack'], ['sling', 'Sling bag'], ['hippack', 'Hip / waist pack']] },
+      { key: 'construction', label: 'Construction', type: 'select', show: (p) => p.category !== 'apparel' && !isRoll(p) && !slingish(p),
         options: [['endPanels', 'Body wrap + end panels'], ['wrapGusset', 'Faces + wrap-around gusset'], ['boxedCorners', 'Boxed corners']] },
       { key: 'baseShape', label: 'Base', type: 'select', show: (p) => p.category !== 'apparel' && isRoll(p),
         options: [['round', 'Round'], ['oval', 'Oval'], ['rect', 'Rectangular panel'], ['boxedCorners', 'Boxed corners (no base panel)']] },
@@ -87,8 +92,8 @@ BD.schema = (function () {
     ] },
     { title: 'Finished dimensions', cat: 'bags', group: 'size',
       summary: (p, f) => (isRoll(p) ? `${p.baseShape === 'round' ? f(p.baseDiameter) + ' round' : f(p.baseL) + ' × ' + f(p.baseWd)}, ${f(p.H)} high` : `${f(p.W)} × ${f(p.H)} × ${f(p.D)}`), fields: [
-      { key: 'W', label: (p) => isPouch(p) ? 'Length (along zipper)' : isSling(p) ? 'Length (end to end)' : 'Base width', type: 'len', show: (p) => !isRoll(p) },
-      { key: 'D', label: (p) => isSling(p) ? 'Depth at the back' : 'Depth', type: 'len', show: (p) => !isRoll(p) },
+      { key: 'W', label: (p) => isPouch(p) ? 'Length (along zipper)' : slingish(p) ? 'Length (end to end)' : 'Base width', type: 'len', show: (p) => !isRoll(p) },
+      { key: 'D', label: (p) => slingish(p) ? 'Depth at the back' : 'Depth', type: 'len', show: (p) => !isRoll(p) },
       { key: 'H', label: (p) => isRoll(p) ? 'Usable height (below roll)' : 'Height', type: 'len' },
       { key: 'baseDiameter', label: 'Base diameter', type: 'len', show: (p) => isRoll(p) && p.baseShape === 'round' },
       { key: 'baseL', label: 'Base length', type: 'len', show: (p) => isRoll(p) && p.baseShape !== 'round' },
@@ -135,7 +140,7 @@ BD.schema = (function () {
       { key: 'zipEnds', label: 'Zipper ends', type: 'select', show: zipped, options: [['intoSeam', 'Caught in seams'], ['tabs', 'Fabric end tabs']] },
       { key: 'tabLength', label: 'End tab length', type: 'len', show: (p) => zipped(p) && p.zipEnds === 'tabs' },
       { key: 'zipPulls', label: 'Pulls', type: 'select', show: zipped, options: [[1, '1'], [2, '2 (double)']], num: true },
-      { key: 'zipDrop', label: 'Extend zipper down sides', type: 'len', show: (p) => !clam(p) && (isSling(p) || (isPouch(p) && p.construction === 'wrapGusset' && (!(BD.gusset.inset(p) > 0) || p.zipDropTaper))) },
+      { key: 'zipDrop', label: 'Extend zipper down sides', type: 'len', show: (p) => !clam(p) && (slingish(p) || (isPouch(p) && p.construction === 'wrapGusset' && (!(BD.gusset.inset(p) > 0) || p.zipDropTaper))) },
       { key: 'zipDropTaper', label: 'Allow the drop on a tapered pouch', type: 'bool', show: (p) => isPouch(p) && p.construction === 'wrapGusset' && !clam(p) && BD.gusset.inset(p) > 0 },
       { key: 'clamshell', label: 'Clamshell: zipper round the bottom corners', type: 'bool', show: clamOk,
         help: 'Opens flat; the gusset under the zipper is cut in half lengthwise. Two pulls let it open from either side.' },
@@ -152,31 +157,33 @@ BD.schema = (function () {
       { key: 'rollStrapLength', label: 'Buckle tab length', type: 'len', show: (p) => isRoll(p) && p.closure === 'rolltop' }
     ] },
     { title: 'Webbing & hardware', cat: 'bags', group: 'hardware',
-      summary: (p, f) => [f(p.webWidth) + ' webbing', isTote(p) && p.handleCount ? p.handleCount + ' handles' : '', p.loopCount ? p.loopCount + ' loops' : '', p.strap && !isSling(p) ? 'strap' : ''].filter(Boolean).join(', '), fields: [
+      summary: (p, f) => [f(p.webWidth) + ' webbing', isTote(p) && p.handleCount ? p.handleCount + ' handles' : '', p.loopCount ? p.loopCount + ' loops' : '', p.strap && !slingish(p) ? 'strap' : ''].filter(Boolean).join(', '), fields: [
       { key: 'webWidth', label: 'Webbing width', type: 'len' },
       { key: 'handleCount', label: 'Handles', type: 'int', show: isTote },
       { key: 'handleLength', label: 'Handle length (finished)', type: 'len', show: (p) => isTote(p) && p.handleCount > 0 },
       { key: 'handleAttach', label: 'Handle attach overlap', type: 'len', show: (p) => isTote(p) && p.handleCount > 0 },
       { key: 'handleSpacing', label: 'Handle ends apart (c-c)', type: 'len', show: (p) => isTote(p) && p.handleCount > 0 },
       { key: 'loopCount', label: 'Loop tabs / grab loops', type: 'int' },
-      { key: 'loopLength', label: 'Loop length (finished)', type: 'len', show: (p) => p.loopCount > 0 || (isSling(p) && p.gearLoops > 0) },
+      { key: 'loopLength', label: 'Loop length (finished)', type: 'len', show: (p) => p.loopCount > 0 || (slingish(p) && p.gearLoops > 0) },
       { key: 'loopDring', label: 'D-ring in each loop', type: 'bool', show: (p) => p.loopCount > 0 },
-      { key: 'strap', label: 'Adjustable shoulder strap', type: 'bool', show: (p) => !isSling(p) },
-      { key: 'strapLength', label: 'Strap max length', type: 'len', show: (p) => p.strap || isSling(p) }
+      { key: 'strap', label: 'Adjustable shoulder strap', type: 'bool', show: (p) => !slingish(p) },
+      { key: 'strapLength', label: 'Strap max length', type: 'len', show: (p) => p.strap || isSling(p) },
+      { key: 'beltMax', label: 'Belt: largest waist', type: 'len', show: isHip, help: 'The belt webbing is cut for this' },
+      { key: 'beltMin', label: 'Belt: smallest waist', type: 'len', show: isHip, help: 'The tail left over at this waist hangs past the ladder-lock' }
     ] },
     // Sling (BD.designs.sling): strap tabs, strap pad, back panel layers and pocket, gear loops.
-    { title: 'Strap & back panel', cat: 'bags', group: 'hardware', show: isSling,
-      summary: (p, f) => [`tabs ${p.anchorAngle || 0}° up`, p.strapPadLength > 0 ? `${f(p.strapPadLength)} pad` : '',
+    { title: 'Strap & back panel', cat: 'bags', group: 'hardware', show: slingish,
+      summary: (p, f) => [isHip(p) ? `belt for ${f(p.beltMin)}–${f(p.beltMax)} waists` : '', `tabs ${p.anchorAngle || 0}° up`, p.strapPadLength > 0 ? `${f(p.strapPadLength)} pad` : '',
         { foam: 'padded back', spacer: 'spacer-mesh back' }[p.backPadding] || '', p.backPocket ? 'hidden pocket' : '', p.gearLoops > 0 ? `${p.gearLoops} gear loops` : '', p.quickSwap ? 'quick-swap strap' : '', p.expandZip ? 'expansion zip' : ''].filter(Boolean).join(', '), fields: [
       { key: 'anchorDrop', label: 'Strap tabs below top', type: 'len', help: '0 = halfway down the ends' },
       { key: 'anchorAngle', label: 'Strap tab angle', type: 'num', unit: '°', help: '0 = straight out of the end; tilts the tabs up' },
-      { key: 'strapPadLength', label: 'Shoulder pad length (0 = none)', type: 'len' },
-      { key: 'strapPadWidth', label: 'Shoulder pad width', type: 'len', show: (p) => p.strapPadLength > 0 },
+      { key: 'strapPadLength', label: 'Shoulder pad length (0 = none)', type: 'len', show: isSling },
+      { key: 'strapPadWidth', label: 'Shoulder pad width', type: 'len', show: (p) => isSling(p) && p.strapPadLength > 0 },
       { key: 'backPadding', label: 'Back panel', type: 'select', options: [['foam', 'Foam + backing'], ['spacer', 'Spacer mesh'], ['none', 'Plain']] },
       { key: 'backPocket', label: 'Hidden back pocket (magnets)', type: 'bool' },
       { key: 'backPocketTop', label: 'Pocket opening below top', type: 'len', show: (p) => p.backPocket },
       { key: 'gearLoops', label: 'Gear loops under the bag', type: 'int' },
-      { key: 'quickSwap', label: 'Quick-swap strap clips', type: 'bool', help: 'D-ring tabs and snap hooks, so the strap moves to the other shoulder' },
+      { key: 'quickSwap', label: 'Quick-swap strap clips', type: 'bool', show: isSling, help: 'D-ring tabs and snap hooks, so the strap moves to the other shoulder' },
       { key: 'expandZip', label: 'Expansion zip', type: 'bool', help: 'An extra gusset band behind a zip, for more volume' },
       { key: 'expandDepth', label: 'Expansion depth', type: 'len', show: (p) => p.expandZip }
     ] },
@@ -185,7 +192,7 @@ BD.schema = (function () {
       summary: (p) => (!p.organiser ? 'Off' : [p.orgStretch ? 'stretch pocket' : '', { wings: 'wings + zip pocket', mesh: 'mesh zip pocket' }[p.orgZip] || '', p.orgZip === 'wings' && p.orgSlip ? 'slip pocket' : '',
         p.orgPen ? 'pen loop' : ''].filter(Boolean).join(', ') || 'No parts chosen'), fields: [
       { key: 'organiser', label: 'Add an organiser inside', type: 'bool',
-        help: (p) => (p.seamFinish === 'lined' ? 'Sewn to the lining before it goes in' : isSling(p) && p.backPadding === 'foam' ? 'Sewn to the back panel\'s backing' : 'Sewn inside the shell: the stitching shows on the outside') },
+        help: (p) => (p.seamFinish === 'lined' ? 'Sewn to the lining before it goes in' : slingish(p) && p.backPadding === 'foam' ? 'Sewn to the back panel\'s backing' : 'Sewn inside the shell: the stitching shows on the outside') },
       { key: 'orgStretch', label: 'Stretch mesh pocket', type: 'bool', show: (p) => p.organiser },
       { key: 'orgElastic', label: 'Elastic in the pocket fold', type: 'bool', show: (p) => p.organiser && p.orgStretch },
       { key: 'orgZip', label: 'Zip pocket', type: 'select', show: (p) => p.organiser, options: [['none', 'None'], ['wings', 'On accordion wings'], ['mesh', 'Mesh with small pockets']] },
@@ -228,7 +235,7 @@ BD.schema = (function () {
   ];
 
   // Default design names follow the type ("Untitled pouch"); apparel adds its garments.
-  const TYPE_NAMES = { pouch: 'pouch', tote: 'tote', rolltop: 'roll-top', sling: 'sling' };
+  const TYPE_NAMES = { pouch: 'pouch', tote: 'tote', rolltop: 'roll-top', sling: 'sling', hippack: 'hip pack' };
   const typeOf = (p) => (p.category === 'apparel' ? (p.ap || {}).garment : p.style);
   const defaultName = (p) => 'Untitled ' + (TYPE_NAMES[typeOf(p)] || 'design');
   const isDefaultName = (n) => !n || n === 'Untitled bag' || n === 'Untitled design' || Object.values(TYPE_NAMES).some((t) => n === 'Untitled ' + t);
