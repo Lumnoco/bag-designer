@@ -228,7 +228,12 @@ BD.know = (function () {
       q.W += s; q.H += s;
     }
     // An interior organiser needs a face big enough for its parts.
-    const crowded = () => { BD.state = q; try { return BD.engine.compute(q).warnings.some((w) => /organiser|left out of/.test(w)); } catch (e) { return false; } };
+    const crowded = () => {
+      // The engine still reads units from BD.state (KEV-399); put the caller's back after.
+      const was = BD.state;
+      BD.state = q;
+      try { return BD.engine.compute(q).warnings.some((w) => /organiser|left out of/.test(w)); } catch (e) { return false; } finally { BD.state = was; }
+    };
     for (let i = 0; q.organiser && i < 40 && crowded(); i++) {
       if (roll) { q.H += s; continue; }
       q.H += s;
@@ -280,7 +285,7 @@ BD.know = (function () {
 
   // ---- Design warnings ----
 
-  const f = (p, mm) => BD.units.fmt(mm, p.units === 'mm' ? 'mm' : 'in', p.denom);
+  const f = (p, mm) => BD.units.fmt(mm, p.units === 'mm' ? 'mm' : 'in', { denom: p.denom });
 
   // Warnings beyond the seam maths, each { field, problem, fix }. maker: the
   // maker profile (BD.store.maker()); its machine's layers, when set, are checked.
