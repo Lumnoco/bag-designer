@@ -229,10 +229,7 @@ BD.know = (function () {
     }
     // An interior organiser needs a face big enough for its parts.
     const crowded = () => {
-      // The engine still reads units from BD.state (KEV-399); put the caller's back after.
-      const was = BD.state;
-      BD.state = q;
-      try { return BD.engine.compute(q).warnings.some((w) => /organiser|left out of/.test(w)); } catch (e) { return false; } finally { BD.state = was; }
+      try { return BD.engine.compute(q).warnings.some((w) => /organiser|left out of/.test(w)); } catch (e) { return false; }
     };
     for (let i = 0; q.organiser && i < 40 && crowded(); i++) {
       if (roll) { q.H += s; continue; }

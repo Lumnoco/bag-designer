@@ -734,7 +734,6 @@ BD.agent = (function () {
   function steps(x, at) {
     const r = isResult(x) ? x : run(x);
     if (r.error) return { error: r.error };
-    BD.state = r.p;
     const o = BD.sewing.steps(r);
     if (o.error) return { error: o.error };
     const all = o.steps, brief = (s) => ({ n: s.n, title: s.title });
