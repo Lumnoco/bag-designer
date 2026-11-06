@@ -73,6 +73,13 @@ BD.categories.bags = {
     if (bound) {
       binding = seams.filter((s) => s.bound).reduce((t, s) => t + s.count * (s.length + 2 * p.bindOverlap), 0) * 1.05;
       hardware.unshift({ item: `Binding tape ${f(p.bindTape)}`, qty: 1, length: binding, note: 'All bound seams + overrun each end, +5%' });
+      // Paper guide (KEV-404): the longest single seam's strip, once per bound seam run, rather than the whole roll.
+      const runs = seams.filter((s) => s.bound), longest = Math.max(...runs.map((s) => s.length)) + 2 * p.bindOverlap;
+      if (runs.length) {
+        const g = BD.parts.guide('Binding tape guide (longest seam)', p.bindTape, [[p.bindOverlap, 'seam starts'], [longest - p.bindOverlap, 'seam ends']]);
+        g.length = longest; g.qty = runs.reduce((t, s) => t + s.count, 0);
+        hardware[0].guide = g;
+      }
       const trim = p.bindTape / 2 - 2;
       specs.push(['Bound seams', trim < p.sa - 1
         ? `Sew at ${f(p.sa)}, trim to ${f(Math.max(3, trim))}, then bind`

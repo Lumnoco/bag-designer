@@ -99,10 +99,10 @@ BD.output = (function () {
   function guides(res, st) {
     if (!st.paperGuides) return [];
     return (res.hardware || []).filter((h) => h.guide && h.length > 0).map((h, i) => {
-      const g = h.guide;
+      const g = h.guide, len = g.length > 0 ? g.length : h.length, qty = g.qty > 0 ? g.qty : h.qty;   // a guide may be one run of a longer roll item
       const pc = BD.parts.piece({
-        id: 'guide-' + (i + 1), name: g.label, qty: h.qty, material: 'guide', grain: 'horizontal', lineable: false,
-        shape: G.rect(h.length, g.w, 0, 0, 0, 0),
+        id: 'guide-' + (i + 1), name: g.label, qty, material: 'guide', grain: 'horizontal', lineable: false,
+        shape: G.rect(len, g.w, 0, 0, 0, 0),
         marks: g.marks.map((m) => ({ type: 'line', style: 'guide', x1: m.at, y1: 0, x2: m.at, y2: g.w, label: m.label }))
       });
       pc.guide = true;

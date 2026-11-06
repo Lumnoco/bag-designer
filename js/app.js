@@ -156,7 +156,15 @@
     if (flat) { BD.view3d.clear(); $('mockup').innerHTML = BD.flats.render(result.mockup); }
     else if (!BD.view3d.show(result, R.mockupView(result.mockup))) $('mockup').classList.add('flat');
     $('stats').innerHTML = stats();
-    $('warnings').innerHTML = result.warnings.map((w) => `<div class="warn">${esc(w)}</div>`).join('');
+    // Seam-maths warnings, then the design know-how ones (BD.know, KEV-404): problem and what to change.
+    let know = [];
+    try { if (BD.know && (p.category || 'bags') === 'bags') know = BD.know.warnings(p, BD.store.maker()); } catch (e) { console.error(e); }
+    $('warnings').innerHTML = result.warnings.map((w) => `<div class="warn">${esc(w)}</div>`).join('') +
+      know.map((w) => `<div class="warn">${esc(w.problem)} <b>${esc(w.fix)}</b></div>`).join('');
+    // The legend names only the marks this design has.
+    const kinds = { drill: false, pleat: false, snip: false };
+    result.pieces.forEach((pc) => pc.marks.forEach((m) => { if (m.type === 'drill') kinds.drill = true; else if (m.type === 'pleat') kinds.pleat = true; else if (m.style === 'snip') kinds.snip = true; }));
+    document.querySelectorAll('[data-lg]').forEach((el) => { el.hidden = !kinds[el.dataset.lg]; });
     if (tab === 'pattern') renderPattern();
     if (tab === 'cutlist') renderCutlist();
     if (tab === 'fabric') renderFabric();

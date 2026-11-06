@@ -249,7 +249,8 @@ BD.parts = (function () {
       if (p.loopDring) hw.push({ item: 'D-ring', qty: p.loopCount, note: `${fmtRaw(p.webWidth, p.units)} inside width` });
     }
     if (p.strap) {
-      hw.push({ item: `Webbing ${fmtRaw(p.webWidth, p.units)} — adjustable strap`, qty: 1, length: p.strapLength + 150, note: 'Max length + 150 mm for slider and hook folds' });
+      hw.push({ item: `Webbing ${fmtRaw(p.webWidth, p.units)} — adjustable strap`, qty: 1, length: p.strapLength + 150, note: 'Max length + 150 mm for slider and hook folds',
+        guide: guide('Strap webbing guide', p.webWidth, [[p.strapLength, 'max length (rest is for the folds)']]) });
       hw.push({ item: 'Swivel snap hook', qty: 2 });
       hw.push({ item: 'Strap slider (tri-glide)', qty: 1 });
       if (!p.loopDring || p.loopCount < 2) hw.push({ item: 'D-ring + tab (for strap)', qty: 2, note: 'Add 2 loop tabs if not already counted' });
