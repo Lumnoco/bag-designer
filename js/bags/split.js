@@ -262,8 +262,8 @@ BD.faceSplit = (function () {
     const m = out.mockup && out.mockup.wrap;
     if (m) m.split = { ids: IDS.slice(), line: line.map((q) => ({ x: q.x + sp.off.x, y: q.y + sp.off.y })) };
     out.specs.push(['Front face split', k === 'shoulder'
-      ? `Front A on Front B ${BD.units.fmt(sp.plan.yH, BD.state.units)} below the top; shoulder darts ${BD.units.fmt(sp.plan.rho, BD.state.units)} in from each side, ${Math.round(sp.plan.deg)}° (the top drops ${BD.units.fmt(sp.plan.o, BD.state.units)} onto the bag's top)`
-      : `Front A above a seam ${BD.units.fmt(at(p, fb.h), BD.state.units)} below the top${p.splitAngle ? `, ${Math.round(p.splitAngle)}°` : ''}`]);
+      ? `Front A on Front B ${BD.units.fmt(sp.plan.yH, p.units)} below the top; shoulder darts ${BD.units.fmt(sp.plan.rho, p.units)} in from each side, ${Math.round(sp.plan.deg)}° (the top drops ${BD.units.fmt(sp.plan.o, p.units)} onto the bag's top)`
+      : `Front A above a seam ${BD.units.fmt(at(p, fb.h), p.units)} below the top${p.splitAngle ? `, ${Math.round(p.splitAngle)}°` : ''}`]);
     return out;
   }
 

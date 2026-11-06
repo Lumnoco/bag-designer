@@ -73,7 +73,6 @@ BD.agent = (function () {
   // One engine run. Errors come back as { error }, never thrown.
   function run(p) {
     p = design(p);
-    BD.state = p;
     try { return BD.engine.compute(p); } catch (e) { return { error: String(e && e.message || e), p }; }
   }
   const isResult = (x) => x && Array.isArray(x.pieces) && x.layouts && x.p;
@@ -382,7 +381,6 @@ BD.agent = (function () {
 
     // The category's own validation, then a draft.
     const cat = BD.categories[p.category || 'bags'];
-    BD.state = p;
     const bad = cat && cat.validate ? cat.validate(p) : null;
     if (bad) {
       const k = (bad.match(/^"([^"]+)"/) || [])[1];

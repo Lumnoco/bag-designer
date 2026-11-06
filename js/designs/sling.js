@@ -11,7 +11,7 @@ BD.designs = BD.designs || {};
 
 BD.designs.sling = function (p, lining) {
   const G = BD.geom, P = BD.parts, E = P.edge, Rv = P.rev;
-  const f = (mm) => BD.units.fmt(mm, BD.state.units);
+  const f = (mm) => BD.units.fmt(mm, p.units);
   const out = BD.designs.pouch(Object.assign({}, p, { construction: 'wrapGusset', strap: false }), lining, { taperDrop: true });
   const k = out.faces, sa = p.sa, web = p.webWidth;
   const get = (id) => out.pieces.find((pc) => pc.id === id);

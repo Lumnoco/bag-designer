@@ -41,7 +41,7 @@ BD.parts = (function () {
       const t = p.tabLength, tuck = 10;
       const coil = span - 2 * t + 2 * tuck;
       out.coil = coil;
-      out.hardware.push({ item: `${z.size} coil zipper — ${label}`, qty: 1, length: coil, note: `Visible coil ${fmtRaw(span - 2 * t)} between tabs; ${pulls} pull${pulls > 1 ? 's' : ''}`,
+      out.hardware.push({ item: `${z.size} coil zipper — ${label}`, qty: 1, length: coil, note: `Visible coil ${fmtRaw(span - 2 * t, p.units)} between tabs; ${pulls} pull${pulls > 1 ? 's' : ''}`,
         guide: guide(`Zipper guide — ${label}`, z.tape, [[tuck, 'tab edge'], [coil / 2, 'centre'], [coil - tuck, 'tab edge']]) });
       out.pieces.push(piece({
         id: 'ztab-' + label.replace(/\W+/g, ''), name: `Zipper end tab (${label})`, qty: 2,
@@ -61,7 +61,7 @@ BD.parts = (function () {
   }
 
   // Human-free fallback formatter used inside notes (UI reformats numbers).
-  function fmtRaw(mm) { return BD.units.fmt(mm, BD.state ? BD.state.units : 'mm'); }
+  function fmtRaw(mm, units) { return BD.units.fmt(mm, units); }
 
   // Build a pattern piece from a finished (seam-line) shape. Cut line is the
   // outward offset by per-edge seam allowance. Everything is translated so
@@ -209,7 +209,7 @@ BD.parts = (function () {
       const x0 = host.cx - pk.w / 2;
       // A host can keep pockets below a seam (a split face's Front B).
       if (host.below != null && host.dir > 0 && top < host.below)
-        out.warnings.push(`${label} starts above ${host.belowName}: move it down at least ${BD.units.fmt(host.below - top, BD.state.units)}.`);
+        out.warnings.push(`${label} starts above ${host.belowName}: move it down at least ${BD.units.fmt(host.below - top, p.units)}.`);
       (out.marks[host.pieceId] = out.marks[host.pieceId] || []).push(
         { type: 'rect', x: x0, y: top, w: pk.w, h: pk.h, label, style: 'place' },
         drill(x0, top), drill(x0 + pk.w, top), drill(x0, top + pk.h), drill(x0 + pk.w, top + pk.h));
@@ -244,12 +244,12 @@ BD.parts = (function () {
     const hw = [];
     if (p.loopCount > 0) {
       const ll = 2 * (p.loopLength + p.sa);
-      hw.push({ item: `Webbing ${fmtRaw(p.webWidth)} — loop tabs`, qty: p.loopCount, length: ll, note: 'Fold in half, baste into seam',
+      hw.push({ item: `Webbing ${fmtRaw(p.webWidth, p.units)} — loop tabs`, qty: p.loopCount, length: ll, note: 'Fold in half, baste into seam',
         guide: guide('Webbing loop guide', p.webWidth, [[ll / 2, 'fold']]) });
-      if (p.loopDring) hw.push({ item: 'D-ring', qty: p.loopCount, note: `${fmtRaw(p.webWidth)} inside width` });
+      if (p.loopDring) hw.push({ item: 'D-ring', qty: p.loopCount, note: `${fmtRaw(p.webWidth, p.units)} inside width` });
     }
     if (p.strap) {
-      hw.push({ item: `Webbing ${fmtRaw(p.webWidth)} — adjustable strap`, qty: 1, length: p.strapLength + 150, note: 'Max length + 150 mm for slider and hook folds' });
+      hw.push({ item: `Webbing ${fmtRaw(p.webWidth, p.units)} — adjustable strap`, qty: 1, length: p.strapLength + 150, note: 'Max length + 150 mm for slider and hook folds' });
       hw.push({ item: 'Swivel snap hook', qty: 2 });
       hw.push({ item: 'Strap slider (tri-glide)', qty: 1 });
       if (!p.loopDring || p.loopCount < 2) hw.push({ item: 'D-ring + tab (for strap)', qty: 2, note: 'Add 2 loop tabs if not already counted' });

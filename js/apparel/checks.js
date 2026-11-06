@@ -5,8 +5,8 @@ BD.apparel = BD.apparel || {};
 
 BD.apparel.checks = (function () {
   // spec: { name, a, b, ease (intended b - a), tol }
-  function run(specs) {
-    const f = (mm) => BD.units.fmt(mm, BD.state.units, { denom: 16 });
+  function run(specs, units) {
+    const f = (mm) => BD.units.fmt(mm, units, { denom: 16 });
     return specs.map((s) => {
       const ease = s.ease || 0, tol = s.tol == null ? 1.5 : s.tol;
       const diff = s.b - s.a;

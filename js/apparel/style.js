@@ -25,8 +25,8 @@ BD.apparel.style = (function () {
   }
 
   // Zipper for a centre-front opening of finished length `len`.
-  function frontZip(p, len, kind) {
-    const f = (mm) => BD.units.fmt(mm, BD.state.units);
+  function frontZip(p, len, kind, units) {
+    const f = (mm) => BD.units.fmt(mm, units);
     const z = BD.parts.zipper(p);
     const inch = 25.4;
     if (kind === 'full') {
