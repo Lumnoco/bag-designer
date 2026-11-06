@@ -11,6 +11,16 @@ a projector view.
 
 Open `index.html` in a browser. No install or build step is needed, and it works offline.
 
+**As an app (KEV-398).** Served over http(s) (the Vercel site), Seam Allowance installs as an app
+and opens with no connection. On iPhone/iPad, Safari's **Share → Add to Home Screen**; on Android or
+desktop Chrome/Edge, **Install app** at the foot of the Home nav (or the browser's install menu). The
+hint never pops up by itself and *Don't show again* hides it. Designs stay in the same browser storage
+either way. `sw.js` is network-first: online it always fetches, so a deploy shows up on the next load;
+offline it serves the copy cached on the last visit. Before merging app changes to `main`, run
+`node tools/sw-version.js` to stamp the worker's cache version (`--check` reports a stale stamp), and
+`node tools/pwa-check.js` (Playwright Chromium) to check registration, offline loading, updates and
+that file:// is unchanged. `node tools/icons.js` redraws `icons/`. On file:// none of this runs.
+
 **Home** has a shelf for each family (Bags: box pouch, tote, roll-top, sling; Cycling tops: jersey,
 vest, thermal jacket) and your recent designs, which you can open, duplicate or delete. Every
 design autosaves in the browser on its own. A design's type can switch within its family (a pouch
