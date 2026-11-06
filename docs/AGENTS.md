@@ -32,13 +32,18 @@ node tools/seam.js pdf pouch.json
 node tools/seam.js pdf pouch.json --spec
 ```
 
-Other commands:
+Other commands. `starts` lists starting points by use and `start` begins one, sized to its contents when you give items; `size-for` works out W/H/D from a contents list; `steps` gives the sewing order, and `steps <file> 4` answers "I'm on step 4, what now?"
 
 ```bash
 node tools/seam.js describe
 node tools/seam.js describe clamshell
 node tools/seam.js new pouch start.json
 node tools/seam.js compare start.json pouch.json
+node tools/seam.js starts
+node tools/seam.js start toiletry kit.json phone=163x78x9
+node tools/seam.js size-for pouch.json phone=163x78x9 charger=60x60x30
+node tools/seam.js steps pouch.json
+node tools/seam.js steps pouch.json 4
 node tools/seam.js help
 ```
 

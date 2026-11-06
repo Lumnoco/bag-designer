@@ -19,7 +19,7 @@ module.exports = ({ load, test, assert }) => {
 
   // The CLI's commands, read from its own help.
   const help = spawnSync('node', [SEAM, 'help'], { encoding: 'utf8' }).stdout;
-  const COMMANDS = new Set([...help.matchAll(/^ {2}([a-z]+)\b/gm)].map((m) => m[1]).concat('help'));
+  const COMMANDS = new Set([...help.matchAll(/^ {2}([a-z][a-z-]*)\b/gm)].map((m) => m[1]).concat('help'));
 
   const d = BD.agent.describe();
   const prop = (key) => key.split('.').reduce((o, k) => o && o.properties && o.properties[k], d);
@@ -73,6 +73,7 @@ module.exports = ({ load, test, assert }) => {
         else JSON.parse(v);
         continue;
       }
+      if (COMMANDS.has(t)) continue;
       if (/^[A-Za-z][\w.]*$/.test(t) && (prop(t) || choices.has(t) || COMMANDS.has(t) || makerKey(t))) continue;
       if (CHECK_FIELDS.includes(t)) continue;
       if (/^x-\w+$/.test(t) && JSON.stringify(d).includes(`"${t}"`)) continue;   // describe's annotations
