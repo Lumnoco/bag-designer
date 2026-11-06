@@ -47,6 +47,10 @@ module.exports = ({ load, test, assert }) => {
       ['tote', { construction: 'wrapGusset', seamFinish, faceSplit: 'block' }], ['sling', Object.assign({ seamFinish, faceSplit: 'shoulder' }, MESH)]);
   }
 
+  // Pockets on split faces and a pocket wider than its face: every pocket seam is still sewn once.
+  M.push(['pouch', { construction: 'wrapGusset', faceSplit: 'block', splitAt: 45, pockets: POCKETS }],
+    ['pouch', { construction: 'wrapGusset', faceSplit: 'shoulder', seamFinish: 'lined', pockets: POCKETS }],
+    ['tote', { construction: 'endPanels', pockets: [{ type: 'zip', panel: 'front', w: 2000, h: 900, offset: 10 }] }]);
   const shellIds = (s) => s.pieces.filter((id) => !/^L-/.test(id));
   test(`sewing: every bag's steps follow its seams (${M.length} cases)`, () => {
     for (const [style, o] of M) {

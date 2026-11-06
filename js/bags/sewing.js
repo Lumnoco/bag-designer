@@ -42,7 +42,7 @@ BD.sewing = (function () {
     if (!r || r.error) return { error: (r && r.error) || 'No design.', steps: [], phases: [] };
     const p = r.p || BD.state || {};
     if ((p.category || 'bags') !== 'bags') return { error: 'Sewing steps are for bags.', steps: [], phases: [] };
-    const f = (mm) => BD.units.fmt(mm, (BD.state && BD.state.units) || p.units || 'mm');
+    const f = (mm) => BD.units.fmt(mm, p.units || (BD.state && BD.state.units) || 'in');
     const pieces = r.pieces, seams = r.seams;
     const byId = (id) => pieces.find((x) => x.id === id);
     const pname = (id) => { const pc = byId(id); return pc ? pc.name : id; };
@@ -143,8 +143,10 @@ BD.sewing = (function () {
     const markHost = (lbl) => pieces.filter((pc) => pc.marks.some((m) => m.type === 'rect' && m.label === lbl)).map((pc) => pc.id);
     (p.pockets || []).forEach((pk, k) => {
       const n = k + 1, host = markHost(`Pocket ${n}`);
-      if (!host.length) return;
       const list = groups.pocket[n] || [];
+      delete groups.pocket[n];
+      // No marked spot (the pocket didn't fit): its own seams are still sewn once.
+      if (!host.length) { list.forEach((i) => seamStep(i, 'pockets', 'pocket', [])); return; }
       list.forEach((i) => seamStep(i, 'pockets', 'pocket', /zipper/.test(seams[i].name)
         ? ['Sew the upper facing to one side of the pocket zipper and the pocket body to the other, right sides together; topstitch both.', 'The zipper ends are caught later where the pocket\'s sides are stitched down.']
         : ['Bind the pocket\'s top edge before it goes on the bag.']));
@@ -156,6 +158,9 @@ BD.sewing = (function () {
         tips: ['Do this while the face is still flat: it is much harder once the bag is sewn.'],
         pieces: list.length ? uniq(list.flatMap((i) => idsOf(seams[i].a).concat(idsOf(seams[i].b)))) : [`pk${n}`], hosts: host });
     });
+
+    // Pocket seams no listed pocket claimed are still sewn, once each.
+    Object.keys(groups.pocket).forEach((n) => groups.pocket[n].forEach((i) => seamStep(i, 'pockets', 'pocket', [])));
 
     if (groups.org.length) {
       const host = uniq(ORG_MARKS.flatMap(markHost));
