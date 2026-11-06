@@ -3,13 +3,12 @@
 //
 // Network-first: online, every request goes to the network (revalidating the HTTP cache) and the
 // fresh copy replaces the cached one, so a new deploy reaches users on their next load whether or
-// not VERSION changed. Offline, or when the network takes longer than TIMEOUT_MS, the cached copy
-// is served. VERSION names the cache; `node tools/sw-version.js` stamps it with a hash of the shell
+// not VERSION changed. Only when the network fails (offline) is the cached copy served: a timeout
+// could mix files from two deploys, e.g. a new store.js with an old ui.js. VERSION names the cache; `node tools/sw-version.js` stamps it with a hash of the shell
 // so each deploy installs a fresh worker, which re-fetches everything and drops the old cache.
 // Only this origin's GETs are handled. Designs live in localStorage, which this never touches.
 const VERSION = 'f756c280cb';
 const CACHE = 'seam-allowance-' + VERSION;
-const TIMEOUT_MS = 4000;
 // The page's own stylesheet and scripts are read from index.html at install, so this list never
 // needs to follow index.html; these are the files it doesn't name directly.
 const EXTRA = ['manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
@@ -24,8 +23,12 @@ async function precache() {
   // Relative src/href values only (no "#…", "http:", "data:").
   const refs = [...html.matchAll(/\b(?:src|href)="([^"#:]+)"/g)].map((m) => m[1]);
   await cache.put('./', page);
+  // Any file missing fails the install, so a half-cached shell never replaces a working one.
   await Promise.all([...new Set(refs.concat(EXTRA))].map((u) =>
-    fetch(u, { cache: 'reload' }).then((r) => r.ok && cache.put(u, r)).catch(() => {})));
+    fetch(u, { cache: 'reload' }).then((r) => {
+      if (!r.ok) throw new Error(u + ': ' + r.status);
+      return cache.put(u, r);
+    })));
 }
 
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
@@ -44,17 +47,11 @@ async function networkFirst(e) {
   const cache = await caches.open(CACHE);
   // Every page load is index.html (routes live in the #hash), cached once under './'.
   const key = req.mode === 'navigate' ? './' : req;
-  const net = fetch(req, { cache: 'no-cache' }).then(async (res) => {
-    if (res.ok) await cache.put(key, res.clone());
+  try {
+    const res = await fetch(req, { cache: 'no-cache' });
+    if (res.ok) e.waitUntil(cache.put(key, res.clone()));
     return res;
-  });
-  e.waitUntil(net.catch(() => {}));
-  return new Promise((resolve) => {
-    let done = false;
-    const finish = (r) => { if (r && !done) { done = true; resolve(r); } return r; };
-    const fromCache = () => cache.match(key).then(finish);
-    const timer = setTimeout(fromCache, TIMEOUT_MS);
-    net.then((res) => { clearTimeout(timer); finish(res); },
-      () => { clearTimeout(timer); fromCache().then((r) => r || finish(Response.error())); });
-  });
+  } catch (err) {
+    return (await cache.match(key)) || Response.error();
+  }
 }
