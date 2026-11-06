@@ -94,6 +94,7 @@ BD.designs.sling = function (p, lining) {
     sA = lo;
   }
   const yA = rt + (sA - K1);
+  const qs = !!p.quickSwap;   // quick-swap clips: a D-ring tab at each end, a snap hook at each end of the strap
   const tabOut = Math.max(25, web);   // webbing showing past the seam: buckle tab, strap end
   [sA, Pf - sA].forEach((s, i) => {
     notch(face, s);
@@ -103,7 +104,7 @@ BD.designs.sling = function (p, lining) {
     const at = G.pointAt(face.finished, s), dx = i ? Math.cos(th) : -Math.cos(th), dy = -Math.sin(th);
     const ex = -dy * web / 2, ey = dx * web / 2, back = sa / Math.max(0.5, Math.cos(th));
     const c0 = { x: at.x - dx * back, y: at.y - dy * back }, c1 = { x: at.x + dx * tabOut, y: at.y + dy * tabOut };
-    face.marks.push({ type: 'path', style: 'place', label: i ? 'strap end' : 'buckle tab',
+    face.marks.push({ type: 'path', style: 'place', label: qs ? 'D-ring tab' : i ? 'strap end' : 'buckle tab',
       pts: [{ x: c0.x + ex, y: c0.y + ey }, { x: c1.x + ex, y: c1.y + ey }, { x: c1.x - ex, y: c1.y - ey }, { x: c0.x - ex, y: c0.y - ey }, { x: c0.x + ex, y: c0.y + ey }] },
     P.drill(c1.x + ex, c1.y + ey), P.drill(c1.x - ex, c1.y - ey));
   });
@@ -111,12 +112,22 @@ BD.designs.sling = function (p, lining) {
 
   // ---- Strap: one adjustable strap, slider at one end, buckle at the other ----
   const tabLen = 2 * (tabOut + sa);
-  out.hardware.push(
-    { item: `Webbing ${f(web)} — sling strap`, qty: 1, length: p.strapLength + sa + 150, note: `Max length ${f(p.strapLength)} + seam allowance + 150 mm for the slider and buckle folds` },
-    { item: `Webbing ${f(web)} — buckle tab`, qty: 1, length: tabLen, note: 'Fold round the buckle\'s female half; both ends in the seam',
-      guide: P.guide('Buckle tab guide', web, [[sa, 'seam line'], [tabLen / 2, 'fold (buckle bar)'], [tabLen - sa, 'seam line']]) },
-    { item: `Side-release buckle ${f(web)}`, qty: 1, note: 'Female half on the buckle tab, male half on the strap' },
-    { item: `Strap slider (tri-glide) ${f(web)}`, qty: 1, note: 'Adjusts the strap length' });
+  out.hardware.push({ item: `Webbing ${f(web)} — sling strap`, qty: 1, length: p.strapLength + sa + 150, note: qs
+    ? `Max length ${f(p.strapLength)} + seam allowance + 150 mm for the slider and the snap-hook folds`
+    : `Max length ${f(p.strapLength)} + seam allowance + 150 mm for the slider and buckle folds` });
+  if (qs) {
+    out.hardware.push(
+      { item: `Webbing ${f(web)} — D-ring tab`, qty: 2, length: tabLen, note: 'Fold round the D-ring; both ends in the seam',
+        guide: P.guide('D-ring tab guide', web, [[sa, 'seam line'], [tabLen / 2, 'fold (D-ring)'], [tabLen - sa, 'seam line']]) },
+      { item: `D-ring ${f(web)}`, qty: 2, note: 'One in each D-ring tab' },
+      { item: `Swivel snap hook ${f(web)}`, qty: 2, note: 'One on each end of the strap; clips to either D-ring so the strap swaps shoulders' });
+  } else {
+    out.hardware.push(
+      { item: `Webbing ${f(web)} — buckle tab`, qty: 1, length: tabLen, note: 'Fold round the buckle\'s female half; both ends in the seam',
+        guide: P.guide('Buckle tab guide', web, [[sa, 'seam line'], [tabLen / 2, 'fold (buckle bar)'], [tabLen - sa, 'seam line']]) },
+      { item: `Side-release buckle ${f(web)}`, qty: 1, note: 'Female half on the buckle tab, male half on the strap' });
+  }
+  out.hardware.push({ item: `Strap slider (tri-glide) ${f(web)}`, qty: 1, note: 'Adjusts the strap length' });
   if (p.strapPadLength > 0) {
     const L = p.strapPadLength, w = Math.max(p.strapPadWidth, web + 6);
     out.pieces.push(P.piece({ id: 'strappad', name: 'Strap pad', qty: 2, grain: 'horizontal', shape: G.rect(L, w, sa, sa, sa, sa), isRect: true, lineable: false,
@@ -126,7 +137,7 @@ BD.designs.sling = function (p, lining) {
     seam('Strap pad long edges', L, 2, true, E('strappad', 'top'), Rv('strappad', 'bottom'));
     out.specs.push(['Strap pad', `${f(L)} × ${f(w)}, slides on the strap`]);
   }
-  out.specs.push(['Strap', `${f(p.strapLength)} max, ${f(web)} webbing; slider and side-release buckle, so it can be worn on either shoulder`]);
+  out.specs.push(['Strap', `${f(p.strapLength)} max, ${f(web)} webbing; slider and ${qs ? 'a snap hook at each end clipped to the D-ring tabs: unclip and swap ends to move it to the other shoulder' : 'side-release buckle, so it can be worn on either shoulder'}`]);
 
   // ---- Back panel: padding layers ----
   const faceShape = () => ({ pts: face.finished.map((q) => ({ x: q.x, y: q.y })), sa: face.saList.slice(), tags: face.tags.slice(), edges: face.edges });
@@ -192,6 +203,27 @@ BD.designs.sling = function (p, lining) {
       out.hardware.push({ item: 'Shock cord 3 mm — cinch', qty: 1, length: 2 * (xs[n - 1] - xs[0]) + 300, note: 'Laced through the gear loops' }, { item: 'Cord lock', qty: 1 });
     }
     out.specs.push(['Gear loops', `${n} under the front, ${f(L)} long`]);
+  }
+
+  // ---- Expansion zip: an extra gusset band behind a zip round the back seam ----
+  if (p.expandZip) {
+    const ex = Math.max(10, p.expandDepth), hw = ex / 2, z = P.zipper(p), s = out.seams.find((x) => /^Back face to /.test(x.name));
+    const Lb = s.length, notches = BD.bags.checks.measure(out.pieces, s.a).notches;
+    // Two halves: one sewn to the back face, one to the gusset, the zip between. Zipped, the pleat folds inside the bag; opened, they lie flat.
+    const half = (id, name, top, bottom) => P.piece({ id, name, grain: 'horizontal', shape: G.rect(Lb, hw, top, sa, bottom, sa), isRect: true, lineable: false,
+      notches: notches.map((x) => ({ x, y: 0 })), note: 'Folds in half lengthwise to tuck inside when the zip is closed.' });
+    const A = half('expandA', 'Expansion band — back half', sa, z.zipSA), B = half('expandB', 'Expansion band — gusset half', z.zipSA, sa);
+    out.pieces.push(A, B);
+    const orig = Object.assign({}, s);
+    Object.assign(s, { name: 'Back face to expansion band', a: orig.a, b: E('expandA', 'top') });
+    out.seams.splice(out.seams.indexOf(s) + 1, 0,
+      { name: 'Expansion zip', length: Lb, count: 1, bound: false, a: E('expandA', 'bottom'), b: E('expandB', 'top') },
+      { name: 'Expansion band to gusset + zipper panel', length: Lb, count: 1, bound: orig.bound, a: E('expandB', 'bottom'), b: orig.b });
+    const zl = Lb + 2 * 25;
+    out.hardware.push({ item: `${z.size} coil zipper — expansion`, qty: 1, length: zl, note: `Round the back seam; includes 25 mm trim each end. Pull the ends into the zipper panel's end seams.` });
+    const gMean = gArea / gLen, vOpen = (area(face) + area(front)) / 2 * (gMean + ex) / 1e6;
+    out.mockup.volumeOpen = vOpen * 1e6;
+    out.specs.push(['Expansion zip', `Opens ${f(ex)} deeper round the back seam`], ['Volume expanded (approx.)', `${vOpen.toFixed(1)} L`]);
   }
   return out;
 };

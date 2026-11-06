@@ -19,7 +19,7 @@ BD.schema = (function () {
     baseShape: 'round', baseDiameter: 7 * IN, baseL: 10 * IN, baseWd: 6 * IN,
     closure: 'rolltop', rollAllowance: 4 * IN, channelWidth: 1 * IN, rollStrapLength: 3 * IN, bodyPanels: 1,
     pockets: [],
-    anchorDrop: 0, anchorAngle: 20, strapPadLength: 14 * IN, strapPadWidth: 2 * IN, backPadding: 'foam', backPocket: true, backPocketTop: 2 * IN, gearLoops: 2,
+    anchorDrop: 0, anchorAngle: 20, strapPadLength: 14 * IN, strapPadWidth: 2 * IN, backPadding: 'foam', backPocket: true, backPocketTop: 2 * IN, gearLoops: 2, quickSwap: false, expandZip: false, expandDepth: 1.5 * IN,
     shellFabric: 'bagShell', liningFabric: 'bagLining', fabricWidth: 56 * IN, liningWidth: 56 * IN,
     contrastFabric: '', meshFabric: '', paddingFabric: '', pieceFabrics: {}, allowRotate: true, cutGap: 0.25 * IN, waste: 10,
     paper: 'letter', printRects: true, rollLength: 0, unfold: false, pairs: 'mirror',
@@ -165,7 +165,7 @@ BD.schema = (function () {
     // Sling (BD.designs.sling): strap tabs, strap pad, back panel layers and pocket, gear loops.
     { title: 'Strap & back panel', cat: 'bags', group: 'hardware', show: isSling,
       summary: (p, f) => [`tabs ${p.anchorAngle || 0}° up`, p.strapPadLength > 0 ? `${f(p.strapPadLength)} pad` : '',
-        { foam: 'padded back', spacer: 'spacer-mesh back' }[p.backPadding] || '', p.backPocket ? 'hidden pocket' : '', p.gearLoops > 0 ? `${p.gearLoops} gear loops` : ''].filter(Boolean).join(', '), fields: [
+        { foam: 'padded back', spacer: 'spacer-mesh back' }[p.backPadding] || '', p.backPocket ? 'hidden pocket' : '', p.gearLoops > 0 ? `${p.gearLoops} gear loops` : '', p.quickSwap ? 'quick-swap strap' : '', p.expandZip ? 'expansion zip' : ''].filter(Boolean).join(', '), fields: [
       { key: 'anchorDrop', label: 'Strap tabs below top', type: 'len', help: '0 = halfway down the ends' },
       { key: 'anchorAngle', label: 'Strap tab angle', type: 'num', unit: '°', help: '0 = straight out of the end; tilts the tabs up' },
       { key: 'strapPadLength', label: 'Shoulder pad length (0 = none)', type: 'len' },
@@ -173,7 +173,10 @@ BD.schema = (function () {
       { key: 'backPadding', label: 'Back panel', type: 'select', options: [['foam', 'Foam + backing'], ['spacer', 'Spacer mesh'], ['none', 'Plain']] },
       { key: 'backPocket', label: 'Hidden back pocket (magnets)', type: 'bool' },
       { key: 'backPocketTop', label: 'Pocket opening below top', type: 'len', show: (p) => p.backPocket },
-      { key: 'gearLoops', label: 'Gear loops under the bag', type: 'int' }
+      { key: 'gearLoops', label: 'Gear loops under the bag', type: 'int' },
+      { key: 'quickSwap', label: 'Quick-swap strap clips', type: 'bool', help: 'D-ring tabs and snap hooks, so the strap moves to the other shoulder' },
+      { key: 'expandZip', label: 'Expansion zip', type: 'bool', help: 'An extra gusset band behind a zip, for more volume' },
+      { key: 'expandDepth', label: 'Expansion depth', type: 'len', show: (p) => p.expandZip }
     ] },
     // Interior organiser (BD.organiser): sewn to the lining, or inside an unlined bag.
     { title: 'Interior organiser', cat: 'bags', group: 'hardware', show: (p) => BD.organiser.available(p),

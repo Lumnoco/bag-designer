@@ -33,11 +33,11 @@ module.exports = ({ load, test, assert }) => {
       M.push(['pouch', Object.assign({ construction: 'wrapGusset', seamFinish }, o)], ['tote', Object.assign({ construction: 'wrapGusset', seamFinish }, o)]);
     }
     // Sling: plain, untapered, with everything, with the organiser on the backing or the lining.
-    for (const o of [{}, { frontInset: 0, gussetTop: 0, zipDrop: 0 }, { backPadding: 'spacer', zipEnds: 'tabs' }, { backPadding: 'none', backPocket: false, gearLoops: 0, strapPadLength: 0 }, EXTRAS, ORG, MESH]) {
+    for (const o of [{}, { frontInset: 0, gussetTop: 0, zipDrop: 0 }, { backPadding: 'spacer', zipEnds: 'tabs' }, { backPadding: 'none', backPocket: false, gearLoops: 0, strapPadLength: 0 }, EXTRAS, ORG, MESH, { quickSwap: true }, { expandZip: true, quickSwap: true }, { expandZip: true, frontInset: 0 }]) {
       M.push(['sling', Object.assign({ seamFinish }, o)]);
     }
     // Clamshell.
-    for (const o of [{}, { frontInset: 12, gussetTop: 60, gussetBase: 110 }, { baseGusset: 150, zipEnds: 'tabs', zipPulls: 2 }]) {
+    for (const o of [{}, { frontInset: 12, gussetTop: 60, gussetBase: 110 }, { baseGusset: 150, zipEnds: 'tabs', zipPulls: 2 }, { expandZip: true }]) {
       M.push(['pouch', Object.assign({ construction: 'wrapGusset', clamshell: true, seamFinish }, o)], ['sling', Object.assign({ clamshell: true, seamFinish }, o)]);
     }
     // Split fronts: a colour block and a shouldered top (darts), with pockets and the organiser.

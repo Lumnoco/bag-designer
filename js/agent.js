@@ -94,7 +94,7 @@ BD.agent = (function () {
     hemDepth: [10, 80], hemTurn: [0, 25], channelWidth: [10, 60], rollAllowance: [50, 200], rollStrapLength: [30, 200],
     webWidth: [10, 50], handleCount: [0, 4], handleLength: [150, 1500], handleAttach: [15, 80], handleSpacing: [30, 400],
     loopCount: [0, 8], loopLength: [15, 100], strapLength: [600, 1600],
-    anchorDrop: [0, 300], anchorAngle: [0, 60], strapPadLength: [0, 500], strapPadWidth: [25, 100], backPocketTop: [0, 150], gearLoops: [0, 4],
+    anchorDrop: [0, 300], anchorAngle: [0, 60], strapPadLength: [0, 500], strapPadWidth: [25, 100], backPocketTop: [0, 150], gearLoops: [0, 4], expandDepth: [10, 150],
     orgCells: [2, 6], cutGap: [0, 20], waste: [0, 50], reliefRadius: [10, 100], rollLength: [0, 5000],
     'ap.sa': [0, 15], 'ap.posture': [0, 100], 'ap.collarHeight': [0, 100], 'ap.dropTail': [0, 100], 'ap.lengthAdj': [-100, 150],
     'ap.pocketHeight': [100, 300], 'ap.bindWidth': [6, 20], 'ap.bindReduction': [0, 20], 'ap.shortSleeve': [100, 350]

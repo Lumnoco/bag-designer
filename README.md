@@ -160,7 +160,7 @@ The file is the app's own `.json` (what *Save as file* writes), so *File → Ope
 | Zippered box pouch | Body wrap + end panels · Faces + wrap-around gusset · Boxed corners |
 | Tote / open-top | Boxed corners · Faces + wrap-around gusset · Body wrap + end panels |
 | Roll-top / stuff sack | Round, oval or rectangular base panel · Boxed corners; roll-top or drawcord |
-| Sling bag | Faces + wrap-around gusset, tapered, zipper over the top and down the sides |
+| Sling bag | Faces + wrap-around gusset, tapered, zipper over the top and down the sides; optional quick-swap strap clips (D-rings + snap hooks) and an expansion zip (extra gusset band behind a zip) |
 
 Seam finishes are **bound**, **unlined raw edge** and **fully lined**. Lined designs get
 lining pieces generated from the same rules, reduced by the "lining reduction" value.
