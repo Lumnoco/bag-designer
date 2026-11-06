@@ -130,9 +130,9 @@ BD.designs.sling = function (p, lining) {
   out.hardware.push({ item: `Strap slider (tri-glide) ${f(web)}`, qty: 1, note: 'Adjusts the strap length' });
   if (p.strapPadLength > 0) {
     const L = p.strapPadLength, w = Math.max(p.strapPadWidth, web + 6);
-    out.pieces.push(P.piece({ id: 'strappad', name: 'Strap pad', qty: 2, grain: 'horizontal', shape: G.rect(L, w, sa, sa, sa, sa), isRect: true, lineable: false,
+    out.pieces.push(P.piece({ id: 'strappad', name: 'Strap pad', qty: 2, grain: 'horizontal', shape: G.rect(L, w, sa, sa, sa, sa), isRect: true, lineable: false, sew: { how: 'applied', onto: 'strap' },
       notches: [{ x: L / 2, y: 0 }, { x: L / 2, y: w }], note: 'Two layers round the foam; leave the ends open for the strap.' }));
-    out.pieces.push(P.piece({ id: 'strapfoam', name: 'Strap pad foam', material: 'padding', grain: 'horizontal', shape: G.rect(L - 6, w - 6, 0, 0, 0, 0), isRect: true, lineable: false,
+    out.pieces.push(P.piece({ id: 'strapfoam', name: 'Strap pad foam', material: 'padding', grain: 'horizontal', shape: G.rect(L - 6, w - 6, 0, 0, 0, 0), isRect: true, lineable: false, sew: { how: 'inserted' },
       note: 'No seam allowance: 3 mm inside the pad\'s stitch line.' }));
     seam('Strap pad long edges', L, 2, true, E('strappad', 'top'), Rv('strappad', 'bottom'));
     out.specs.push(['Strap pad', `${f(L)} × ${f(w)}, slides on the strap`]);
@@ -142,14 +142,14 @@ BD.designs.sling = function (p, lining) {
   // ---- Back panel: padding layers ----
   const faceShape = () => ({ pts: face.finished.map((q) => ({ x: q.x, y: q.y })), sa: face.saList.slice(), tags: face.tags.slice(), edges: face.edges });
   if (p.backPadding === 'spacer') {
-    out.pieces.push(P.piece({ id: 'backmesh', name: 'Back spacer mesh', material: 'padding', shape: faceShape(), lineable: false,
+    out.pieces.push(P.piece({ id: 'backmesh', name: 'Back spacer mesh', material: 'padding', shape: faceShape(), lineable: false, sew: { how: 'applied', onto: 'face' },
       note: 'Over the outside of the back face, mesh to the wearer; baste inside the seam allowance.' }));
     out.specs.push(['Back panel', 'Spacer mesh over the back face']);
   } else if (p.backPadding !== 'none') {
     const i = 3, sa0 = { top: 0, right: 0, bottom: 0, left: 0 };
-    out.pieces.push(P.piece({ id: 'backfoam', name: 'Back padding', material: 'padding', shape: G.roundedRect(W - 2 * i, H - 2 * i, rt === rb ? Math.max(0, rt - i) : { tl: Math.max(0, rt - i), tr: Math.max(0, rt - i), br: Math.max(0, rb - i), bl: Math.max(0, rb - i) }, sa0), lineable: false,
+    out.pieces.push(P.piece({ id: 'backfoam', name: 'Back padding', material: 'padding', shape: G.roundedRect(W - 2 * i, H - 2 * i, rt === rb ? Math.max(0, rt - i) : { tl: Math.max(0, rt - i), tr: Math.max(0, rt - i), br: Math.max(0, rb - i), bl: Math.max(0, rb - i) }, sa0), lineable: false, sew: { how: 'inserted' },
       note: `No seam allowance: ${i} mm inside the stitch line.` }));
-    out.pieces.push(P.piece({ id: 'backing', name: 'Back panel backing', shape: faceShape(), lineable: false,
+    out.pieces.push(P.piece({ id: 'backing', name: 'Back panel backing', shape: faceShape(), lineable: false, sew: { how: 'applied', onto: 'face' },
       note: 'Padding between this and the back face; baste the layers together inside the seam allowance.' }));
     out.specs.push(['Back panel', 'Back face + padding + backing, basted as one']);
     // The backing is the face's outline in the face's cut coordinates: the organiser is sewn to it before it is basted on.
@@ -174,7 +174,7 @@ BD.designs.sling = function (p, lining) {
     });
     // Notches where the back face has them along the pocket's edge.
     const ns = [sb, sA, sBR, Pf / 2, Pf - sBR, Pf - sA, Pf - sb].filter((s) => s > s0 + 1 && s < s1 - 1).map((s) => ({ s: W + s - s0 }));
-    out.pieces.push(P.piece({ id: 'bpocket', name: 'Hidden back pocket', shape, marks, notches: ns, lineable: false,
+    out.pieces.push(P.piece({ id: 'bpocket', name: 'Hidden back pocket', shape, marks, notches: ns, lineable: false, sew: { how: 'applied', onto: 'face' },
       note: `${bound ? 'Bind' : 'Hem'} the opening with a magnet under each mark; baste over the back panel inside the seam allowance.` }));
     seam('Back pocket to back face (baste)', s1 - s0, 1, false, E('bpocket', 'face'), E('face', [s0, s1]));
     if (bound) seam('Back pocket opening (binding)', W, 1, true, E('bpocket', 'top'), null);
@@ -217,9 +217,14 @@ BD.designs.sling = function (p, lining) {
     out.pieces.push(A, B);
     const orig = Object.assign({}, s);
     Object.assign(s, { name: 'Back face to expansion band', a: orig.a, b: E('expandA', 'top') });
+    delete s.sew;
+    // Sewn up (BD.sew): the zip is an opening; the bands' ends go into the zipper panel's end seams.
     out.seams.splice(out.seams.indexOf(s) + 1, 0,
-      { name: 'Expansion zip', length: Lb, count: 1, bound: false, a: E('expandA', 'bottom'), b: E('expandB', 'top') },
-      { name: 'Expansion band to gusset + zipper panel', length: Lb, count: 1, bound: orig.bound, a: E('expandB', 'bottom'), b: orig.b });
+      { name: 'Expansion zip', length: Lb, count: 1, bound: false, a: E('expandA', 'bottom'), b: E('expandB', 'top'), zip: Lb },
+      Object.assign({ name: 'Expansion band to gusset + zipper panel', length: Lb, count: 1, bound: orig.bound, a: E('expandB', 'bottom'), b: orig.b },
+        orig.sew ? { sew: orig.sew.map(([, b]) => [E('expandB', 'bottom'), b]) } : {}));
+    (out.finishes = out.finishes || []).push({ name: 'Expansion band ends (in the zipper panel end seams)', how: 'caught',
+      edges: [E('expandA', 'left'), E('expandA', 'right'), E('expandB', 'left'), E('expandB', 'right')] });
     const zl = Lb + 2 * 25;
     out.hardware.push({ item: `${z.size} coil zipper — expansion`, qty: 1, length: zl, note: `Round the back seam; includes 25 mm trim each end. Pull the ends into the zipper panel's end seams.` });
     const gMean = gArea / gLen, vOpen = (area(face) + area(front)) / 2 * (gMean + ex) / 1e6;

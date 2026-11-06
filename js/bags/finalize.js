@@ -22,6 +22,8 @@ BD.categories.bags = {
     BD.bagFabrics.assign(p, shell.pieces);
     const pieces = shell.pieces.slice();
     let seams = shell.seams.slice();
+    // Edges finished without a seam (hems, openings; BD.sew), and the lining's below.
+    let finishes = (shell.finishes || []).slice();
     const hardware = shell.hardware.slice();
     const specs = shell.specs.slice();
     const warnings = shell.warnings.slice();
@@ -55,6 +57,11 @@ BD.categories.bags = {
         pieces.push(x);
       });
       liningSeams = BD.bags.checks.lining(lin.seams);
+      const has = new Set(pieces.map((x) => x.id));
+      (lin.finishes || []).forEach((x) => {
+        const edges = [].concat(x.edges).map((e) => Object.assign({}, e, { piece: 'L-' + e.piece })).filter((e) => has.has(e.piece));
+        if (edges.length) finishes.push(Object.assign({}, x, { name: 'Lining — ' + x.name, edges }));
+      });
       faces = (lin.inside || []).map((h) => Object.assign({}, h, { piece: 'L-' + h.piece }));
     }
 
@@ -97,6 +104,6 @@ BD.categories.bags = {
     const fabrics = BD.bagFabrics.table(p, pieces);
     // Seam checks: shell seams plus the lining's own (not listed, same construction).
     const checks = BD.bags.checks.run(seams.concat(liningSeams), pieces, p.units);
-    return { pieces, seams, hardware, specs, warnings, mockup: shell.mockup, fabrics, binding, checks };
+    return { pieces, seams, liningSeams, finishes, hardware, specs, warnings, mockup: shell.mockup, fabrics, binding, checks };
   }
 };

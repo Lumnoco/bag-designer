@@ -246,7 +246,8 @@ BD.organiser = (function () {
       const role = fabricRole(p);
       const tag = groups.length > 1 ? ` (${g.hosts.map((h) => h.name).join(', ')})` : '';
       const r = pieces(g.L, { p, F: g.F, id: groups.length > 1 ? '-' + (i + 1) : '', tag, role, f });
-      r.pieces.forEach((pc) => { if (pc.material === 'shell') pc.material = role; });
+      // Sewn flat inside its face, not part of the bag's shell (BD.sew).
+      r.pieces.forEach((pc) => { if (pc.material === 'shell') pc.material = role; pc.sew = { how: 'applied', onto: g.hosts[0].piece }; });
       out.pieces.push(...r.pieces); out.seams.push(...r.seams); out.hardware.push(...r.hardware); out.warnings.push(...r.warnings);
       if (r.parts.length) out.specs.push([`Interior organiser${groups.length > 1 ? ' — ' + g.hosts.map((h) => h.name).join(', ') : ''}`, r.parts.join('; ') + (g.F > 1 ? `, on each of ${g.F} faces` : '')]);
     });

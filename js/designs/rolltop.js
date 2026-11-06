@@ -13,6 +13,8 @@ BD.designs.rolltop = function (p, lining) {
   // a, b: the two sides the seam joins (see BD.parts.edgePath).
   const seam = (name, length, count, bound, a, b) => out.seams.push({ name, length, count, bound, a, b });
   const E = P.edge, Rv = P.rev;
+  const last = () => out.seams[out.seams.length - 1];
+  let topEdges, topCount = 1;   // the open top's edges, channel-hemmed or sewn to the lining (BD.sew)
 
   const roll = p.closure === 'rolltop';
   const pack = BD.designs.rolltop.backpack(p);   // backpack carry (KEV-406): a separate back panel, straps and a back pad
@@ -53,12 +55,18 @@ BD.designs.rolltop = function (p, lining) {
       out.hosts.back = { pieceId: 'back', cx: wt / 2, top: R, dir: 1 };
       ids.back = 'back';
       seam('Side seams', hp - c, 2, true, E('panel', 'right'), Rv('back', 'left'));
+      last().sew = [[E('panel', 'right'), Rv('back', 'left')], [E('back', 'right'), Rv('panel', 'left')]];
       seam('Base seam', wt - 2 * c, 1, true, E('panel', 'base'), Rv('back', 'base'));
       seam('Boxed corners', D, 2, true, [Rv('panel', 'rh'), Rv('back', 'lh')], [E('panel', 'rv'), E('back', 'lv')]);
+      last().sew = [[[Rv('panel', 'rh'), Rv('back', 'lh')], [E('panel', 'rv'), E('back', 'lv')]], [[Rv('back', 'rh'), Rv('panel', 'lh')], [E('back', 'rv'), E('panel', 'lv')]]];
+      topEdges = [E('panel', 'top'), E('back', 'top')];
     } else {
       seam('Side seams', hp - c, 2, true, ...bx.side);
+    if (bx.sew.side) last().sew = bx.sew.side;
       if (!fold) seam('Base seam', wt - 2 * c, 1, true, ...bx.base);
       seam('Boxed corners', D, 2, true, ...bx.corner);
+    if (bx.sew.corner) last().sew = bx.sew.corner;
+      topEdges = bx.top;
     }
     mock = { type: 'box', W: L, D, H: Hb, open: true };
   } else {
@@ -103,9 +111,13 @@ BD.designs.rolltop = function (p, lining) {
     out.hosts.front = { pieceId: 'body', cx: Wb / 2, top: R, dir: 1 };
     out.hosts.back = out.hosts.front;
     seam('Body vertical seam', Hb, panels, true, E('body', 'right'), Rv('body', 'left'));
+    topEdges = E('body', 'top'); topCount = panels;
     // Base all round from notch 0 (the body seam), against the body's bottom edge(s) left to right.
     seam('Base to body', C, 1, true, E('base'), panels === 2 ? [Rv('body', 'bottom'), Rv('body', 'bottom')] : Rv('body', 'bottom'));
   }
+
+  out.finishes = [lining ? { name: 'Top edge (to the shell)', how: 'lining', edges: topEdges, count: topCount, opening: 'Top opening' }
+    : { name: roll ? 'Stiffener channel' : 'Drawcord channel', how: 'hem', edges: topEdges, count: topCount, opening: 'Top opening' }];
 
   out.specs.push(['Body circumference', f(C)]);
   out.specs.push(['Body height', `${f(H)} usable${roll ? ` + ${f(R)} roll zone = ${f(Hb)}` : ''}`]);
@@ -163,11 +175,12 @@ BD.designs.rolltop = function (p, lining) {
     out.hardware.push({ item: `Ladder-lock ${f(web)}`, qty: 2, note: 'On the bottom tabs: the strap\'s free end threads through to adjust' });
     if (padded) {
       const PL = Math.round(Math.min(0.7 * strapLen, 500)), w = sw;
-      out.pieces.push(P.piece({ id: 'strappad', name: 'Shoulder strap pad', qty: 4, grain: 'horizontal', shape: G.rect(PL, w, sa, sa, sa, sa), isRect: true, lineable: false,
+      out.pieces.push(P.piece({ id: 'strappad', name: 'Shoulder strap pad', qty: 4, grain: 'horizontal', shape: G.rect(PL, w, sa, sa, sa, sa), isRect: true, lineable: false, sew: { how: 'applied', onto: 'strap' },
         notches: [{ x: PL / 2, y: 0 }, { x: PL / 2, y: w }], note: 'Two layers round the foam on each strap; leave the ends open for the webbing.' }));
-      out.pieces.push(P.piece({ id: 'strapfoam', name: 'Shoulder strap foam', qty: 2, material: 'padding', grain: 'horizontal', shape: G.rect(PL - 6, w - 6, 0, 0, 0, 0), isRect: true, lineable: false,
+      out.pieces.push(P.piece({ id: 'strapfoam', name: 'Shoulder strap foam', qty: 2, material: 'padding', grain: 'horizontal', shape: G.rect(PL - 6, w - 6, 0, 0, 0, 0), isRect: true, lineable: false, sew: { how: 'inserted' },
         note: 'No seam allowance: 3 mm inside the pad\'s stitch line.' }));
       seam('Strap pad long edges', PL, 4, true, E('strappad', 'top'), Rv('strappad', 'bottom'));
+      last().sew = [0, 1, 2, 3].map((k) => [P.nth(E('strappad', 'top'), k), P.nth(Rv('strappad', 'bottom'), k ^ 1)]);   // two pads of two layers
       out.specs.push(['Strap pads', `${f(PL)} × ${f(w)}, slide on the straps`]);
     }
     if (p.packHaul) {
@@ -181,9 +194,9 @@ BD.designs.rolltop = function (p, lining) {
       if (ph < 80) out.warnings.push('No room for the back pad between the anchors and the base — raise the height or move the anchors up.');
       else {
         const rr = Math.min(15, ph / 4, pw / 4), sa0 = { top: 0, right: 0, bottom: 0, left: 0 };
-        out.pieces.push(P.piece({ id: 'backpanel', name: 'Back panel cover', shape: G.roundedRect(pw, ph, rr, { top: sa, right: sa, bottom: sa, left: sa }), lineable: false,
+        out.pieces.push(P.piece({ id: 'backpanel', name: 'Back panel cover', shape: G.roundedRect(pw, ph, rr, { top: sa, right: sa, bottom: sa, left: sa }), lineable: false, sew: { how: 'applied', onto: bb.pieceId },
           note: 'Two layers (or spacer mesh) round the foam; sew to the back after the strap anchors are stitched, covering their ends.' }));
-        out.pieces.push(P.piece({ id: 'backfoam', name: 'Back panel foam', material: 'padding', shape: G.roundedRect(pw - 6, ph - 6, Math.max(0, rr - 3), sa0), lineable: false,
+        out.pieces.push(P.piece({ id: 'backfoam', name: 'Back panel foam', material: 'padding', shape: G.roundedRect(pw - 6, ph - 6, Math.max(0, rr - 3), sa0), lineable: false, sew: { how: 'inserted' },
           note: 'No seam allowance: 3 mm inside the cover\'s stitch line.' }));
         place(bb.cx, pw, d0, d1, 'back panel');
         out.specs.push(['Back panel', `${f(pw)} × ${f(ph)} foam pad on the back, over the strap anchors`]);

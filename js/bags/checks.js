@@ -86,7 +86,7 @@ BD.bags.checks = (function () {
   // The lining reruns the generator, so its seams name the unprefixed pieces.
   function lining(seams) {
     const L = (side) => side && [].concat(side).map((e) => (e.piece ? Object.assign({}, e, { piece: 'L-' + e.piece }) : e));
-    return seams.map((s) => Object.assign({}, s, { name: 'Lining — ' + s.name, a: L(s.a), b: L(s.b) }));
+    return seams.map((s) => Object.assign({}, s, { name: 'Lining — ' + s.name, a: L(s.a), b: L(s.b) }, s.sew ? { sew: s.sew.map((x) => x.map(L)) } : {}));
   }
 
   return { TOL, run, measure, lining };

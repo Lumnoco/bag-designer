@@ -37,6 +37,7 @@ BD.parts = (function () {
     const z = zipper(p);
     const out = { hardware: [], pieces: [] };
     const pulls = p.zipPulls || 1;
+    const onZip = { how: 'applied', onto: 'zipper' };   // end tabs wrap the zipper's ends (BD.sew)
     if (p.zipEnds === 'tabs') {
       const t = p.tabLength, tuck = 10;
       const coil = span - 2 * t + 2 * tuck;
@@ -48,7 +49,7 @@ BD.parts = (function () {
         shape: G.rect(z.tape + 12, 2 * (t + sa + tuck), 0, 0, 0, 0),
         note: `Fold in half over coil end (${tuck} mm tuck), topstitch, trim flush with tape.`,
         marks: [{ type: 'line', x1: 0, y1: t + sa + tuck, x2: z.tape + 12, y2: t + sa + tuck, style: 'fold', label: 'fold' }],
-        isRect: true, lineable: false
+        isRect: true, lineable: false, sew: onZip
       }));
     } else {
       const coil = span + 2 * sa + 50;
@@ -94,7 +95,7 @@ BD.parts = (function () {
       w: bb.w, h: bb.h, finW: fb.w, finH: fb.h,
       grain: o.grain || 'vertical',
       isRect: !!o.isRect, lineable: o.lineable !== false,
-      mirror: !!o.mirror, note: o.note || '', tx, ty
+      mirror: !!o.mirror, note: o.note || '', sew: o.sew || null, tx, ty
     };
   }
 
@@ -125,11 +126,14 @@ BD.parts = (function () {
   // pattern (or the two halves of the folded one), so each seam pairs an edge
   // with its mirror. A boxed corner joins the cut-out's horizontal edges
   // (meeting at the side seam) to its vertical edges (meeting at the base).
+  // Folded, one piece makes both sides, so `sew` lists the left side's seams
+  // too (BD.sew): give it to the seam as its `sew`.
   function boxedSeams(id, fold) {
     const E = (e) => edge(id, e), R = (e) => rev(id, e);
     return fold
-      ? { top: [E('top'), R('bottom')], side: [E('right'), R('right2')], corner: [[R('rh'), R('rh2')], E('rv')] }
-      : { top: [E('top'), R('top')], side: [E('right'), R('left')], base: [E('base'), R('base')], corner: [[R('rh'), R('lh')], [E('rv'), E('lv')]] };
+      ? { top: [E('top'), R('bottom')], side: [E('right'), R('right2')], corner: [[R('rh'), R('rh2')], E('rv')],
+        sew: { side: [[E('right'), R('right2')], [R('left'), E('left2')]], corner: [[[R('rh'), R('rh2')], E('rv')], [[E('lh'), E('lh2')], R('lv')]] } }
+      : { top: [E('top'), R('top')], side: [E('right'), R('left')], base: [E('base'), R('base')], corner: [[R('rh'), R('lh')], [E('rv'), E('lv')]], sew: {} };
   }
 
   // ---- Seam sides ----
@@ -140,6 +144,9 @@ BD.parts = (function () {
   // two strips. b is null when the other side is tape (binding).
   const edge = (piece, e) => ({ piece, edge: e });
   const rev = (piece, e) => ({ piece, edge: e, rev: true });
+  // The same edge on copy k of a piece cut more than once (BD.sew reads a
+  // seam's instances from these when its `sew` list spells them out).
+  const nth = (ref, k) => Object.assign({}, ref, { copy: k });
 
   // Stitch line of an edge on a piece (or a shape), run with the outline
   // (clockwise) or reversed: a named edge (G.nameEdges; rectangles have top/
@@ -214,22 +221,23 @@ BD.parts = (function () {
         { type: 'rect', x: x0, y: top, w: pk.w, h: pk.h, label, style: 'place' },
         drill(x0, top), drill(x0 + pk.w, top), drill(x0, top + pk.h), drill(x0 + pk.w, top + pk.h));
       const sideSA = p.sa;
+      const onto = { how: 'applied', onto: host.pieceId };   // topstitched onto its face (BD.sew)
       if (pk.type === 'zip') {
         const z = zipper(p);
         const upper = 20;
         const lowerH = pk.h - upper - z.exposed;
-        out.pieces.push(piece({ id: `pk${n}u`, name: `${label} — upper facing`, material, shape: G.rect(pk.w, upper, sideSA, sideSA, z.zipSA, sideSA), isRect: true, lineable: false }));
-        out.pieces.push(piece({ id: `pk${n}l`, name: `${label} — pocket body`, material, shape: G.rect(pk.w, Math.max(lowerH, 10), z.zipSA, sideSA, sideSA, sideSA), isRect: true, lineable: false }));
+        out.pieces.push(piece({ id: `pk${n}u`, name: `${label} — upper facing`, material, shape: G.rect(pk.w, upper, sideSA, sideSA, z.zipSA, sideSA), isRect: true, lineable: false, sew: onto }));
+        out.pieces.push(piece({ id: `pk${n}l`, name: `${label} — pocket body`, material, shape: G.rect(pk.w, Math.max(lowerH, 10), z.zipSA, sideSA, sideSA, sideSA), isRect: true, lineable: false, sew: onto }));
         const zl = pk.w + 2 * sideSA + 20;
         out.hardware.push({ item: `${z.size} coil zipper — ${label}`, qty: 1, length: zl, note: 'Ends caught in pocket side seams',
           guide: guide(`Zipper guide — ${label}`, z.tape, [[10 + sideSA, 'seam line'], [zl / 2, 'centre'], [zl - 10 - sideSA, 'seam line']]) });
         out.hardware.push({ item: `${z.size} zipper pull`, qty: 1, note: label });
-        out.seams.push({ name: `${label} zipper`, length: pk.w, count: 2, bound: false, a: edge(`pk${n}u`, 'bottom'), b: edge(`pk${n}l`, 'top') });
+        out.seams.push({ name: `${label} zipper`, length: pk.w, count: 2, bound: false, a: edge(`pk${n}u`, 'bottom'), b: edge(`pk${n}l`, 'top'), zip: pk.w });
       } else {
         const topAllow = p.seamFinish === 'bound' ? 0 : (p.hemDepth + p.hemTurn);
         out.pieces.push(piece({
           id: `pk${n}`, name: `${label} — slip`, material, shape: G.rect(pk.w, pk.h, topAllow, sideSA, sideSA, sideSA),
-          isRect: true, lineable: false,
+          isRect: true, lineable: false, sew: onto,
           note: p.seamFinish === 'bound' ? 'Bind top edge before attaching.' : 'Hem top edge before attaching.',
           marks: topAllow ? [{ type: 'line', x1: 0, y1: 0, x2: pk.w, y2: 0, style: 'fold', label: 'hem fold' }] : []
         }));
@@ -258,5 +266,5 @@ BD.parts = (function () {
     return hw;
   }
 
-  return { ZIPPERS, zipper, zipperRun, piece, boxedPanel, boxedSeams, edge, rev, edgePath, edgeLength, drill, pleat, guide, handleMarks, pockets, webbingExtras };
+  return { ZIPPERS, zipper, zipperRun, piece, boxedPanel, boxedSeams, edge, rev, nth, edgePath, edgeLength, drill, pleat, guide, handleMarks, pockets, webbingExtras };
 })();

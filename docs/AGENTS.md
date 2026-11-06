@@ -14,7 +14,8 @@ Scripts can call the same functions through `BD.agent` (`js/agent.js`).
 1. **Pick a starting point.** Choose the type closest to what they want (see the
    [question guide](#question-guide)). It starts with that type's preset sizes.
 2. **Adjust.** Set what their answers decide. Leave everything else at its default.
-3. **Check.** Run `check` after every change. Act on each `fix`. Errors stop the PDF.
+3. **Check.** Run `check` after every change. Act on each `fix`. Errors stop the PDF. Before the PDF,
+   run `sew` too: it sews the pieces up on paper (see below).
 4. **Fix**, then check again, until there are no errors. Read the warnings out to them.
 5. **Preview.** Use `fits` with the things they want to carry, `summary` for size, volume, fabric and
    notions, and `preview` for the pieces and a 3D mockup.
@@ -25,6 +26,7 @@ Scripts can call the same functions through `BD.agent` (`js/agent.js`).
 node tools/seam.js new pouch pouch.json
 node tools/seam.js set pouch.json W=9in H=6in D=3in construction=wrapGusset clamshell=true seamFinish=lined
 node tools/seam.js check pouch.json
+node tools/seam.js sew pouch.json
 node tools/seam.js fits pouch.json phone=163x78x9 charger=60x60x30
 node tools/seam.js summary pouch.json
 node tools/seam.js preview pouch.json out/
@@ -54,6 +56,12 @@ node tools/seam.js help
   or a misspelt setting only shows up there. A warning that a setting "has no effect" means it doesn't
   apply to this style.
 - **Sizes are finished sizes** (the outside of the sewn bag). Seam allowance is added for you.
+- **`sew <file>` sews the bag up on paper.** It joins the pieces along their seams and checks three
+  things: every edge is sewn exactly once, hemmed or bound, or part of an opening; edges sewn end to end
+  meet, the notches meet and no seam is twisted; and the pieces close into a bag with just the openings
+  it should have, each zipper as long as the opening it closes. Each problem names the seam or the piece,
+  what's wrong and a fix. It exits 1 while there are errors. A problem here is a drafting bug, not
+  something to fix with settings: tell the person and report it. Garments aren't sewn yet.
 - Lists and objects are JSON:
   `pockets='[{"type":"slip","panel":"front","w":150,"h":180,"offset":50}]'`,
   `pieceFabrics='{"gusset":"contrast"}'` (piece ids are in `summary`).
