@@ -90,6 +90,9 @@ node tools/seam.js describe [key]                  # JSON Schema of the settings
 node tools/seam.js set pouch.json W=8in construction=wrapGusset clamshell=true
 node tools/seam.js check pouch.json                # errors and warnings: { field, problem, fix }
 node tools/seam.js fits pouch.json phone=163x78x9 charger=60x60x30
+node tools/seam.js starts                          # starting points by use, each with why
+node tools/seam.js start cameraCube cam.json camera=130x100x90:snug
+node tools/seam.js size-for pouch.json phone=163x78x9 charger=60x60x30 --write
 node tools/seam.js summary pouch.json              # pieces, inside size, litres, yardage, notions
 node tools/seam.js compare old.json pouch.json     # what changed, and what shapes each piece
 node tools/seam.js preview pouch.json out/         # pieces (1:1 SVG) and the 3D mockup
@@ -109,11 +112,20 @@ node tools/seam.js pdf pouch.json [--spec]         # pattern PDF or spec sheet
   inside: the lining when lined, the front face of a tapered bag, the narrowest gusset width and the
   corner radius; a roll-top's round, oval or rectangular base. It gives the room left each way and
   the items' total volume against the bag's.
+- **starts / start / size-for** (`js/know.js`, `BD.know`): starting points by use (toiletry pouch,
+  camera cube, tech pouch, pencil case, market tote, stuff sack, dry bag, sling) and sizing for the
+  contents: each item gets room (`snug` 6 mm, `easy` 15 mm, `roomy` 30 mm), they're packed in up to
+  three layers for the least fabric, and W/H/D (or the base) are set and grown until each item fits
+  and goes in through the zipper. The design keeps a `brief` (`start`, `items`, `shoulder`), and
+  **check** then also warns about an item that doesn't fit or won't pass the zipper opening, a
+  handle drop too short for a shoulder, a pocket wider or taller than its face, a zipper light for
+  the use, and more layers at a seam than the Maker profile's machine sews.
 - **pdf** refuses while `check` has errors (`--force` writes it anyway).
 
 The file is the app's own `.json` (what *Save as file* writes), so *File → Open file…* opens it.
 `js/agent.js` (`BD.agent`) has the same calls for scripts: `describe()`, `design(file)`,
-`create(type)`, `set(p, key, value)`, `check(p)`, `summary(p)`, `fits(p, items)`, `preview(p)`,
+`create(type)`, `set(p, key, value)`, `check(p)`, `summary(p)`, `fits(p, items)`, `sizeFor(p, items)`,
+`starts()`, `start(id, items)`, `preview(p)`,
 `compare(a, b)`, `pdf(p, kind)` and `file(p)`.
 
 ## Styles and constructions
