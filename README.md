@@ -80,6 +80,9 @@ draft a bag through `tools/seam.js`: no API key, no account, nothing to install 
 size, total and judgement, so the AI never estimates a size itself. Every command prints JSON and
 every number is millimetres (a length you `set` may carry a unit: `10in`, `3 5/8in`, `25cm`).
 
+An AI should read [`docs/AGENTS.md`](docs/AGENTS.md) first: the loop, the questions to ask, defaults
+for technical fabrics, a glossary and what isn't supported yet.
+
 ```
 node tools/seam.js new pouch pouch.json            # start from a type's preset
 node tools/seam.js describe [key]                  # JSON Schema of the settings
