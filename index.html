@@ -85,7 +85,7 @@
 
       <section class="tab" id="tab-pattern" role="tabpanel" aria-labelledby="tabbtn-pattern">
         <div class="toolbar">
-          <span class="legend"><i class="lg cut"></i>cut line <i class="lg seam"></i>seam line <i class="lg fold"></i>fold <i class="lg place"></i>placement <i class="lg notch"></i>notch</span>
+          <span class="legend"><i class="lg cut"></i>cut line <i class="lg seam"></i>seam line <i class="lg fold"></i>fold <i class="lg place"></i>placement <i class="lg notch"></i>notch<span class="lgx" data-lg="drill" hidden><svg class="lg-ic" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="3"/><path d="M1 6h10M6 1v10"/></svg>drill mark: punch through the paper</span><span class="lgx" data-lg="pleat" hidden><i class="lg fold"></i><i class="lg place"></i>pleat: fold along the dashed line onto the dotted one</span><span class="lgx" data-lg="snip" hidden><i class="lg snip"></i>relief snip: cut in to the line, no further</span></span>
           <span class="zoom">
             <button type="button" class="btn ghost sm" id="btnPreview" aria-pressed="true" title="Show or hide the 3D preview">Preview</button>
             <button type="button" class="btn ghost sm" data-zoom="-" aria-label="Zoom out">−</button>
@@ -201,6 +201,7 @@
   <script src="js/pdfexport.js"></script>
   <script src="js/store.js"></script>
   <script src="js/agent.js"></script>
+  <script src="js/know.js"></script>
   <script src="js/handoff.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/home.js"></script>

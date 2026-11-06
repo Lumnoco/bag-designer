@@ -220,6 +220,10 @@ p.note { margin: 0; color: var(--ink-2); font-size: 12px; }
 .lg.seam { border-top: 1.5px dashed var(--seam); }
 .lg.fold { border-top: 1.5px dashed var(--fold); }
 .lg.place { border-top: 1.5px dotted var(--place); }
+.lgx { display: inline-flex; align-items: center; gap: 2px; }
+.lgx[hidden] { display: none; }
+.lg-ic { width: 12px; height: 12px; margin-left: 8px; stroke: var(--place); fill: none; stroke-width: 1; }
+.lg.snip { border-top: 3px solid var(--place); width: 8px; }
 .lg.notch { width: 2px; height: 10px; border: 0; background: var(--ink); }
 .canvas { position: absolute; inset: 0; overflow: auto; background: var(--canvas); border-radius: 8px; border: 1px solid var(--line);
   background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 24px 24px; }

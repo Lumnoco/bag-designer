@@ -103,7 +103,8 @@ BD.designs.rolltop = function (p, lining) {
       const stiff = C / 2 - 2 * sa - 10;
       out.hardware.push({ item: 'Stiffener strip (HDPE / plastic)', qty: 2, length: stiff, note: `${f(Math.max(0, p.channelWidth - 4))} wide — one per side of the flattened top` });
       out.hardware.push({ item: `Side-release buckle ${f(p.webWidth)}`, qty: 1 });
-      out.hardware.push({ item: `Webbing ${f(p.webWidth)} — buckle tabs`, qty: 2, length: p.rollStrapLength + 50, note: 'One at each end of the channel; male on one, female on the other' });
+      out.hardware.push({ item: `Webbing ${f(p.webWidth)} — buckle tabs`, qty: 2, length: p.rollStrapLength + 50, note: 'One at each end of the channel; male on one, female on the other',
+        guide: P.guide('Buckle tab webbing guide', p.webWidth, [[p.rollStrapLength, 'strap length (rest is for the fold)']]) });
     } else {
       out.hardware.push({ item: 'Drawcord', qty: 1, length: C + 400, note: 'Circumference + 200 mm tails each side' });
       out.hardware.push({ item: 'Cord lock', qty: 1 });

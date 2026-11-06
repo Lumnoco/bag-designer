@@ -72,6 +72,14 @@ window.BD = window.BD || {};
     w.line = (s, size, o) => { size = size || 3.2; w.need(size * 1.6); w.pg.fill(0.1, 0.1, 0.1).text((o && o.x) || M, w.y, s, size, o); w.y += size * 1.55; };
     w.head = (s) => { w.need(14); w.line(s, 4.2, { bold: true }); };
     const clip = (s, width, size) => { const max = Math.floor(width / (size * 0.52)); s = String(s); return s.length > max ? s.slice(0, max - 2) + '..' : s; };
+    w.wrap = (s, size, x, o2) => {
+      const max = Math.max(20, Math.floor((PW - M - x) / (size * (o2 && o2.bold ? 0.56 : 0.52))));
+      let line = '';
+      String(s).split(/\s+/).forEach((word) => {
+        if (line && (line + ' ' + word).length > max) { w.line(line, size, Object.assign({ x }, o2)); line = word; } else line = line ? line + ' ' + word : word;
+      });
+      if (line) w.line(line, size, Object.assign({ x }, o2));
+    };
     w.table = (cols, rows, size) => {
       size = size || 2.9;
       w.need(size * 4);
@@ -312,14 +320,7 @@ window.BD = window.BD || {};
   function sewSteps(w, res) {
     const o = BD.sewing && BD.sewing.steps(res);
     if (!o || o.error || !o.steps.length) return;
-    const wrap = (s, size, x, o2) => {
-      const max = Math.max(20, Math.floor((w.PW - M - x) / (size * (o2 && o2.bold ? 0.56 : 0.52))));
-      let line = '';
-      String(s).split(/\s+/).forEach((word) => {
-        if (line && (line + ' ' + word).length > max) { w.line(line, size, Object.assign({ x }, o2)); line = word; } else line = line ? line + ' ' + word : word;
-      });
-      if (line) w.line(line, size, Object.assign({ x }, o2));
-    };
+    const wrap = w.wrap;
     w.newPage();
     w.head('How to sew it');
     w.line('Follow the steps in order. Each says what to join, which notches to match and how to finish it.', 3);
@@ -335,6 +336,19 @@ window.BD = window.BD || {};
         s.tips.forEach((t) => wrap(`- ${t}`, 2.8, M + 5));
         w.y += 1.5;
       });
+    });
+  }
+
+  // The maker's own build notes (KEV-392) for this design, if any: what worked, what to change.
+  function buildNotes(w, st) {
+    const n = BD.store && BD.store.buildNotes ? BD.store.buildNotes(st) : null;
+    if (!n) return;
+    w.y += 3; w.need(24);
+    w.head('Build notes');
+    [['What worked', n.worked], ['What to change next time', n.change]].filter((x) => x[1]).forEach(([k, v]) => {
+      w.need(12); w.line(k, 3.1, { bold: true });
+      v.split(/\n+/).forEach((para) => w.wrap(para, 2.9, M + 3));
+      w.y += 1.5;
     });
   }
 
@@ -375,6 +389,7 @@ window.BD = window.BD || {};
     w.y += 3;
     drawOverview(w, res, st, c);
     if (!apparel) sewSteps(w, res);
+    buildNotes(w, st);
     return doc.build();
   };
 

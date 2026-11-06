@@ -254,15 +254,20 @@ module.exports = ({ load, test, assert }) => {
     assert.equal(BD.output.guides(off.r, off.p).length, 0, 'off by default');
     const items = on.r.hardware.filter((h) => h.guide), guides = BD.output.guides(on.r, on.p);
     assert.equal(guides.length, items.length, 'one guide per item that has one');
-    assert.ok(items.length === 3, 'handles, loop tabs and the pocket zipper: ' + items.map((h) => h.item).join(' | '));
+    assert.ok(items.length === 4, 'binding tape, handles, loop tabs and the pocket zipper: ' + items.map((h) => h.item).join(' | '));
     guides.forEach((g, i) => {
       const h = items[i];
-      assert.near(g.w, h.length, 1e-6, g.name + ' is the cut length');
+      assert.near(g.w, h.guide.length || h.length, 1e-6, g.name + ' is the cut length');
       assert.near(g.h, h.guide.w, 1e-6, g.name + ' is the item width');
-      assert.equal(g.qty, h.qty, g.name + ' quantity');
+      assert.equal(g.qty, h.guide.qty || h.qty, g.name + ' quantity');
       assert.equal(g.marks.length, h.guide.marks.length, g.name + ' ticks');
       g.marks.forEach((m, k) => { assert.near(m.x1, h.guide.marks[k].at, 1e-6, g.name + ' tick position'); assert.ok(m.x1 >= 0 && m.x1 <= g.w, g.name + ' tick inside'); });
     });
+    // KEV-404: binding tape is one guide for the longest seam (not the whole roll), counted once per bound seam run.
+    const bind = guides.find((g) => /Binding/.test(g.name)), bound = on.r.seams.filter((x) => x.bound);
+    assert.ok(bind && bind.w < on.r.hardware[0].length, 'binding guide is one seam, not the roll');
+    assert.near(bind.w, Math.max(...bound.map((x) => x.length)) + 2 * on.p.bindOverlap, 1e-6, 'binding guide: longest seam plus the overrun');
+    assert.equal(bind.qty, bound.reduce((t, x) => t + x.count, 0), 'binding guide: one per seam run');
     const handle = guides.find((g) => /handle/.test(g.name)), hw = on.r.hardware.find((h) => /handles/.test(h.item));
     assert.near(handle.marks[0].x1, on.p.handleAttach, 1e-6, 'handle: bag edge one attach length in');
     assert.near(handle.w - handle.marks[2].x1, on.p.handleAttach, 1e-6, 'handle: and from the other end');
@@ -290,13 +295,20 @@ module.exports = ({ load, test, assert }) => {
     }
     // Zipper ends: tabs mark where the tab ends, otherwise the seam lines.
     const tabs = bagWith('pouch', { construction: 'wrapGusset', zipEnds: 'tabs', paperGuides: true }), seam = bagWith('pouch', { construction: 'wrapGusset', paperGuides: true });
-    assert.equal(BD.output.guides(tabs.r, tabs.p)[0].marks.map((m) => m.label).join(), 'tab edge,centre,tab edge');
-    const sg = BD.output.guides(seam.r, seam.p)[0];
+    assert.equal(BD.output.guides(tabs.r, tabs.p).find((g) => /Zipper/.test(g.name)).marks.map((m) => m.label).join(), 'tab edge,centre,tab edge');
+    const sg = BD.output.guides(seam.r, seam.p).find((g) => /Zipper/.test(g.name));
     assert.equal(sg.marks.map((m) => m.label).join(), 'seam line,centre,seam line');
     assert.near(sg.marks[0].x1, 25 + seam.p.sa, 1e-6, '25 mm trim + seam allowance');
     // Apparel has no roll items.
     const jersey = apparel('raceJersey');
     assert.equal(BD.output.guides(jersey.r, Object.assign({}, jersey.p, { paperGuides: true })).length, 0, 'apparel');
+  });
+  test('spec sheet prints the maker\'s build notes (KEV-404), and nothing when there are none', async () => {
+    const a = bagWith('tote', {}), none = await pdfText(BD.pdfSpec(a.r, a.p));
+    assert.ok(!none.includes('Build notes'), 'no heading without notes');
+    const p = Object.assign({}, a.p, { buildNotes: { worked: 'Binding went on cleanly', change: 'Longer handles', updated: 1 } });
+    const buf = await pdfText(BD.pdfSpec(a.r, p));
+    assert.ok(buf.includes('(Build notes) Tj') && buf.includes('Binding went on cleanly') && buf.includes('Longer handles'), 'notes printed');
   });
 };
 
