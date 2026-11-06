@@ -7,11 +7,11 @@
 // could mix files from two deploys, e.g. a new store.js with an old ui.js. VERSION names the cache; `node tools/sw-version.js` stamps it with a hash of the shell
 // so each deploy installs a fresh worker, which re-fetches everything and drops the old cache.
 // Only this origin's GETs are handled. Designs live in localStorage, which this never touches.
-const VERSION = 'be7abcc8cd';
+const VERSION = '98d240124a';
 const CACHE = 'seam-allowance-' + VERSION;
 // The page's own stylesheet and scripts are read from index.html at install, so this list never
 // needs to follow index.html; these are the files it doesn't name directly.
-const EXTRA = ['manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const EXTRA = ['docs/AGENTS.md', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => e.waitUntil(precache().then(() => self.skipWaiting())));
 

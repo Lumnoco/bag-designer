@@ -49,10 +49,24 @@ BD.handoff = (function () {
   const utf8 = (s) => new TextEncoder().encode(s);
   const unutf8 = (b) => new TextDecoder('utf-8', { fatal: true }).decode(b);
 
-  async function pipe(bytes, Stream, mode) {
-    const stream = new Blob([bytes]).stream().pipeThrough(new Stream(mode));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
+  async function pipe(bytes, Stream, mode, max) {
+    const reader = new Blob([bytes]).stream().pipeThrough(new Stream(mode)).getReader(), parts = [];
+    let n = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      n += value.length;
+      // A crafted link could inflate to gigabytes; stop well before that freezes the tab.
+      if (max && n > max) { reader.cancel(); throw new RangeError('too big'); }
+      parts.push(value);
+    }
+    const out = new Uint8Array(n);
+    let at = 0;
+    parts.forEach((v) => { out.set(v, at); at += v.length; });
+    return out;
   }
+  // A design file is a few kB; these are far above any real one.
+  const MAX_LINK = 200000, MAX_FILE = 2000000;
 
   // ---- Links ----
   async function encode(file) {
@@ -65,10 +79,12 @@ BD.handoff = (function () {
   async function decode(payload) {
     const m = String(payload || '').trim().match(/^([zj])\.([A-Za-z0-9_-]*)/);
     if (!m || !m[2]) throw new Error('That isn\'t a Seam Allowance design link.');
+    if (m[2].length > MAX_LINK) throw new Error('That link is far longer than any design, so it wasn\'t opened.');
     let bytes = fromB64(m[2]);
     if (m[1] === 'z') {
       if (typeof g.DecompressionStream !== 'function') throw new Error('This browser is too old to open compressed design links. Update it, or ask for the design as a JSON block instead.');
-      try { bytes = await pipe(bytes, g.DecompressionStream, 'deflate-raw'); } catch (e) {
+      try { bytes = await pipe(bytes, g.DecompressionStream, 'deflate-raw', MAX_FILE); } catch (e) {
+        if (e instanceof RangeError) throw new Error('That link opens to far more than any design, so it wasn\'t opened.');
         throw new Error('The link is cut short or damaged, so the design can\'t be read. Copy the whole link again.');
       }
     }
@@ -228,5 +244,13 @@ BD.handoff = (function () {
     });
   }
 
-  return { encode, decode, link, extract, read, parse, primer, prompt, FALLBACK, hasMeasurements, withoutMeasurements, review, toB64, fromB64 };
+  // What leaves the app: the design without the person's own build notes.
+  function forSharing(file) {
+    if (!file) return file;
+    const f = clone(file), d = f.design || f;
+    delete d.buildNotes;
+    return f;
+  }
+
+  return { encode, decode, link, extract, read, parse, primer, prompt, FALLBACK, hasMeasurements, withoutMeasurements, forSharing, review, toB64, fromB64, MAX_LINK, MAX_FILE };
 })();

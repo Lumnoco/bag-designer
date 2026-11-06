@@ -124,4 +124,25 @@ module.exports = ({ load, test, assert }) => {
     same(H.extract(t).file, f, 'the copied text reads back as the same design');
     assert.ok(/don't have a design yet/.test(H.prompt('P', null)));
   });
+
+  test('handoff: oversized links and inflate bombs are refused before they freeze the tab', async () => {
+    const rejects = async (pr, re) => { let msg = null; try { await pr; } catch (e) { msg = e.message; } assert.ok(msg && re.test(msg), `rejected with ${re}: ${msg}`); };
+    await rejects(H.decode('j.' + 'A'.repeat(H.MAX_LINK + 4)), /far longer than any design/);
+    // A few kB of compressed zeros that would inflate to ~10 MB.
+    const zeros = new Uint8Array(10 * 1000 * 1000);
+    const z = await new Response(new Blob([zeros]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
+    const bomb = 'z.' + H.toB64(new Uint8Array(z));
+    assert.ok(bomb.length < H.MAX_LINK, 'the bomb itself is short');
+    await rejects(H.decode(bomb), /far more than any design/);
+  });
+
+  test('handoff: build notes never leave the app; the design otherwise travels whole', () => {
+    const f = file('pouch', { W: 280 });
+    f.design.buildNotes = { worked: 'private', change: 'private', updated: 1 };
+    const s = H.forSharing(f);
+    assert.ok(!('buildNotes' in s.design), 'stripped');
+    assert.ok('buildNotes' in f.design, 'the original is untouched');
+    s.design.buildNotes = f.design.buildNotes;
+    same(s, f, 'nothing else changed');
+  });
 };

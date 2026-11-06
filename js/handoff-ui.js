@@ -13,7 +13,7 @@ BD.handoffUI = (function () {
 
   // The open design as a file, or null on Home / the Library.
   const current = () => (document.body.dataset.view === 'design' && ST.current && BD.state ? { app: 'bag-designer', version: 1, design: ST.exportDesign(BD.state) } : null);
-  const shareable = (file) => (file && H.hasMeasurements(file) && !$('aiMeasure').checked ? H.withoutMeasurements(file) : file);
+  const shareable = (file) => H.forSharing(file && H.hasMeasurements(file) && !$('aiMeasure').checked ? H.withoutMeasurements(file) : file);
   const f = (mm) => U.fmt(mm, ST.settings.units, { denom: ST.settings.denom });
   const isHttp = () => /^https?:$/.test(location.protocol);
 
@@ -100,7 +100,7 @@ BD.handoffUI = (function () {
     c.settings.forEach((x) => rows.push(`${esc(x.title)}: ${esc(show(x.from, x.mm))} → <b>${esc(show(x.to, x.mm))}</b>`));
     c.pieces.added.forEach((x) => rows.push(`New piece: <b>${esc(x.name)}</b>`));
     c.pieces.removed.forEach((x) => rows.push(`Piece removed: ${esc(x.name)}`));
-    c.pieces.changed.forEach((x) => rows.push(`${esc(x.name)}: ${x.cut ? `cut ${size(x.cut.from)} → <b>${size(x.cut.to)}</b>` : x.qty ? `cut ${x.qty.from} → <b>${x.qty.to}</b>` : esc(x.outline || 'changed')}`));
+    c.pieces.changed.forEach((x) => rows.push(`${esc(x.name)}: ${x.cut ? `cut ${size(x.cut.from)} → <b>${size(x.cut.to)}</b>` : x.qty ? `cut ${esc(x.qty.from)} → <b>${esc(x.qty.to)}</b>` : esc(x.outline || 'changed')}`));
     if (c.sizes && c.sizes.volumeLitres) rows.push(`Volume: ${c.sizes.volumeLitres.from} → <b>${c.sizes.volumeLitres.to} L</b>`);
     (c.yardage || []).forEach((y) => rows.push(`${esc(y.role)} fabric to buy: ${f(y.from)} → <b>${f(y.to)}</b>`));
     if ((c.notions || []).length) rows.push(`Notions: ${c.notions.map((n) => esc(n.item)).join(', ')} changed`);
@@ -114,7 +114,10 @@ BD.handoffUI = (function () {
     out.innerHTML = '<p class="note">Checking…</p>';
     const r = await H.read($('aiReply').value);
     if (!r.ok) { out.innerHTML = `<p class="ai-bad">${esc(r.error)}</p>`; return; }
-    const base = current(), rv = H.review(r.file, base);
+    // A top shared without measurements comes back with the standard block's:
+    // compare it against the same stripped design, and put the person back on Add.
+    const raw = current(), stripped = !!(raw && H.hasMeasurements(raw) && !H.hasMeasurements(r.file));
+    const base = stripped ? H.withoutMeasurements(raw) : raw, rv = H.review(r.file, base);
     const c = rv.check, name = r.file.design.name || 'Untitled';
     if (!c.ok) {
       out.innerHTML = `<p class="ai-bad">This reply can't be used yet: ${c.errors.length === 1 ? 'one problem' : c.errors.length + ' problems'}. Nothing was changed.</p>${problemList(c.errors, 'bad')}
@@ -123,7 +126,7 @@ BD.handoffUI = (function () {
         c.errors.map((e) => `- ${e.problem} ${e.fix || ''}`.trim()).join('\n'), $('aiCopyText'), $('aiProblemsState'), 'Copied. Paste it into your AI.'));
       return;
     }
-    pending = { file: r.file, base };
+    pending = { file: r.file, base, person: stripped ? { profile: raw.design.ap.profile, profileId: raw.design.ap.profileId } : null };
     out.innerHTML = `<p class="ai-ok">“${esc(name)}” checks out${c.seams ? `: ${c.seams.passed} of ${c.seams.checked} seams match` : ''}.</p>
       ${base ? changes(rv.compare) : ''}
       ${c.warnings.length ? `<h4>Worth a look</h4>${problemList(c.warnings, 'warn')}` : ''}
@@ -137,6 +140,10 @@ BD.handoffUI = (function () {
     if (!pending) return;
     const d = JSON.parse(JSON.stringify(pending.file.design));
     if (pending.base && d.name && d.name === pending.base.design.name) d.name += ' (AI)';
+    if (pending.person && d.ap && !H.hasMeasurements({ design: d })) {
+      d.ap.profile = JSON.parse(JSON.stringify(pending.person.profile));
+      if (pending.person.profileId) d.ap.profileId = pending.person.profileId;
+    }
     const id = ST.importFile(d);
     pending = null;
     $('aiReply').value = ''; $('aiResult').innerHTML = '';
@@ -158,20 +165,13 @@ BD.handoffUI = (function () {
     if (focus === 'link' && file) { $('aiLinkSec').scrollIntoView({ block: 'start' }); $('aiLink').focus(); }
   }
 
-  // #/import/<payload>: add the design, as File → Open does, unless it can't draft.
-  async function openLink(payload) {
-    const back = () => location.replace('#/');
-    let file;
-    try { file = await H.decode(decodeURIComponent(payload || '')); } catch (e) { back(); alert(e.message); return; }
-    const c = H.review(file, null).check;
-    if (!c.ok) {
-      back();
-      open();
-      $('aiReply').value = location.href.replace(/#.*$/, '') + '#/import/' + payload;
-      check();
-      return;
-    }
-    location.replace('#/design/' + ST.importFile(file.design));
+  // #/import/<payload>: never adds on its own. The link opens in the paste-back
+  // box, checked, and nothing joins the Library until the person presses Add.
+  function openLink(payload) {
+    location.replace('#/');
+    open();
+    $('aiReply').value = location.href.replace(/#.*$/, '') + '#/import/' + (payload || '');
+    check();
   }
 
   document.querySelectorAll('[data-ai]').forEach((b) => b.addEventListener('click', () => open(b.dataset.ai)));

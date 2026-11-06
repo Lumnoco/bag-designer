@@ -7,7 +7,7 @@
 # index.html, css/, js/, and the install/offline files (manifest.webmanifest, sw.js, icons/).
 set -e
 cd "$(dirname "$0")/.."
-if ! git diff --quiet HEAD -- index.html css js manifest.webmanifest sw.js icons; then
+if ! git diff --quiet HEAD -- index.html css js manifest.webmanifest sw.js icons docs/AGENTS.md; then
   echo "The app files have uncommitted changes; commit them first." >&2
   exit 1
 fi
@@ -15,6 +15,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/.vercel"
 cp -R index.html css js manifest.webmanifest sw.js icons "$tmp/"
+mkdir "$tmp/docs" && cp docs/AGENTS.md "$tmp/docs/"
 cp .vercel/project.json "$tmp/.vercel/"
 echo "Deploying $(git rev-parse --short HEAD)…"
 vercel deploy --prod --yes --cwd "$tmp"

@@ -1,7 +1,8 @@
 # Deploy only the app itself. Everything at the root is excluded except
 # the page, styles and scripts (plus the install/offline files: manifest,
 # service worker and icons), so examples (personal measurements), tests,
-# docs and anything added later stay off the public site.
+# docs and anything added later stay off the public site. The one doc that ships is
+# the AI primer, which "Design with AI" copies (js/handoff.js fetches it).
 /*
 !/index.html
 !/css
@@ -9,3 +10,6 @@
 !/manifest.webmanifest
 !/sw.js
 !/icons
+!/docs
+/docs/*
+!/docs/AGENTS.md
