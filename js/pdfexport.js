@@ -3,7 +3,8 @@
 //                          cut list, sheet plan) + 1:1 tiled sheets. A0 and
 //                          plotter rolls: pattern pages only.
 //   BD.pdfSpec(res, st)    spec sheet on Letter / A4: flats, measurements,
-//                          fit, specs, seam checks, cut list, notions, overview.
+//                          fit, specs, seam checks, cut list, notions, overview,
+//                          and for bags the sewing steps (BD.sewing).
 window.BD = window.BD || {};
 
 (function () {
@@ -307,6 +308,36 @@ window.BD = window.BD || {};
     w.y += packed.length * s + 6;
   }
 
+  // How to sew it (KEV-393): BD.sewing's steps on their own pages, wrapped to the width.
+  function sewSteps(w, res) {
+    const o = BD.sewing && BD.sewing.steps(res);
+    if (!o || o.error || !o.steps.length) return;
+    const wrap = (s, size, x, o2) => {
+      const max = Math.max(20, Math.floor((w.PW - M - x) / (size * (o2 && o2.bold ? 0.56 : 0.52))));
+      let line = '';
+      String(s).split(/\s+/).forEach((word) => {
+        if (line && (line + ' ' + word).length > max) { w.line(line, size, Object.assign({ x }, o2)); line = word; } else line = line ? line + ' ' + word : word;
+      });
+      if (line) w.line(line, size, Object.assign({ x }, o2));
+    };
+    w.newPage();
+    w.head('How to sew it');
+    w.line('Follow the steps in order. Each says what to join, which notches to match and how to finish it.', 3);
+    o.phases.forEach((ph) => {
+      w.y += 2;
+      w.need(20);
+      w.line(ph.title, 3.8, { bold: true });
+      ph.steps.forEach((n) => {
+        const s = o.steps[n - 1];
+        w.need(14);
+        wrap(`${s.n}. ${s.title}`, 3.1, M, { bold: true });
+        [['Join', s.join], ['Notches', s.notches], ['Finish', s.finish]].filter((x) => x[1]).forEach(([k, v]) => wrap(`${k}: ${v}`, 2.8, M + 5));
+        s.tips.forEach((t) => wrap(`- ${t}`, 2.8, M + 5));
+        w.y += 1.5;
+      });
+    });
+  }
+
   BD.pdfSpec = function (res, st) {
     const paper = smallPaper(st);
     const c = fmts(res, st), f = c.f;
@@ -343,6 +374,7 @@ window.BD = window.BD || {};
     summary(w, res, st, c);
     w.y += 3;
     drawOverview(w, res, st, c);
+    if (!apparel) sewSteps(w, res);
     return doc.build();
   };
 

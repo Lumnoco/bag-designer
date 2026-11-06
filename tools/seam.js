@@ -31,6 +31,8 @@ carry a unit instead ("10in", "3 5/8in", "25cm").
   preview <file> [dir]              write <name>-pieces.svg (1:1) and <name>-mockup.svg
   pdf <file> [out.pdf] [--spec]     write the pattern PDF (or the spec sheet);
                                     refuses while check has errors (--force to override)
+  steps <file> [n]                  the sewing steps in order (bags); with n, step n,
+                                    the next step and what's done and left
   compare <a> <b> [--no-shapers]    what changed from a to b, and the settings
                                     that shape each changed piece
 
@@ -155,6 +157,11 @@ function parseItem(BD, s, i) {
       const buf = Buffer.from(await A.pdf(p, spec ? 'spec' : 'pattern'));
       write(dest, buf);
       return out({ wrote: dest, bytes: buf.length, paper: p.paper, check: { ok: c.ok, errors: c.errors.length, warnings: c.warnings.length, seams: c.seams } });
+    }
+    case 'steps': {
+      const r = A.steps(readDesign(pos[0]), pos[1]);
+      out(r);
+      return done(r.error ? 2 : 0);
     }
     case 'compare': {
       if (pos.length < 2) fail('Usage: compare <a> <b>');

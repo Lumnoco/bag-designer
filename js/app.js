@@ -100,7 +100,8 @@
     // Same rule as the spec sheet itself: Letter, or A4 for A4 paper and for large formats in mm.
     const small = p.paper === 'a4' || (paper.large && p.units === 'mm') ? 'A4' : 'Letter';
     $('specNote').textContent = (p.category === 'apparel' ? 'Flats, measurements, ease table, seam checks, cut list, notions and yardage'
-      : 'Specs, cut list, notions, seams, yardage and an overview of every piece') + ` on ${small}.`;
+      : 'Specs, cut list, notions, seams, yardage, an overview of every piece and the sewing steps') + ` on ${small}.`;
+    makeSteps(p);
     let cfg = {};
     try { cfg = JSON.parse(localStorage.getItem('bagDesigner.projector')) || {}; } catch (e) { /* storage blocked */ }
     $('projNote').textContent = cfg.calibrated ? 'Calibrated in this browser.' : 'Not calibrated yet: it opens on the calibration square.';
@@ -108,6 +109,18 @@
     const n = p.buildNotes || {};
     ['worked', 'change'].forEach((k) => { const t = $('bn-' + k); if (document.activeElement !== t) t.value = n[k] || ''; });
     $('bnState').textContent = n.updated && (n.worked || n.change) ? 'Saved ' + new Date(n.updated).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + '.' : '';
+  }
+
+  // How to sew it (KEV-393): BD.sewing's ordered steps for a bag; tops don't have them yet.
+  function makeSteps(p) {
+    const bag = p.category !== 'apparel', o = bag && result && !result.error ? BD.sewing.steps(result) : null;
+    $('mkSewCard').hidden = !bag;
+    if (!o || o.error) { $('sewNote').textContent = (o && o.error) || ''; $('sewList').innerHTML = ''; return; }
+    $('sewNote').textContent = `${o.steps.length} steps in order, from cutting to the finishing touches. The spec sheet prints them too.`;
+    const li = (s) => `<li value="${s.n}"><b>${esc(s.title)}</b>` +
+      [['Join', s.join], ['Notches', s.notches], ['Finish', s.finish]].filter((x) => x[1]).map(([k, v]) => `<p><span class="muted">${k}:</span> ${esc(v)}</p>`).join('') +
+      (s.tips.length ? `<ul>${s.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '') + '</li>';
+    $('sewList').innerHTML = o.phases.map((ph) => `<h4>${esc(ph.title)}</h4><ol>${ph.steps.map((n) => li(o.steps[n - 1])).join('')}</ol>`).join('');
   }
 
   // Build notes ("How did it turn out?"): saved with the design, a moment after typing stops.

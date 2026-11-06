@@ -97,6 +97,7 @@ node tools/seam.js summary pouch.json              # pieces, inside size, litres
 node tools/seam.js compare old.json pouch.json     # what changed, and what shapes each piece
 node tools/seam.js preview pouch.json out/         # pieces (1:1 SVG) and the 3D mockup
 node tools/seam.js pdf pouch.json [--spec]         # pattern PDF or spec sheet
+node tools/seam.js steps pouch.json [4]            # sewing steps in order; with n, step n and what's next
 ```
 
 - **describe** is built from the step sections in `js/schema.js` and `js/apparel/schema.js`, so it
@@ -121,12 +122,14 @@ node tools/seam.js pdf pouch.json [--spec]         # pattern PDF or spec sheet
   handle drop too short for a shoulder, a pocket wider or taller than its face, a zipper light for
   the use, and more layers at a seam than the Maker profile's machine sews.
 - **pdf** refuses while `check` has errors (`--force` writes it anyway).
+- **steps** gives the order to sew a bag in (below); `steps <file> 4` answers "I'm on step 4, what
+  now?" with that step, the next one, and what's done and left.
 
 The file is the app's own `.json` (what *Save as file* writes), so *File → Open file…* opens it.
 `js/agent.js` (`BD.agent`) has the same calls for scripts: `describe()`, `design(file)`,
 `create(type)`, `set(p, key, value)`, `check(p)`, `summary(p)`, `fits(p, items)`, `sizeFor(p, items)`,
 `starts()`, `start(id, items)`, `preview(p)`,
-`compare(a, b)`, `pdf(p, kind)` and `file(p)`.
+`compare(a, b)`, `pdf(p, kind)`, `steps(p, at)` and `file(p)`.
 
 ## Styles and constructions
 
@@ -282,6 +285,18 @@ pattern, and the seam checks there update while you drag. The piece inspector li
 `corner.base`), so they carry over when other settings change; designs and files without
 `bagHandles` draft exactly as before. They travel in *Save as file*, and `tools/seam.js check`
 accepts them (`compare` lists them as `bagHandles`, `fits` reads the edited inside).
+
+**How to sew it** (bags; in the Make panel, on the spec sheet, and `steps` on the command line):
+`js/bags/sewing.js` (`BD.sewing.steps(result)`) turns the seam list into ordered steps, in plain
+language. Each step says what to join, which notches to match (counted on the drafted pieces), the
+finish (bound, raw or lined, baste, edgestitch or topstitch) and short tips. The order: cut and
+mark, webbing and the strap; pockets and the organiser while their faces are flat; the front split,
+back-panel layers, back pocket, and tabs and loops basted where a seam catches them; the zipper into
+its strips and the zipper panel closed into a loop; the body seams; turn it out; then the lining
+(a drop-in lining slip-stitched to the zipper tape, or a tote's lining sewn round the top and turned
+through a gap), top hems, channels and bindings, and the strap and cord. Every seam in
+`result.seams` is in exactly one step (`seams: [{ index, name, count }]`), and each lining seam
+check in one lining step. Tops have no steps yet.
 
 ## Key formulas
 
@@ -468,6 +483,7 @@ Apparel lives in `js/apparel/`
 `js/pdfexport.js` build the PDFs with no dependencies. `js/inspect.js` gives the piece
 inspector its facts and probes which settings shape each piece. `js/model3d.js` (`BD.model3d`)
 turns a bag's `result.mockup` into the 3D preview's mesh and `js/view3d.js` (`BD.view3d`) draws it.
+`js/bags/sewing.js` (`BD.sewing`) orders the sewing steps from the seam list, pockets, organiser and hardware.
 `js/agent.js` (`BD.agent`) is the agent API behind `tools/seam.js`; the app page doesn't load it. `tools/load.js` loads
 the app's scripts into Node (the list in `index.html` minus the browser-only ones, plus `js/agent.js`) for the tests, the
 examples and the command line. `js/handles.js` (piece selection and curve handles) and `js/projector.js` are browser-only. `js/store.js` keeps designs and the Library in browser
