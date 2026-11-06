@@ -225,7 +225,7 @@ BD.organiser = (function () {
   function build(p, hosts, all) {
     const out = { pieces: [], seams: [], hardware: [], specs: [], warnings: [] };
     if (!on(p)) return out;
-    const f = (mm) => BD.units.fmt(mm, BD.state.units);
+    const f = (mm) => BD.units.fmt(mm, p.units);
     const groups = [];
     hosts.forEach((h) => {
       const hp = all.find((x) => x.id === h.piece);

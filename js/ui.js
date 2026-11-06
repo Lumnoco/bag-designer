@@ -382,6 +382,12 @@ BD.ui = (function () {
     const rows = [['Cut', esc(`${info.cut} · ${info.fabric}`)], ['Cut size', size(info.cutW, info.cutH)],
       ['Finished', size(info.finW, info.finH) + (info.rect ? '' : ' · shaped')], ['Grain', esc(info.grain)]];
     if (info.curves) rows.push(['Curves', esc(`${info.curves.count} handles, ${info.curves.edited ? info.curves.edited + ' edited' : 'none edited'}`)]);
+    if (info.bagEdits) {
+      const sign = (v) => (v > 0 ? '+' : '−') + f(Math.abs(v));
+      rows.push(['Handles', info.bagEdits.list.length
+        ? info.bagEdits.list.map((e) => `<span>${esc(`${e.label} ${sign(e.dy)} (now ${f(e.value)})`)}</span>`).join('')
+        : esc(`${info.bagEdits.count} to drag, none edited`)]);
+    }
     const facts = rows.map(([k, v]) => `<dt>${k}</dt><dd><span>${v}</span></dd>`).join('') + `<dt>Seam allowance</dt><dd>${sa}</dd>`;
     let by;
     if (!shapers) by = '<p class="note in-wait">Checking which settings shape this piece…</p>';

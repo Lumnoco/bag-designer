@@ -12,7 +12,7 @@ const ROOT = path.join(__dirname, '..');
 // Scripts that need a DOM (event wiring, the projector window).
 const DOM_ONLY = new Set(['js/ui.js', 'js/home.js', 'js/app.js', 'js/handles.js', 'js/projector.js', 'js/handoff-ui.js']);
 // Loaded after the page's scripts; the app page itself doesn't use them.
-const EXTRA = ['js/agent.js'];
+const EXTRA = ['js/agent.js', 'js/know.js'];
 
 function scripts() {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');

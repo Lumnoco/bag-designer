@@ -8,7 +8,7 @@ BD.apparel.designs = BD.apparel.designs || {};
 
 BD.apparel.buildTop = function (a, cfg) {
   const A = BD.apparel, G = BD.geom, P = BD.parts, F = A.fabrics, SL = A.styleLines;
-  const f = (mm) => BD.units.fmt(mm, BD.state.units);
+  const f = (mm) => BD.units.fmt(mm, cfg.units);
   const out = { pieces: [], seams: [], hardware: [], specs: [], warnings: [], checkSpecs: [], handles: [] };
   cfg = cfg || {};
 
@@ -67,7 +67,7 @@ BD.apparel.buildTop = function (a, cfg) {
         for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (mis(mid) * m0 > 0) lo = mid; else hi = mid; }
         const d = (lo + hi) / 2;
         t.waistF += d; t.waistB -= d;
-        if (Math.abs(d) > 0.5) out.specs.push(['Side seams trued', `waist shaping moved ${BD.units.fmt(2 * Math.abs(d), BD.state.units)} of girth from the ${d > 0 ? 'back to the front' : 'front to the back'} (total unchanged) so the side seams match`]);
+        if (Math.abs(d) > 0.5) out.specs.push(['Side seams trued', `waist shaping moved ${BD.units.fmt(2 * Math.abs(d), cfg.units)} of girth from the ${d > 0 ? 'back to the front' : 'front to the back'} (total unchanged) so the side seams match`]);
       }
     }
   }
@@ -387,7 +387,7 @@ BD.apparel.buildTop = function (a, cfg) {
   out.seams.push({ name: 'Hem', length: hemCirc, count: 1 });
   if (zipFront) {
     out.seams.push({ name: a.zip === 'full' ? 'CF zipper' : 'Half zip', length: zl, count: 2 });
-    out.hardware.unshift(...A.style.frontZip(a, zl, a.zip));
+    out.hardware.unshift(...A.style.frontZip(a, zl, a.zip, cfg.units));
   }
   const groupsUsed = ['front', 'back'].concat(sleeveless ? [] : ['sleeve']);
   if (groupsUsed.some((g) => F.stack(a, g).some((l) => F.get(a, l.fabric).kind === 'high-loft')) && a.sa > 6.5) {
@@ -476,6 +476,6 @@ BD.apparel.applyLayers = function (out, a) {
   out.pieces.push(...extra);
 };
 
-BD.apparel.designs.jersey = (a) => BD.apparel.buildTop(a, { kind: 'jersey' });
-BD.apparel.designs.vest = (a) => BD.apparel.buildTop(a, { kind: 'vest', sleeveless: true });
-BD.apparel.designs.thermal = (a) => BD.apparel.buildTop(a, { kind: 'thermal' });
+BD.apparel.designs.jersey = (a, units) => BD.apparel.buildTop(a, { units, kind: 'jersey' });
+BD.apparel.designs.vest = (a, units) => BD.apparel.buildTop(a, { units, kind: 'vest', sleeveless: true });
+BD.apparel.designs.thermal = (a, units) => BD.apparel.buildTop(a, { units, kind: 'thermal' });

@@ -11,6 +11,16 @@ a projector view.
 
 Open `index.html` in a browser. No install or build step is needed, and it works offline.
 
+**As an app (KEV-398).** Served over http(s) (the Vercel site), Seam Allowance installs as an app
+and opens with no connection. On iPhone/iPad, Safari's **Share → Add to Home Screen**; on Android or
+desktop Chrome/Edge, **Install app** at the foot of the Home nav (or the browser's install menu). The
+hint never pops up by itself and *Don't show again* hides it. Designs stay in the same browser storage
+either way. `sw.js` is network-first: online it always fetches, so a deploy shows up on the next load;
+offline it serves the copy cached on the last visit. Before merging app changes to `main`, run
+`node tools/sw-version.js` to stamp the worker's cache version (`--check` reports a stale stamp), and
+`node tools/pwa-check.js` (Playwright Chromium) to check registration, offline loading, updates and
+that file:// is unchanged. `node tools/icons.js` redraws `icons/`. On file:// none of this runs.
+
 **Home** has a shelf for each family (Bags: box pouch, tote, roll-top, sling; Cycling tops: jersey,
 vest, thermal jacket) and your recent designs, which you can open, duplicate or delete. Every
 design autosaves in the browser on its own. A design's type can switch within its family (a pouch
@@ -50,7 +60,7 @@ links in their step. On narrow windows the steps run across the top and the page
 
 Click a piece in *Pattern pieces* (or Tab to it and press Enter) to open the **piece inspector**
 beside the canvas: the piece's cut count and fabric, cut and finished size, grain, seam allowance
-(by edge where it varies) and, for tops, its curve edits. Under *Shaped by* it lists the settings
+(by edge where it varies) and, for tops, its curve edits (for bags, its handle edits). Under *Shaped by* it lists the settings
 that change the piece, grouped by step; click one to open its step (or the Measurements sheet) with
 that field focused. The list is worked out by nudging each setting on a copy of the design and
 seeing which pieces change, so it always matches the engine; it takes a moment on tops and
@@ -68,7 +78,8 @@ lights it in 3D too. Tops show their flat sketch instead.
 
 Browser storage keys all start with `bagDesigner.`: `designs` (the list) and `design.<id>`,
 `profiles` (people), `fabrics`, `fits`, `settings`, `maker` (the maker profile) and `projector`. Build
-notes are a `buildNotes` key inside each design; designs and files without one open as before. Before multi-design storage the
+notes are a `buildNotes` key inside each design, and a bag's curve handle edits a `bagHandles` key;
+designs and files without them open as before. Before multi-design storage the
 app kept one autosave in `bagDesigner.v1`; the first start moves it into the list (plus the other
 family's settings if those were edited) and leaves it in place. It keeps holding the open design in
 the old shape, so an older copy of the app still opens your latest work.
@@ -92,16 +103,23 @@ draft a bag through `tools/seam.js`: no API key, no account, nothing to install 
 size, total and judgement, so the AI never estimates a size itself. Every command prints JSON and
 every number is millimetres (a length you `set` may carry a unit: `10in`, `3 5/8in`, `25cm`).
 
+An AI should read [`docs/AGENTS.md`](docs/AGENTS.md) first: the loop, the questions to ask, defaults
+for technical fabrics, a glossary and what isn't supported yet.
+
 ```
 node tools/seam.js new pouch pouch.json            # start from a type's preset
 node tools/seam.js describe [key]                  # JSON Schema of the settings
 node tools/seam.js set pouch.json W=8in construction=wrapGusset clamshell=true
 node tools/seam.js check pouch.json                # errors and warnings: { field, problem, fix }
 node tools/seam.js fits pouch.json phone=163x78x9 charger=60x60x30
+node tools/seam.js starts                          # starting points by use, each with why
+node tools/seam.js start cameraCube cam.json camera=130x100x90:snug
+node tools/seam.js size-for pouch.json phone=163x78x9 charger=60x60x30 --write
 node tools/seam.js summary pouch.json              # pieces, inside size, litres, yardage, notions
 node tools/seam.js compare old.json pouch.json     # what changed, and what shapes each piece
 node tools/seam.js preview pouch.json out/         # pieces (1:1 SVG) and the 3D mockup
 node tools/seam.js pdf pouch.json [--spec]         # pattern PDF or spec sheet
+node tools/seam.js steps pouch.json [4]            # sewing steps in order; with n, step n and what's next
 ```
 
 - **describe** is built from the step sections in `js/schema.js` and `js/apparel/schema.js`, so it
@@ -117,12 +135,23 @@ node tools/seam.js pdf pouch.json [--spec]         # pattern PDF or spec sheet
   inside: the lining when lined, the front face of a tapered bag, the narrowest gusset width and the
   corner radius; a roll-top's round, oval or rectangular base. It gives the room left each way and
   the items' total volume against the bag's.
+- **starts / start / size-for** (`js/know.js`, `BD.know`): starting points by use (toiletry pouch,
+  camera cube, tech pouch, pencil case, market tote, stuff sack, dry bag, sling) and sizing for the
+  contents: each item gets room (`snug` 6 mm, `easy` 15 mm, `roomy` 30 mm), they're packed in up to
+  three layers for the least fabric, and W/H/D (or the base) are set and grown until each item fits
+  and goes in through the zipper. The design keeps a `brief` (`start`, `items`, `shoulder`), and
+  **check** then also warns about an item that doesn't fit or won't pass the zipper opening, a
+  handle drop too short for a shoulder, a pocket wider or taller than its face, a zipper light for
+  the use, and more layers at a seam than the Maker profile's machine sews.
 - **pdf** refuses while `check` has errors (`--force` writes it anyway).
+- **steps** gives the order to sew a bag in (below); `steps <file> 4` answers "I'm on step 4, what
+  now?" with that step, the next one, and what's done and left.
 
 The file is the app's own `.json` (what *Save as file* writes), so *File → Open file…* opens it.
 `js/agent.js` (`BD.agent`) has the same calls for scripts: `describe()`, `design(file)`,
-`create(type)`, `set(p, key, value)`, `check(p)`, `summary(p)`, `fits(p, items)`, `preview(p)`,
-`compare(a, b)`, `pdf(p, kind)` and `file(p)`.
+`create(type)`, `set(p, key, value)`, `check(p)`, `summary(p)`, `fits(p, items)`, `sizeFor(p, items)`,
+`starts()`, `start(id, items)`, `preview(p)`,
+`compare(a, b)`, `pdf(p, kind)`, `steps(p, at)` and `file(p)`.
 
 ## Styles and constructions
 
@@ -254,6 +283,43 @@ on the back half) and the gear loops stay on the base gusset. The tote has no ma
 has no clamshell. Checked against the Tech Pouch's Gusset A halves and Gusset B (see
 `docs/tech-pouch-gusset.md`).
 
+**Curve handles on bags** (wrap-around gusset: pouch, tote, sling, with or without a taper,
+clamshell, split front or lining): in *Pattern pieces*, click the gusset or a face (Tab to it and
+press Enter works too) to show its dots, as on a top's curves.
+- **Gusset widths**: a dot on the gusset's front edge at each width station (both zipper ends or a
+  tote's top, both sides, the base centre). Drag it out or in to widen or narrow the gusset there; the
+  gusset re-solves its length and bend so each edge still meets its face. On a clamshell the stations
+  run round the loop: the top centre and (usually) the sides sit on the zipper gusset halves, the
+  base on the base gusset. The stations stay where they are along the gusset (moving or adding
+  stations is not offered). A width is held between half and twice its drafted width (and never
+  narrower than the zipper plus 6 mm), with a warning when an edit hits a limit.
+- **Face corners**: a dot at the middle of each corner's curve; drag it along the diagonal to change
+  the radius. Left and right move together (the faces, the gusset profile, the zipper and the split
+  seams are all drafted symmetric), the top corners and the bottom corners separately; a tote has only
+  bottom corners (its top is square). The front of a tapered bag, Front A / Front B of a split front
+  and the lining all follow the same edit. Radii are held between 0 and half the face's smaller side.
+
+Double-click a dot (or press it twice quickly) to reset it; arrow keys nudge the last dot 1 mm
+(Shift = 5 mm) along its line; *Reset this piece* and *Reset all curve edits* are in the bar over the
+pattern, and the seam checks there update while you drag. The piece inspector lists a piece's edits
+(*Handles*). Edits are stored in the design as offsets, `bagHandles: { <key>: { dx: 0, dy } }` (only
+`dy` counts: the change in mm; keys `gusset.top`, `gusset.side`, `gusset.base`, `corner.top`,
+`corner.base`), so they carry over when other settings change; designs and files without
+`bagHandles` draft exactly as before. They travel in *Save as file*, and `tools/seam.js check`
+accepts them (`compare` lists them as `bagHandles`, `fits` reads the edited inside).
+
+**How to sew it** (bags; in the Make panel, on the spec sheet, and `steps` on the command line):
+`js/bags/sewing.js` (`BD.sewing.steps(result)`) turns the seam list into ordered steps, in plain
+language. Each step says what to join, which notches to match (counted on the drafted pieces), the
+finish (bound, raw or lined, baste, edgestitch or topstitch) and short tips. The order: cut and
+mark, webbing and the strap; pockets and the organiser while their faces are flat; the front split,
+back-panel layers, back pocket, and tabs and loops basted where a seam catches them; the zipper into
+its strips and the zipper panel closed into a loop; the body seams; turn it out; then the lining
+(a drop-in lining slip-stitched to the zipper tape, or a tote's lining sewn round the top and turned
+through a gap), top hems, channels and bindings, and the strap and cord. Every seam in
+`result.seams` is in exactly one step (`seams: [{ index, name, count }]`), and each lining seam
+check in one lining step. Tops have no steps yet.
+
 ## Key formulas
 
 All values are stored in mm. Inch fields accept `3 5/8`, `3-5/8`, `3.625`. A unit suffix
@@ -275,14 +341,18 @@ overrides the current unit, so you can type `10mm` while working in inches.
   run sits `w` above the back. The strip of triangles between them is laid flat one triangle at a
   time, keeping every side length, so the flat edges measure exactly the front and back runs and
   each end measures `√(w² + offset²)`. With a width profile too, the flat band keeps that bend and
-  its length and bend are re-solved so both edges still fit.
+  its length and bend are re-solved so both edges still fit. Where the band's own bend can't make up
+  the two edges' difference before it folds over itself (a narrow band on a shouldered front, say),
+  it is bent evenly along its length instead.
 - **Tapered zipper panel**: strips are `(gusset end − zipper) / 2`; when the front's top straight
   is shorter than the back's, each strip is a trapezoid from its face's straight to their average.
 - **Clamshell**: the zipper gusset spans the face perimeter less the base gusset `Lb`; one width
   profile `W(T)` runs round the loop (`T` = fraction of the back face's perimeter from the top
   centre), the base gusset taking `T ∈ [c, 1 − c]` and the zipper gusset the rest (`c` = half the
   zipper gusset's share). The zipper gusset band is cut along the middle of its rulings, `zipper / 2`
-  either side taken out, so each half is `(w − zipper) / 2` wide plus the zipper allowance.
+  either side taken out, so each half is `(w − zipper) / 2` wide plus the zipper allowance. Each
+  half's zipper edge is brought to the zipper's length by swinging its ends round the face edge's
+  ends, so the halves' ends plus the zipper still meet the base gusset's ends exactly.
 - **Round/oval bases**: the body circumference is `πd` or Ramanujan's ellipse perimeter.
   Notches sit at the quarter points on both the base and the body.
 - **Coil zipper, ends caught in seams**: span + 2 × SA + 50 mm to trim.
@@ -356,6 +426,15 @@ the same for a key point); the pouch draws the gusset's front run through it and
 with `G.splitShape` into `frontA` and `frontB` (the seam tagged `split`), remaps every seam side on the
 front by arc length, and moves notches, marks, pocket hosts and organiser faces; finalize and *Fabric
 per piece* call it after the generator. The lining run is never split.
+`js/bags/edits.js` (`BD.bagEdits`) holds the bag curve handles: `delta(p, key)` and `apply(p, key,
+base, lo, hi, held)` read an edit (held to its limits; `warn(held, f)` words the warning); the
+generators give their pieces handles with `onBand(p, edge, other, at)` (width dots on a band's face
+edge) and `corners(p, w, h, ox, oy, which)` (corner dots on a `G.roundedRect` face), then `give(pc,
+list)`. A bag handle is `{ id, key, label, x, y, J, tangent, range, value, edited, bag: true }`
+(piece coordinates; `J` maps the stored `{ dx, dy }` to a move on the pattern, `range` limits `dy`).
+`BD.gusset.stations` adds the width edits and reports each station in `.edit`; the pouch and tote
+apply the corner edits (top and bottom radii), and `BD.faceSplit.apply` hands the front's corner
+dots to Front A or Front B. The lining's pieces carry none (they follow the shell's edits).
 `js/bags/gusset.js` (`BD.gusset`) shapes wrap-around gussets: `profile(stations)` is the width at
 fraction `t` of the length (`[[t, w], …]`, t from 0 at an end to 0.5 at the centre); `match`
 pairs points on the front and back face runs; `unroll(a, b)` lays the ruled surface between two
@@ -426,6 +505,7 @@ Apparel lives in `js/apparel/`
 `js/pdfexport.js` build the PDFs with no dependencies. `js/inspect.js` gives the piece
 inspector its facts and probes which settings shape each piece. `js/model3d.js` (`BD.model3d`)
 turns a bag's `result.mockup` into the 3D preview's mesh and `js/view3d.js` (`BD.view3d`) draws it.
+`js/bags/sewing.js` (`BD.sewing`) orders the sewing steps from the seam list, pockets, organiser and hardware.
 `js/agent.js` (`BD.agent`) is the agent API behind `tools/seam.js`; the app page doesn't load it. `tools/load.js` loads
 the app's scripts into Node (the list in `index.html` minus the browser-only ones, plus `js/agent.js`) for the tests, the
 examples and the command line. `js/handles.js` (piece selection and curve handles) and `js/projector.js` are browser-only. `js/store.js` keeps designs and the Library in browser
@@ -457,7 +537,7 @@ torso block and sleeve with FreeSewing's Brian and Bibi, and lists two armhole i
   fit that reproduces those numbers in this design's fabrics, plus the length adjustment.
   Unmeasured waist/hem follow the chest. A non-stretch panel never goes below body + loft; the
   other panel takes up the difference.
-- **Curve handles**: in *Pattern pieces*, click a front, back or sleeve piece to show the Bézier
+- **Curve handles** (bags have their own, under *Styles and constructions*): in *Pattern pieces*, click a front, back or sleeve piece to show the Bézier
   handles of its neckline, armhole, side seam, hem and sleeve cap. Drag a dot along its stem
   (double-click resets it, arrow keys nudge 1 mm, Shift = 5 mm). Edits are stored as offsets
   from the drafted position, so they carry over when measurements change. The seam checks update
@@ -471,7 +551,7 @@ torso block and sleeve with FreeSewing's Brian and Bibi, and lists two armhole i
 - **Style lines**: under-arm side panels, princess seams (the women's woven bust dart moves into
   them) and colour-block splits.
 - **Tests**: `node tests/run.js` covers the bag regression snapshot, geometry, hundreds of apparel
-  combinations, calibration, curve handles, unfolding, every paper size, the spec sheet, the piece
+  combinations, calibration, curve handles (tops and bags), unfolding, every paper size, the spec sheet, the piece
   inspector, storage (migrating the old autosave and opening old `.json` files must draft
   identically) and the agent API and command line, from a new pouch to its PDF.
 - **Browser smoke pass** (dev only, not run by `node tests/run.js`): `node tools/smoke.js` serves the

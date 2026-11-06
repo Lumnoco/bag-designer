@@ -21,9 +21,18 @@ carry a unit instead ("10in", "3 5/8in", "25cm").
   summary <file>                    pieces, finished and inside size, volume,
                                     yardage, zipper/webbing totals, seam checks
   fits <file> [name=]LxWxH[unit] …  does each item fit inside, with how much room
+  starts                            starting points by use (toiletry, cameraCube, …),
+                                    each with its settings and why
+  start <id> <file> [items…]        start a design from one; with items, sized to fit
+  size-for <file> items… [--snug=easy] [--write]
+                                    the inside size and W/H/D the items need, with
+                                    room (an item may end :snug, :easy or :roomy);
+                                    --write saves the sizes and items to the file
   preview <file> [dir]              write <name>-pieces.svg (1:1) and <name>-mockup.svg
   pdf <file> [out.pdf] [--spec]     write the pattern PDF (or the spec sheet);
                                     refuses while check has errors (--force to override)
+  steps <file> [n]                  the sewing steps in order (bags); with n, step n,
+                                    the next step and what's done and left
   compare <a> <b> [--no-shapers]    what changed from a to b, and the settings
                                     that shape each changed piece
 
@@ -46,16 +55,19 @@ function readDesign(file) {
 const write = (file, data) => fs.writeFileSync(file, typeof data === 'string' || data instanceof Uint8Array ? data : JSON.stringify(data, null, 2) + '\n');
 const base = (file, p) => (p && p.name ? p.name.replace(/[^\w.-]+/g, '-').replace(/^-|-$/g, '') : '') || path.basename(file, '.json');
 
-// "phone=160x78x9", "8x4x2in", "16 x 8 x 1 cm" → { name, L, W, H } in mm.
+// "phone=160x78x9", "8x4x2in", "16 x 8 x 1 cm", "camera=130x100x90:snug" → { name, L, W, H[, snug] } in mm.
 function parseItem(BD, s, i) {
+  const sn = String(s).match(/:(snug|easy|roomy)\s*$/);
+  if (sn) s = String(s).slice(0, sn.index);
   const m = String(s).match(/^(?:([^=]+)=)?\s*(.+)$/);
   const unit = (m[2].match(/(mm|cm|m|in|")\s*$/) || [])[1];
   const dims = m[2].replace(/(mm|cm|m|in|")\s*$/, '').split(/\s*[x×*]\s*/i).map((d) => BD.units.parse(d + (unit || 'mm'), 'mm'));
-  return { name: m[1] ? m[1].trim() : `Item ${i + 1}`, L: dims[0], W: dims[1], H: dims[2] };
+  return Object.assign({ name: m[1] ? m[1].trim() : `Item ${i + 1}`, L: dims[0], W: dims[1], H: dims[2] }, sn ? { snug: sn[1] } : {});
 }
 
 (async () => {
   const args = process.argv.slice(2), flags = new Set(args.filter((a) => /^--/.test(a))), pos = args.filter((a) => !/^--/.test(a));
+  const opt = (k) => { const a = args.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : undefined; };
   const cmd = pos.shift();
   if (!cmd || cmd === 'help' || flags.has('--help')) { process.stdout.write(HELP + '\n'); return; }
   const BD = load(), A = BD.agent;
@@ -104,6 +116,28 @@ function parseItem(BD, s, i) {
       out(r);
       return done(r.error ? 2 : r.items.every((x) => x.fits) ? 0 : 1);
     }
+    case 'starts': return out(A.starts());
+    case 'start': {
+      const [id, file, ...items] = pos;
+      if (!id || !file) fail('Usage: start <id> <file> [items…]. Run starts for the ids.');
+      let p;
+      try { p = A.start(id, items.map((s, i) => parseItem(BD, s, i)), { snug: opt('snug') }); } catch (e) { fail(e.message); }
+      write(file, A.file(p));
+      const st = A.starts().find((x) => x.id === id);
+      const size = Object.fromEntries(Object.entries(A.summary(p).finished).map(([k, v]) => [k, typeof v === 'number' ? Math.round(v * 10) / 10 : v]));
+      return out({ wrote: file, start: id, why: st.why, size, check: A.check(p) });
+    }
+    case 'size-for': {
+      const file = pos.shift();
+      const p = A.design(readDesign(file));
+      if (!pos.length) fail('Give items as LxWxH (mm, or add a unit: 8x4x1in), optionally ending :snug, :easy or :roomy.');
+      const r = A.sizeFor(p, pos.map((s, i) => parseItem(BD, s, i)), { snug: opt('snug') });
+      if (r.error) fail(r.error);
+      const res = Object.assign({}, r);
+      delete res.design;
+      if (flags.has('--write')) { write(file, A.file(r.design)); res.wrote = file; res.check = A.check(r.design); }
+      return out(res);
+    }
     case 'preview': {
       const file = pos[0], dir = pos[1] || path.dirname(file), p = A.design(readDesign(file));
       const css = fs.readFileSync(path.join(ROOT, 'css', 'app.css'), 'utf8');
@@ -123,6 +157,11 @@ function parseItem(BD, s, i) {
       const buf = Buffer.from(await A.pdf(p, spec ? 'spec' : 'pattern'));
       write(dest, buf);
       return out({ wrote: dest, bytes: buf.length, paper: p.paper, check: { ok: c.ok, errors: c.errors.length, warnings: c.warnings.length, seams: c.seams } });
+    }
+    case 'steps': {
+      const r = A.steps(readDesign(pos[0]), pos[1]);
+      out(r);
+      return done(r.error ? 2 : 0);
     }
     case 'compare': {
       if (pos.length < 2) fail('Usage: compare <a> <b>');

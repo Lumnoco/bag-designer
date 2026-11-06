@@ -5,6 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Seam Allowance</title>
   <link rel="stylesheet" href="css/app.css">
+  <!-- Installable app and offline shell (KEV-398). js/pwa.js adds the manifest link and the
+       service worker on http(s) only, so file:// loads exactly as before. -->
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c1f22" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Seam Allowance">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <script src="js/pwa.js" defer></script>
 </head>
 <body>
   <!-- body[data-view] is home, library or design; .only-hub / .only-design show in one or the other. -->
@@ -124,6 +135,11 @@
         <p class="mk-state" id="projNote"></p>
         <button type="button" class="btn" id="btnProjector">Open projector</button>
       </section>
+      <section class="mkc sew" id="mkSewCard" aria-labelledby="mkSew">
+        <h3 id="mkSew">How to sew it</h3>
+        <p class="note" id="sewNote"></p>
+        <details class="sew-steps"><summary>Show the steps</summary><div id="sewList"></div></details>
+      </section>
       <section class="mkc notes" aria-labelledby="mkNotes">
         <h3 id="mkNotes">How did it turn out?</h3>
         <p class="note">Build notes for this design. They show on Home, travel in Save as file, and help the next build.</p>
@@ -147,6 +163,7 @@
   <script src="js/geom.js"></script>
   <script src="js/parts.js"></script>
   <script src="js/marks.js"></script>
+  <script src="js/bags/edits.js"></script>
   <script src="js/bags/gusset.js"></script>
   <script src="js/bags/split.js"></script>
   <script src="js/designs/pouch.js"></script>
@@ -172,6 +189,7 @@
   <script src="js/bags/checks.js"></script>
   <script src="js/bags/organiser.js"></script>
   <script src="js/bags/finalize.js"></script>
+  <script src="js/bags/sewing.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/render.js"></script>
   <script src="js/model3d.js"></script>

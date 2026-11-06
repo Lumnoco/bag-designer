@@ -46,18 +46,14 @@ BD.apparel.calibrate = (function () {
     ap.fit = id;
 
     // Hit the centre-front length by adjusting body length.
-    const prev = BD.state;
-    BD.state = state;
     let r;
-    try {
-      for (let i = 0; i < 6; i++) {
-        r = BD.engine.compute(state);
-        if (r.error || !(c.cfLength > 0)) break;
-        const err = c.cfLength - r.measures.cfLength;
-        if (Math.abs(err) < 0.2) break;
-        ap.lengthAdj = (ap.lengthAdj || 0) + err;
-      }
-    } finally { BD.state = prev; }
+    for (let i = 0; i < 6; i++) {
+      r = BD.engine.compute(state);
+      if (r.error || !(c.cfLength > 0)) break;
+      const err = c.cfLength - r.measures.cfLength;
+      if (Math.abs(err) < 0.2) break;
+      ap.lengthAdj = (ap.lengthAdj || 0) + err;
+    }
     if (r.error) return { error: r.error };
 
     const m = r.measures, report = [];

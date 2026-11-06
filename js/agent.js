@@ -8,11 +8,14 @@
 //   check(p)          { ok, errors, warnings, seams }, each problem { field, problem, fix }
 //   summary(p|result) pieces, finished and inside size, volume, yardage, notions, checks
 //   fits(p, items)    does each L × W × H item fit inside, and with how much room
+//   sizeFor(p, items) items (+ how snug) → inside size with room → W/H/D (BD.know)
+//   starts()          starting points by use; start(id, items) a design from one
 //   preview(p, o)     { pieces, mockup } SVG strings
 //   compare(a, b)     what changed, and which settings shape each changed piece
 //   pdf(p, kind)      Promise<ArrayBuffer>: 'pattern' (default) or 'spec'
 //   create(type)      a new design, as the app's New makes it; set(p, key, value)
 //   file(p)           the design as a .json file the app opens
+//   steps(p, at)      the sewing steps in order (bags); with `at`, that step, the next and what's left
 //
 // All lengths in and out are millimetres. Text the engine writes (specs,
 // warnings) follows the design's display units.
@@ -71,7 +74,6 @@ BD.agent = (function () {
   // One engine run. Errors come back as { error }, never thrown.
   function run(p) {
     p = design(p);
-    BD.state = p;
     try { return BD.engine.compute(p); } catch (e) { return { error: String(e && e.message || e), p }; }
   }
   const isResult = (x) => x && Array.isArray(x.pieces) && x.layouts && x.p;
@@ -329,7 +331,7 @@ BD.agent = (function () {
     return out;
   }
   // Keys a file may carry that aren't settings (Library copies, app state).
-  const QUIET = /^(_cache|ap\.(fabricLibrary|customFits|calib|calibReport|handles|blocks|panels|turnOfCloth|profileId|template|profile\.id)|shellFabric|liningFabric|contrastFabric|meshFabric|paddingFabric|fabricWidth|liningWidth|app|version|placements(\..*)?|buildNotes(\..*)?)$/;
+  const QUIET = /^(_cache|ap\.(fabricLibrary|customFits|calib|calibReport|handles|blocks|panels|turnOfCloth|profileId|template|profile\.id)|shellFabric|liningFabric|contrastFabric|meshFabric|paddingFabric|fabricWidth|liningWidth|app|version|placements(\..*)?|buildNotes(\..*)?|bagHandles(\..*)?|brief(\..*)?)$/;
 
   // Structured problems with a design: errors stop it drafting or sewing
   // (a seam that doesn't match is an error); warnings are worth a look.
@@ -380,7 +382,6 @@ BD.agent = (function () {
 
     // The category's own validation, then a draft.
     const cat = BD.categories[p.category || 'bags'];
-    BD.state = p;
     const bad = cat && cat.validate ? cat.validate(p) : null;
     if (bad) {
       const k = (bad.match(/^"([^"]+)"/) || [])[1];
@@ -401,6 +402,8 @@ BD.agent = (function () {
       const hit = WARN_FIELDS.find(([re]) => re.test(w));
       add(warnings, hit ? hit[1] : null, w, fixOf(w));
     });
+    // Design know-how beyond the seam maths (BD.know): contents, opening, handles, pockets, zipper, layers.
+    if (BD.know) BD.know.warnings(p, BD.store.maker()).forEach((w) => warnings.push(w));
     return { ok: !errors.length, errors, warnings, seams: { checked: r.checks.length, passed: r.checks.length - failed.length, failed: failed.length } };
   }
 
@@ -421,14 +424,17 @@ BD.agent = (function () {
     }
     const wrapped = p.style === 'sling' || p.construction === 'wrapGusset';
     const t = wrapped ? (p.frontInset || 0) : 0;
-    const depth = wrapped ? Math.min(...[p.gussetTop, p.gussetSide, p.gussetBase].map((w) => (w > 0 ? w : p.D))) : p.D;
+    // Curve handle edits (BD.bagEdits) change a width or the corners from the settings'.
+    const dE = (k) => (wrapped ? BD.bagEdits.delta(p, k) : 0);
+    const depth = wrapped ? Math.min(...[['gussetTop', 'top'], ['gussetSide', 'side'], ['gussetBase', 'base']].map(([k, e]) => (p[k] > 0 ? p[k] : p.D) + dE('gusset.' + e))) : p.D;
+    const rEdit = Math.max(dE('corner.base'), p.style === 'tote' ? -Infinity : dE('corner.top'));
     const notes = [];
     if (t > 0) notes.push('front face size (the bag tapers to it)');
     if (wrapped && depth < p.D) notes.push('narrowest gusset width');
     if (e) notes.push('lining size');
     return {
       shape: 'box', length: p.W - e - 2 * t, height: p.H - e - 2 * t, depth: depth - e,
-      cornerRadius: wrapped ? Math.max(0, p.cornerRadius - t - e / 2) : 0,
+      cornerRadius: wrapped ? Math.max(0, p.cornerRadius + rEdit - t - e / 2) : 0,
       note: notes.length ? `Conservative: ${notes.join(', ')}.` : 'Finished size (seam line to seam line).'
     };
   }
@@ -612,10 +618,10 @@ BD.agent = (function () {
       const o = BD.store.exportDesign(p), out = {};
       delete o.ap.fabricLibrary; delete o.ap.customFits; delete o.ap.calibReport; delete o.ap.handles; delete o.name;
       // Layout placements (KEV-387) and build notes (KEV-392) aren't settings.
-      delete o.placements; delete o.buildNotes;
+      delete o.placements; delete o.buildNotes; delete o.brief;
       const walk = (x, pre) => Object.entries(x).forEach(([k, v]) => {
         const key = pre ? `${pre}.${k}` : k;
-        if (v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length && !['pieceFabrics', 'ap.panels'].includes(key)) walk(v, key);
+        if (v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length && !['pieceFabrics', 'ap.panels', 'bagHandles'].includes(key)) walk(v, key);
         else out[key] = v;
       });
       walk(o, '');
@@ -703,5 +709,44 @@ BD.agent = (function () {
     return p;
   }
 
-  return { describe, design, create, file, set, check, summary, inside, fits, preview, pdf, compare, RANGES };
+  // ---- Starting points (BD.know) ----
+
+  const starts = () => BD.know.starts();
+  // A design from a starting point by use: its type's preset, the start's
+  // settings and a brief naming it. With items, sized to fit them (sizeFor).
+  function start(id, items, o) {
+    const s = BD.know.STARTS[id];
+    if (!s) throw new Error(`Unknown starting point "${id}". Starting points: ${Object.keys(BD.know.STARTS).join(', ')}.`);
+    let p = create(s.type);
+    Object.assign(p, clone(s.set), { name: s.name, brief: { start: id } });
+    if (items && items.length) {
+      const r = BD.know.sizeFor(p, items, o);
+      if (r.error) throw new Error(r.error);
+      p = r.design;
+    }
+    return p;
+  }
+  const sizeFor = (p, items, o) => BD.know.sizeFor(p, items, o);
+
+
+  // ---- Sewing steps (KEV-393) ----
+  // The order to sew the bag in (BD.sewing). With `at` (1-based) it answers
+  // "I'm on step 4, what now?": that step, the one after, and what's done and left.
+  function steps(x, at) {
+    const r = isResult(x) ? x : run(x);
+    if (r.error) return { error: r.error };
+    const o = BD.sewing.steps(r);
+    if (o.error) return { error: o.error };
+    const all = o.steps, brief = (s) => ({ n: s.n, title: s.title });
+    const phase = (s) => (o.phases.find((ph) => ph.id === s.phase) || {}).title;
+    if (at == null) return { name: r.p.name, total: all.length, phases: o.phases, steps: all };
+    const n = Math.round(Number(at));
+    if (!(n >= 1 && n <= all.length)) return { error: `There are ${all.length} steps: give a number from 1 to ${all.length}.` };
+    const s = all[n - 1];
+    return { name: r.p.name, total: all.length, at: n, phase: phase(s), step: s, next: all[n] || null,
+      done: all.slice(0, n - 1).map(brief), remaining: all.slice(n).map(brief) };
+  }
+
+
+  return { describe, design, create, file, set, check, summary, inside, fits, sizeFor, starts, start, preview, pdf, compare, steps, RANGES };
 })();

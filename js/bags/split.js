@@ -72,15 +72,17 @@ BD.faceSplit = (function () {
 
   // A shouldered split on a pouch face (G.roundedRect(w, h, r): top centre
   // first, clockwise). Returns the plan in the face's drafting coordinates, or
-  // { error } when the darts don't fit on the straight of the sides.
-  function shoulder(p, w, h, r) {
+  // { error } when the darts don't fit on the straight of the sides. rb: the
+  // bottom corners' radius when it differs from the top's (a corner handle, BD.bagEdits).
+  function shoulder(p, w, h, r, rb) {
+    if (rb == null) rb = r;
     const rho = Math.max(8, Math.min(w / 2 - 10, p.splitShoulder > 0 ? p.splitShoulder : IN));
     const deg = Math.max(2, Math.min(60, p.splitTilt > 0 ? p.splitTilt : 20)), half = rho * Math.tan(deg * Math.PI / 360);
-    const lo = r + half + 1, hi = h - r - half - 1;
+    const lo = r + half + 1, hi = h - rb - half - 1;
     if (lo > hi) return { error: 'The face has no straight side long enough for the shoulder darts — use a smaller corner radius, tilt or shoulder.' };
     const yH = Math.max(lo, Math.min(hi, at(p, h)));
     const U = [{ x: 0, y: yH - half }, { x: w, y: yH - half }], A = [{ x: rho, y: yH }, { x: w - rho, y: yH }], D = [{ x: 0, y: yH + half }, { x: w, y: yH + half }];
-    const face = G.roundedRect(w, h, r, { top: 0, right: 0, bottom: 0, left: 0 }).pts, L = G.perimeter(face);
+    const face = G.roundedRect(w, h, r === rb ? r : { tl: r, tr: r, br: rb, bl: rb }, { top: 0, right: 0, bottom: 0, left: 0 }).pts, L = G.perimeter(face);
     const s = (q) => arcOf(face, q).s;
     // Right side: U then D going down (clockwise); left side: D then U going up.
     const cut = [[s(U[1]), s(D[1])], [s(D[0]), s(U[0])]], o = 2 * half, leg = Math.hypot(rho, half);
@@ -189,6 +191,11 @@ BD.faceSplit = (function () {
     const B = P.piece(Object.assign({}, base, { id: IDS[1], name: names[1], shape: sB, notches: nB, marks: mB.concat(snips),
       note: k === 'shoulder' ? 'Snip to the stitch line at the pivot marks so the shoulders turn onto Front A\'s straight edge.' : '' }));
     // P.piece moved the marks with the cut outline; the snips were already in the front's piece coordinates like the rest.
+    // Corner handles (BD.bagEdits) go to the piece whose stitch line they sit on.
+    (pc.handles || []).forEach((h) => {
+      const q = { x: h.x, y: h.y }, on = arcOf(sA.pts, q).d <= arcOf(sB.pts, q).d ? A : B;
+      on.handles = (on.handles || []).concat([Object.assign({}, h, { x: h.x + on.tx, y: h.y + on.ty, ax: h.x + on.tx, ay: h.y + on.ty })]);
+    });
     if (shared) Object.assign(pc, { qty: 1, name: 'Back face' });
     out.pieces.splice(out.pieces.indexOf(pc) + (shared ? 1 : 0), shared ? 0 : 1, A, B);
 
@@ -255,8 +262,8 @@ BD.faceSplit = (function () {
     const m = out.mockup && out.mockup.wrap;
     if (m) m.split = { ids: IDS.slice(), line: line.map((q) => ({ x: q.x + sp.off.x, y: q.y + sp.off.y })) };
     out.specs.push(['Front face split', k === 'shoulder'
-      ? `Front A on Front B ${BD.units.fmt(sp.plan.yH, BD.state.units)} below the top; shoulder darts ${BD.units.fmt(sp.plan.rho, BD.state.units)} in from each side, ${Math.round(sp.plan.deg)}° (the top drops ${BD.units.fmt(sp.plan.o, BD.state.units)} onto the bag's top)`
-      : `Front A above a seam ${BD.units.fmt(at(p, fb.h), BD.state.units)} below the top${p.splitAngle ? `, ${Math.round(p.splitAngle)}°` : ''}`]);
+      ? `Front A on Front B ${BD.units.fmt(sp.plan.yH, p.units)} below the top; shoulder darts ${BD.units.fmt(sp.plan.rho, p.units)} in from each side, ${Math.round(sp.plan.deg)}° (the top drops ${BD.units.fmt(sp.plan.o, p.units)} onto the bag's top)`
+      : `Front A above a seam ${BD.units.fmt(at(p, fb.h), p.units)} below the top${p.splitAngle ? `, ${Math.round(p.splitAngle)}°` : ''}`]);
     return out;
   }
 

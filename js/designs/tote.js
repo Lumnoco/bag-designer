@@ -4,7 +4,7 @@ BD.designs = BD.designs || {};
 
 BD.designs.tote = function (p, lining) {
   const G = BD.geom, P = BD.parts;
-  const f = (mm) => BD.units.fmt(mm, BD.state.units);
+  const f = (mm) => BD.units.fmt(mm, p.units);
   const { W, H, D, sa } = p;
   const out = { pieces: [], seams: [], hardware: [], specs: [], warnings: [], hosts: {} };
   const add = (pc) => out.pieces.push(pc);
@@ -33,6 +33,7 @@ BD.designs.tote = function (p, lining) {
 
   let topCirc, topEdges;
   let wrapIn = null, mock3d = {};   // what the 3D preview needs beyond the box: piece ids, or the wrap-gusset form
+  const handleSpecs = [];   // curve handles (BD.bagEdits): [piece id, () => handles in its drafting coordinates]
   const handleCount = Math.max(0, p.handleCount | 0);
 
   if (p.construction === 'boxedCorners') {
@@ -64,7 +65,14 @@ BD.designs.tote = function (p, lining) {
     if (!fold) seam('Base seam', wt - 2 * c, 1, true, ...bx.base);
     seam('Boxed corners', D, 2, true, ...bx.corner);
   } else if (p.construction === 'wrapGusset') {
-    const r = Math.max(0, Math.min(p.cornerRadius, W / 2 - 0.5, H - 1));
+    // The bottom corners' radius, with any corner handle's edit (BD.bagEdits; the open top is square).
+    const rMax = Math.max(0, Math.min(W / 2 - 0.5, H - 1)), r0 = Math.max(0, Math.min(p.cornerRadius, rMax));
+    const held = [], r = BD.bagEdits.apply(p, 'corner.base', r0, 0, rMax, held);
+    const cornerHandles = (id, w, h, rr) => handleSpecs.push([id, () => BD.bagEdits.corners(p, w, h, 0, 0, { base: { r: rr, value: r, range: [-r0, rMax - r0] } })]);
+    // Width handles for the stations `edit` (BD.gusset.stations) on the gusset's front edge.
+    const widthHandles = (edit, top, bot) => handleSpecs.push(['gusset', () => BD.bagEdits.onBand(p, top, bot,
+      edit.flatMap((e) => (e.t < 1e-9 ? [0, 1] : Math.abs(e.t - 0.5) < 1e-9 ? [0.5] : [e.t, 1 - e.t]).map((u, i) => ({ key: e.key, part: String(i), u, value: e.value, range: e.range }))))]);
+    out.warnings.push(...BD.bagEdits.warn(held, f));
     // Open-top face w x h; its gusset edge runs from the top right corner round to the top left.
     const faceShape = (w, h, rr) => {
       const b = G.builder(0, 0).line(w, 0, topAllow).line(w, h - rr, sa);
@@ -96,6 +104,8 @@ BD.designs.tote = function (p, lining) {
       out.hosts.back = out.hosts.front;
       out.inside = [inside('face', W / 2, 0, 1, W, H, r, 2, 'front and back faces')];
       wrapIn = { back: { run: P.edgePath(face, 'gusset'), close: P.edgePath(face, 'top') }, front: null, widths: [[0, D], [0.5, D]] };
+      cornerHandles('face', W, H, r);
+      widthHandles(BD.gusset.stations(p, D, BD.gusset.along(wrapIn.back.run, { x: W, y: H / 2 }) / Lg).edit, [{ x: 0, y: 0 }, { x: Lg, y: 0 }], [{ x: 0, y: D }, { x: Lg, y: D }]);
       topCirc = 2 * (W + D);
       out.specs.push(['Gusset length (finished)', f(Lg)]);
       topEdges = [E('face', 'top'), E('gusset', 'right'), E('face', 'top'), E('gusset', 'left')];
@@ -113,6 +123,9 @@ BD.designs.tote = function (p, lining) {
       const Lb = G.polyLength(back.run), Lf = ff ? P.edgeLength(ff, 'gusset') : Lb;
       const widths = BD.gusset.stations(p, D, BD.gusset.along(back.run, { x: W, y: H / 2 }) / Lb);
       const g = BD.gusset.join(back, front, widths, { top: sa, right: topAllow, bottom: sa, left: topAllow });
+      widthHandles(widths.edit, g.top, g.bot);
+      cornerHandles('face', W, H, r);
+      if (ff) cornerHandles('front', Wf, Hf, rf);
       wrapIn = { back, front, widths };
       add(P.piece({ id: 'face', name: ff ? 'Back face' : 'Front / back face', qty: ff ? 1 : 2, shape: face, marks: faceMarks(W), isRect: r === 0,
         notches: cornerNotches(W, H, r) }));
@@ -176,6 +189,7 @@ BD.designs.tote = function (p, lining) {
     seam('End panel set-in', 2 * H + D, 2, true, E('end', 'setIn'), E('body', 'right'));
   }
 
+  handleSpecs.forEach(([id, fn]) => BD.bagEdits.give(out.pieces.find((pc) => pc.id === id), fn()));
   out.specs.push(['Top circumference', f(topCirc)]);
   if (!lined && p.topFinish === 'bound') seam('Top edge (binding)', topCirc, 1, true, topEdges, null);
   if (lined && !lining) out.specs.push(['Turning gap', `Leave ~${f(150)} open in a lining seam`]);
