@@ -101,4 +101,36 @@ module.exports = ({ load, test, assert }) => {
     assert.equal(BF.options(p, 'stretchMesh')[0][0], 'mesh');
     assert.ok(BF.options(p, 'stretchMesh').filter((x) => !x[3]).every((x) => ['mesh', 'knit'].includes(kind(x[0]))));
   });
+
+  // KEV-400: uses() answers from the settings (a step's show rules and the agent's
+  // describe ask it constantly), so it must agree with what a draft actually cuts.
+  test('bag fabrics: uses() matches the drafted pieces without drafting the bag', () => {
+    const cases = [];
+    for (const style of ['pouch', 'tote', 'rolltop', 'sling']) {
+      cases.push([style, {}], [style, { pieceFabrics: { gusset: 'contrast', end: 'contrast', base: 'contrast', front: 'contrast' } }],
+        [style, { pockets: [{ type: 'slip', panel: 'front', w: 80, h: 50, offset: 20, fabric: 'stretchMesh' }] }],
+        [style, { pieceFabrics: { nosuchpiece: 'contrast' } }]);
+    }
+    for (const o of [{ backPadding: 'none', strapPadLength: 0 }, { backPadding: 'spacer' }, { backPadding: 'none', strapPadLength: 300 }, { organiser: true, orgZip: 'mesh' }])
+      cases.push(['sling', o]);
+    cases.push(['pouch', { construction: 'wrapGusset', organiser: true, seamFinish: 'lined' }]);
+    for (const [style, o] of cases) {
+      const { p, r } = bag(style, o);
+      for (const role of BF.EXTRA) {
+        const drafted = r.pieces.some((pc) => pc.material === role);
+        assert.equal(BF.uses(p, role), drafted, `${style} ${JSON.stringify(o)}: uses ${role}`);
+      }
+    }
+  });
+
+  test('bag fabrics: uses() drafts nothing unless Fabric per piece names the role', () => {
+    const { p } = bag('sling', {}), calls = { n: 0 }, real = {};
+    Object.keys(BD.designs).forEach((k) => { real[k] = BD.designs[k]; BD.designs[k] = function () { calls.n++; return real[k].apply(this, arguments); }; });
+    try {
+      BF.EXTRA.forEach((role) => BF.uses(p, role));
+      assert.equal(calls.n, 0, 'no drafts for a plain sling');
+      BF.uses(Object.assign(clone(p), { pieceFabrics: { gusset: 'contrast' } }), 'contrast');
+      assert.ok(calls.n > 0, 'a chosen piece is confirmed by drafting');
+    } finally { Object.assign(BD.designs, real); }
+  });
 };

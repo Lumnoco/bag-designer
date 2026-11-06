@@ -159,13 +159,31 @@ BD.gusset = (function () {
     const b = bendTo(seg, even, half, lt, lb);
     return (b.err < a.err ? b : a).r;
   }
+  // x in [lo, hi] where the increasing f(x) reaches want, to within tol
+  // (Illinois false position: the edge lengths are nearly straight lines in
+  // the scale and the bend, so a few steps do what halving took 40–50 for).
+  function root(f, want, lo, hi, tol) {
+    let flo = f(lo) - want, fhi = f(hi) - want, side = 0;
+    if (flo >= 0) return lo;
+    if (fhi <= 0) return hi;
+    for (let k = 0; k < 100; k++) {
+      let m = (lo * fhi - hi * flo) / (fhi - flo);
+      if (!(m > lo && m < hi)) m = (lo + hi) / 2;
+      const fm = f(m) - want;
+      if (Math.abs(fm) <= tol || hi - lo <= 1e-12 * Math.max(1, Math.abs(m))) return m;
+      if (fm < 0) { lo = m; flo = fm; if (side < 0) fhi /= 2; side = -1; } else { hi = m; fhi = fm; if (side > 0) flo /= 2; side = 1; }
+    }
+    return (lo + hi) / 2;
+  }
+  const TOL = 1e-9;   // mm
+
   function bendTo(seg, turn, half, lt, lb) {
     const mean = (r) => (G.polyLength(r.top) + G.polyLength(r.bot)) / 2, want = (lt + lb) / 2;
     const atBend = (mu) => {
-      let lo = 0, hi = 1;
-      while (mean(lay(seg, turn, half, hi, mu)) < want && hi < 1e6) hi *= 2;
-      for (let k = 0; k < 50; k++) { const m = (lo + hi) / 2; if (mean(lay(seg, turn, half, m, mu)) < want) lo = m; else hi = m; }
-      return lay(seg, turn, half, (lo + hi) / 2, mu);
+      const at = (lam) => mean(lay(seg, turn, half, lam, mu));
+      let hi = 1;
+      while (at(hi) < want && hi < 1e6) hi *= 2;
+      return lay(seg, turn, half, root(at, want, 0, hi, TOL), mu);
     };
     if (!turn.some((x) => x)) return { r: atBend(0), err: 0 };
     // Unbent, both edges measure the same; bending one way lengthens the
@@ -174,10 +192,9 @@ BD.gusset = (function () {
     const gap0 = (mu) => { const r = atBend(mu); return G.polyLength(r.bot) - G.polyLength(r.top); };
     const sg = gap0(1e-3) >= 0 ? 1 : -1, dir = lb - lt >= 0 ? sg : -sg, need = Math.abs(lb - lt);
     const gap = (m) => (dir === sg ? 1 : -1) * gap0(dir * m);
-    let lo = 0, hi = 1;
+    let hi = 1;
     while (gap(hi) < need && hi < 64) hi *= 2;
-    for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (gap(m) < need) lo = m; else hi = m; }
-    const r = atBend(dir * (lo + hi) / 2);
+    const r = atBend(dir * root(gap, need, 0, hi, TOL));
     return { r, err: Math.abs(G.polyLength(r.top) - lt) + Math.abs(G.polyLength(r.bot) - lb) };
   }
 

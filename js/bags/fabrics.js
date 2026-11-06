@@ -52,8 +52,19 @@ BD.bagFabrics = (function () {
   const pieces = (p) => own(p).filter((pc) => !pc.fixed);
 
   // Whether the design's pieces or pockets use a role right now.
+  // Answered from the settings, not by drafting: a step's show rules ask this
+  // for every role on every render, and the agent's describe asks it for every
+  // style and nudged setting. Only the sling sets a role on its own pieces
+  // (padding); every other role comes from Fabric per piece, so a draft is
+  // needed only to confirm a chosen piece is still there.
+  function fixedRole(p, role) {
+    return role === 'padding' && p.style === 'sling' && (p.strapPadLength > 0 || p.backPadding !== 'none');
+  }
   function uses(p, role) {
-    return (p.pockets || []).some((pk) => pocketRole(pk) === role) || BD.organiser.roles(p).includes(role) || own(p).some((pc) => pc.role === role);
+    if ((p.pockets || []).some((pk) => pocketRole(pk) === role) || BD.organiser.roles(p).includes(role)) return true;
+    if (fixedRole(p, role)) return true;
+    if (!Object.values(p.pieceFabrics || {}).includes(role)) return false;
+    return own(p).some((pc) => pc.role === role);
   }
   // Every role the design points at, current pieces or not (for Library usage and files).
   function referenced(p) {
