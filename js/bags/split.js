@@ -231,17 +231,22 @@ BD.faceSplit = (function () {
       return Array.isArray(side) || list.length > 1 ? list : list[0];
     };
     const touches = (s) => [].concat(s.a || [], s.b || []).filter((x) => x.piece === pc.id).length;
+    // A seam's instances (BD.sew) follow it: a shared face's copy 0 is the front, now Front A + B.
+    const decopy = (side) => [].concat(side).map((r) => { if (r.piece !== pc.id || r.copy == null) return r; const x = Object.assign({}, r); delete x.copy; return x; });
+    const isFront = (inst) => !inst.flat().some((r) => r.piece === pc.id && r.copy > 0);
     const seams = [];
     out.seams.forEach((s) => {
       const n = touches(s);
       if (!n) return seams.push(s);
       if (shared && s.count > 1) {
         const nm = (w) => (/^Face /.test(s.name) ? w + ' f' + s.name.slice(1) : s.name + ` (${w.toLowerCase()})`);
-        seams.push(Object.assign({}, s, { name: nm('Back'), count: s.count - 1 }),
-          Object.assign({}, s, { name: nm('Front'), count: 1, a: mapSide(s.a), b: mapSide(s.b) }));
-      } else if (shared) seams.push(n > 1 ? Object.assign({}, s, { a: mapSide(s.a, true), b: s.b }) : s);
-      else seams.push(Object.assign({}, s, { a: mapSide(s.a), b: mapSide(s.b) }));
+        seams.push(Object.assign({}, s, { name: nm('Back'), count: s.count - 1, sew: s.sew && s.sew.filter((x) => !isFront(x)).map((x) => x.map(decopy)) }),
+          Object.assign({}, s, { name: nm('Front'), count: 1, a: mapSide(s.a), b: mapSide(s.b), sew: s.sew && s.sew.filter(isFront).map((x) => x.map((sd) => mapSide(decopy(sd)))) }));
+      } else if (shared) seams.push(n > 1 ? Object.assign({}, s, { a: mapSide(s.a, true), b: s.b, sew: s.sew && s.sew.map((x) => x.map((sd) => mapSide(sd, true))) }) : s);
+      else seams.push(Object.assign({}, s, { a: mapSide(s.a), b: mapSide(s.b), sew: s.sew && s.sew.map((x) => x.map((sd) => mapSide(sd))) }));
     });
+    // Finished edges on the front (a hemmed top) move to Front A and B too; a shared face's first mention is the front.
+    (out.finishes || []).forEach((f) => { f.edges = mapSide(f.edges, shared); });
     const lenSplit = G.tagLength(sA, 'split');
     seams.push({ name: 'Front A to Front B (topstitch)', length: lenSplit, count: 1, bound: false, a: P.edge(IDS[0], 'split'), b: P.rev(IDS[1], 'split') });
     out.seams = seams;

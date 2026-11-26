@@ -10,7 +10,8 @@ BD.designs.tote = function (p, lining) {
   const add = (pc) => out.pieces.push(pc);
   // a, b: the two sides the seam joins (see BD.parts.edgePath); b is null for binding.
   const seam = (name, length, count, bound, a, b) => out.seams.push({ name, length, count, bound, a, b });
-  const E = P.edge, Rv = P.rev;
+  const E = P.edge, Rv = P.rev, N = P.nth;
+  const last = () => out.seams[out.seams.length - 1];
   // A face the interior organiser can be sewn to (BD.organiser): its piece, centre line and size.
   const inside = (piece, cx, top, dir, w, h, rr, faces, name) => ({ piece, cx, top, dir, w, h, rr, faces, name });
 
@@ -62,8 +63,10 @@ BD.designs.tote = function (p, lining) {
     const bx = P.boxedSeams('panel', fold);
     topEdges = bx.top;
     seam('Side seams', hp - c, 2, true, ...bx.side);
+    if (bx.sew.side) last().sew = bx.sew.side;
     if (!fold) seam('Base seam', wt - 2 * c, 1, true, ...bx.base);
     seam('Boxed corners', D, 2, true, ...bx.corner);
+    if (bx.sew.corner) last().sew = bx.sew.corner;
   } else if (p.construction === 'wrapGusset') {
     // The bottom corners' radius, with any corner handle's edit (BD.bagEdits; the open top is square).
     const rMax = Math.max(0, Math.min(W / 2 - 0.5, H - 1)), r0 = Math.max(0, Math.min(p.cornerRadius, rMax));
@@ -110,6 +113,7 @@ BD.designs.tote = function (p, lining) {
       out.specs.push(['Gusset length (finished)', f(Lg)]);
       topEdges = [E('face', 'top'), E('gusset', 'right'), E('face', 'top'), E('gusset', 'left')];
       seam('Face to gusset', Lg, 2, true, E('face', 'gusset'), E('gusset', 'top'));
+      last().sew = [[N(E('face', 'gusset'), 0), E('gusset', 'top')], [N(E('face', 'gusset'), 1), Rv('gusset', 'bottom')]];   // front to the top edge, back to the bottom (BD.sew)
     } else {
       // Shaped or tapered gusset (BD.gusset). A tapered front is the face inset
       // at the sides and base; the tops stay level.
@@ -160,6 +164,8 @@ BD.designs.tote = function (p, lining) {
       } else {
         topEdges = [E('face', 'top'), E('gusset', 'right'), E('face', 'top'), E('gusset', 'left')];
         seam('Face to gusset', Lb, 2, true, E('face', 'gusset'), E('gusset', 'top'));
+        // Sewn up (BD.sew): the front to the gusset's top edge, the back to its bottom edge.
+        last().sew = [[N(E('face', 'gusset'), 0), E('gusset', 'top')], [N(E('face', 'gusset'), 1), Rv('gusset', 'bottom')]];
       }
     }
   } else {
@@ -187,11 +193,15 @@ BD.designs.tote = function (p, lining) {
     topEdges = [E('body', 'top'), E('end', 'top'), E('body', 'bottom'), E('end', 'top')];
     // Against the body's side edge: front, base, back.
     seam('End panel set-in', 2 * H + D, 2, true, E('end', 'setIn'), E('body', 'right'));
+    last().sew = [[N(E('end', 'setIn'), 0), E('body', 'right')], [N(E('end', 'setIn'), 1), Rv('body', 'left')]];   // one end panel each side (BD.sew)
   }
 
   handleSpecs.forEach(([id, fn]) => BD.bagEdits.give(out.pieces.find((pc) => pc.id === id), fn()));
   out.specs.push(['Top circumference', f(topCirc)]);
   if (!lined && p.topFinish === 'bound') seam('Top edge (binding)', topCirc, 1, true, topEdges, null);
+  // The open top (BD.sew): hemmed, or sewn to the lining's top (a bound top is the binding record above).
+  out.finishes = hem ? [{ name: 'Top hem', how: 'hem', edges: topEdges, count: 1, opening: 'Top opening' }]
+    : lined ? [{ name: 'Top edge (to the lining)', how: 'lining', edges: topEdges, count: 1, opening: 'Top opening' }] : [];
   if (lined && !lining) out.specs.push(['Turning gap', `Leave ~${f(150)} open in a lining seam`]);
 
   if (!lining) {

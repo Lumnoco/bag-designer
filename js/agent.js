@@ -16,6 +16,8 @@
 //   create(type)      a new design, as the app's New makes it; set(p, key, value)
 //   file(p)           the design as a .json file the app opens
 //   steps(p, at)      the sewing steps in order (bags); with `at`, that step, the next and what's left
+//   sew(p)            sew the pieces up on paper (BD.sew): { ok, errors, warnings, sewn }, each
+//                     problem { seam | piece, problem, fix }
 //
 // All lengths in and out are millimetres. Text the engine writes (specs,
 // warnings) follows the design's display units.
@@ -749,5 +751,15 @@ BD.agent = (function () {
   }
 
 
-  return { describe, design, create, file, set, check, summary, inside, fits, sizeFor, starts, start, preview, pdf, compare, steps, RANGES };
+  // Virtually sew a bag (BD.sew, KEV-407): every edge sewn once, finished or an
+  // opening; ends and notches meet; the pieces close into a bag with its openings.
+  function sew(raw) {
+    const r = isResult(raw) ? raw : run(raw);
+    if (!r.error && familyOf(r.p) !== 'bags') {
+      return { ok: true, errors: [], warnings: [{ piece: null, problem: 'Virtual sewing covers bags so far; this garment was not sewn.', fix: 'Use check for its seams.' }], sewn: null };
+    }
+    return BD.sew.check(r);
+  }
+
+  return { describe, design, create, file, set, check, summary, inside, fits, sizeFor, starts, start, preview, pdf, compare, steps, sew, RANGES };
 })();
