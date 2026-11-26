@@ -58,8 +58,14 @@ BD.categories.bags = {
       });
       liningSeams = BD.bags.checks.lining(lin.seams);
       const has = new Set(pieces.map((x) => x.id));
+      const L = (e) => Object.assign({}, e, { piece: 'L-' + e.piece });
       (lin.finishes || []).forEach((x) => {
-        const edges = [].concat(x.edges).map((e) => Object.assign({}, e, { piece: 'L-' + e.piece })).filter((e) => has.has(e.piece));
+        if (x.sew) {   // edges caught together (BD.sew): keep the pairs on lining pieces
+          const sew = x.sew.map((pair) => pair.map((sd) => [].concat(sd).map(L))).filter((pair) => pair.flat().every((e) => has.has(e.piece)));
+          if (sew.length) finishes.push(Object.assign({}, x, { name: 'Lining — ' + x.name, sew }));
+          return;
+        }
+        const edges = [].concat(x.edges).map(L).filter((e) => has.has(e.piece));
         if (edges.length) finishes.push(Object.assign({}, x, { name: 'Lining — ' + x.name, edges }));
       });
       faces = (lin.inside || []).map((h) => Object.assign({}, h, { piece: 'L-' + h.piece }));

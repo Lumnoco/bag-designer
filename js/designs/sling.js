@@ -17,6 +17,17 @@ BD.designs.sling = function (p, lining) {
   const get = (id) => out.pieces.find((pc) => pc.id === id);
   const seam = (name, length, count, bound, a, b) => out.seams.push({ name, length, count, bound, a, b });
 
+  // A piece cut twice that becomes two pieces: its seams' instances (BD.sew)
+  // name each copy, so point them at the new pieces. m: { 'id#copy': newId }.
+  const remap = (m) => out.seams.forEach((s) => {
+    if (s.sew) s.sew = s.sew.map((inst) => inst.map((sd) => [].concat(sd).map((r) => {
+      const to = r.piece && m[`${r.piece}#${r.copy || 0}`];
+      if (!to) return r;
+      const x = Object.assign({}, r, { piece: to });
+      delete x.copy;
+      return x;
+    })));
+  });
   // The back carries the strap and pocket, so it is always its own piece: an
   // untapered body's shared face (qty 2) splits into back and front.
   let face = get('face'), front = get('front');
@@ -26,8 +37,9 @@ BD.designs.sling = function (p, lining) {
     out.pieces.splice(out.pieces.indexOf(face) + 1, 0, front);
     const s = out.seams.find((x) => /^Face to /.test(x.name));
     out.seams.splice(out.seams.indexOf(s), 1,
-      Object.assign({}, s, { name: 'Front f' + s.name.slice(1), count: 1, a: E('front', s.a.edge) }),
-      Object.assign({}, s, { name: 'Back f' + s.name.slice(1), count: 1, b: [Rv('gusset', 'bottom'), s.b[1]] }));
+      Object.assign({}, s, { name: 'Front f' + s.name.slice(1), count: 1, a: E('front', s.a.edge), sew: s.sew && [s.sew[0]] }),
+      Object.assign({}, s, { name: 'Back f' + s.name.slice(1), count: 1, b: [Rv('gusset', 'bottom'), s.b[1]], sew: s.sew && [s.sew[1]] }));
+    remap({ 'face#0': 'front', 'face#1': 'face' });   // copy 0 sews to the gusset's top edge: the front
     out.hosts.front = Object.assign({}, out.hosts.front, { pieceId: 'front' });
     if (out.mockup.wrap) out.mockup.wrap.ids = Object.assign({}, out.mockup.wrap.ids, { front: 'front' });
   }
@@ -44,6 +56,7 @@ BD.designs.sling = function (p, lining) {
     const fs = sm(/^Front face to/), bs = sm(/^Back face to/);
     fs.b = [fs.b[0], E('zstripF', 'bottom')];
     bs.b = [bs.b[0], E('zstripB', 'bottom')];
+    remap({ 'zstrip#0': 'zstripF', 'zstrip#1': 'zstripB' });   // copy 0 is the front's half
     if (out.mockup.wrap) out.mockup.wrap.ids = Object.assign({}, out.mockup.wrap.ids, { topFront: 'zstripF', topBack: 'zstripB' });
   }
   face.name = 'Back face';
@@ -218,13 +231,15 @@ BD.designs.sling = function (p, lining) {
     const orig = Object.assign({}, s);
     Object.assign(s, { name: 'Back face to expansion band', a: orig.a, b: E('expandA', 'top') });
     delete s.sew;
-    // Sewn up (BD.sew): the zip is an opening; the bands' ends go into the zipper panel's end seams.
+    // Sewn up (BD.sew): the zip closes the band, so it isn't an opening (open, the bag only grows).
+    // Each band end folds in half and both layers go into a zipper panel end seam, so the
+    // back half's end is caught to the gusset half's end at the same end of the band.
     out.seams.splice(out.seams.indexOf(s) + 1, 0,
-      { name: 'Expansion zip', length: Lb, count: 1, bound: false, a: E('expandA', 'bottom'), b: E('expandB', 'top'), zip: Lb },
+      { name: 'Expansion zip', length: Lb, count: 1, bound: false, a: E('expandA', 'bottom'), b: E('expandB', 'top') },
       Object.assign({ name: 'Expansion band to gusset + zipper panel', length: Lb, count: 1, bound: orig.bound, a: E('expandB', 'bottom'), b: orig.b },
         orig.sew ? { sew: orig.sew.map(([, b]) => [E('expandB', 'bottom'), b]) } : {}));
     (out.finishes = out.finishes || []).push({ name: 'Expansion band ends (in the zipper panel end seams)', how: 'caught',
-      edges: [E('expandA', 'left'), E('expandA', 'right'), E('expandB', 'left'), E('expandB', 'right')] });
+      sew: [[E('expandA', 'left'), E('expandB', 'right')], [E('expandA', 'right'), E('expandB', 'left')]] });
     const zl = Lb + 2 * 25;
     out.hardware.push({ item: `${z.size} coil zipper — expansion`, qty: 1, length: zl, note: `Round the back seam; includes 25 mm trim each end. Pull the ends into the zipper panel's end seams.` });
     const gMean = gArea / gLen, vOpen = (area(face) + area(front)) / 2 * (gMean + ex) / 1e6;

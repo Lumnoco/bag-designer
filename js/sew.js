@@ -22,7 +22,9 @@
 //   finish records (out.finishes): { name, how, edges, count, opening } where
 //                      how is hem | bound | lining | opening (an edge of an
 //                      opening; `opening` names it, default "Top opening") or
-//                      caught (sewn into hardware, e.g. a strap's end).
+//                      caught (sewn into hardware, e.g. a strap's end). A caught
+//                      finish with `sew: [[a, b], …]` instead catches those edges
+//                      together in another seam (a pleat's folded end): they are glued.
 //   piece.sew: { how: 'inserted' }  slid in, not sewn (foam, spacer mesh);
 //              { how: 'applied', onto }  sewn flat onto another piece (pockets,
 //                      the organiser, a back panel cover): its loose edges are
@@ -132,6 +134,7 @@ BD.sew = (function () {
       else seams.push({ rec: s, inst: instances(s, [s.a, s.b]) });
     }
     for (const f of r.finishes || []) {
+      if (f.sew) { seams.push({ rec: f, inst: instances(f, []) }); continue; }
       const refs = list(f.edges), q = Math.max(...refs.map((x) => (pieces.get(x.piece) || {}).qty || 1));
       const rec = Object.assign({ count: f.count || q }, f);
       finishes.push({ rec, how: f.how, opening: OPEN.has(f.how) ? (f.opening || 'Top opening') : null, inst: instances(rec, [refs]).map((x) => x[0]) });

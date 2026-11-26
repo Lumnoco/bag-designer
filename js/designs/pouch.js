@@ -272,6 +272,13 @@ BD.designs.pouch = function (p, lining, opts) {
         const backSide = [Rv('gusset', 'bottom'), Bs(Rv(zB, 'bottom'))];
         if (front) {
           const fside = sp ? sp.skip(a / 2, a / 2 + Pa).map((rg) => E('front', rg)) : E('front', [a / 2, a / 2 + Pa]);
+          // The lining's front stays one piece and sews the shoulder darts (the shell's go into the
+          // Front A / B seam): each dart folds its mouth shut, half onto half (BD.sew).
+          if (sp && lining) {
+            const rs = sp.skip(a / 2, a / 2 + Pa), mouths = rs.slice(1).map((r, i) => [rs[i][1], r[0]]);
+            (out.finishes = out.finishes || []).push({ name: 'Shoulder darts', how: 'caught',
+              sew: mouths.map(([g0, g1]) => [E('front', [g0, (g0 + g1) / 2]), Rv('front', [(g0 + g1) / 2, g1])]) });
+          }
           seam('Front face to gusset + zipper panel', clen(a / 2, a / 2 + Pa), 1, true, fside, [E('gusset', 'top'), E(zF, zp ? 'top' : 'bottom')]);
           seam('Back face to gusset + zipper panel', Pf, 1, true, E('face', [zipStripLen / 2, zipStripLen / 2 + Pf]), [Rv('gusset', 'bottom'), zp ? Rv(zB, 'bottom') : E(zB, 'bottom')]);
           last().sew = [[E('face', [zipStripLen / 2, zipStripLen / 2 + Pf]), backSide]];

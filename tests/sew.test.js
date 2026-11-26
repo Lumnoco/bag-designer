@@ -56,10 +56,26 @@ module.exports = ({ load, test, assert }) => {
       ['rolltop', { baseShape: 'boxedCorners', carry: 'backpack', packBackPad: true }],
       ['sling', { expandZip: true }], ['sling', { backPadding: 'spacer' }], ['sling', { organiser: true }],
       ['pouch', { construction: 'wrapGusset', faceSplit: 'block' }], ['tote', { construction: 'wrapGusset', faceSplit: 'block' }],
-      ['pouch', { construction: 'wrapGusset', faceSplit: 'shoulder' }], ['sling', { faceSplit: 'shoulder' }]
+      ['pouch', { construction: 'wrapGusset', faceSplit: 'shoulder' }], ['sling', { faceSplit: 'shoulder' }],
+      // The lining's front sews the shoulder darts itself; an untapered sling or hip pack splits its shared face (and clamshell halves).
+      ['pouch', { construction: 'wrapGusset', faceSplit: 'shoulder', seamFinish: 'lined' }], ['sling', { faceSplit: 'shoulder', seamFinish: 'lined' }],
+      ['sling', { frontInset: 0 }], ['hippack', { frontInset: 0, seamFinish: 'lined' }], ['sling', { frontInset: 0, clamshell: true }], ['sling', { clamshell: true }]
     ];
     for (const [t, o] of combos) clean(A.sew(Object.assign(A.create(t), o)), `${t} ${JSON.stringify(o)}`);
     return `${combos.length} designs`;
+  });
+
+  test('sew: the sling\'s expansion zip is a closed seam, not an opening', () => {
+    // Unzipped, the band only lets the bag grow: the main zipper stays the one way in.
+    for (const seamFinish of ['bound', 'raw', 'lined']) for (const o of [{}, { frontInset: 0 }]) {
+      const r = A.sew(Object.assign(A.create('sling'), { expandZip: true, seamFinish }, o)), what = `sling expandZip ${seamFinish} ${JSON.stringify(o)}`;
+      clean(r, what);
+      r.sewn.shells.forEach((sh) => assert.ok(sh.openings.length === 1 && /Zipper to panel strips/.test(sh.openings[0]), `${what}: openings ${sh.openings}`));
+    }
+    // Leaving the band's ends unsewn opens a hole that isn't an opening.
+    const r = draft('sling', { expandZip: true });
+    r.finishes = r.finishes.filter((f) => !/Expansion band ends/.test(f.name));
+    fails(A.sew(r), /left raw|hole that isn't one of the bag's openings/, 'band ends left open');
   });
 
   test('sew: a design with a seam left out has raw edges', () => {
